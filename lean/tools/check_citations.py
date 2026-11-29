@@ -11,7 +11,10 @@ The exit status is 0 when every check passes and 1 otherwise. The checks are:
 1. Numbered results. Every numbered item of the paper with a label of the form
    ``def:``, ``prop:``, ``thm:`` or ``rem:`` (numbers read from ``paper.aux``,
    so build the paper first) is named in a Lean docstring with its kind, for
-   instance ``Prop. 4.8``, ``Theorem 5.1`` or ``Def. 4.7``.
+   instance ``Prop. 4.8``, ``Theorem 5.1`` or ``Def. 4.7``. Only the
+   documentation comments of Lean count: docstrings ``/-- ... -/`` and module
+   docstrings ``/-! ... -/``. Line comments, plain block comments and the
+   contents of string literals do not.
 2. Citations. Every Lean file and every Lean declaration that the paper cites in
    ``\\texttt{...}`` exists in ``lean/IntervalNumbers``.
 3. Tests. Every test that the paper cites by name exists in
@@ -19,6 +22,10 @@ The exit status is 0 when every check passes and 1 otherwise. The checks are:
    of tests with that prefix.
 4. Test count. Every number of tests that the paper states equals the number of
    ``TEST(...)`` definitions.
+
+The comment lexer is tested on its own:
+
+    python3 lean/tools/check_citations.py --selftest
 
 Only the Python standard library is used.
 """
@@ -43,13 +50,149 @@ KINDS = {
 }
 # Names the paper cites that are neither a declaration of the library nor a file.
 OUTSIDE = {"propext", "Classical.choice", "Quot.sound", "lake", "sorry", "none", "mathlib4"}
-# The documentation comments of Lean: docstrings `/-- ... -/` and module docstrings `/-! ... -/`.
-DOCSTRING = re.compile(r"/-(?:-|!).*?-/", re.S)
+
+
+## The comment lexer of Lean, as far as the checks need it.
+
+def _identifier_char(c: str) -> bool:
+    return c.isalnum() or c in "_."
+
+
+def _skip_string(text: str, i: int) -> int:
+    """Index just past the string literal whose opening quote is at `i`."""
+    j = i + 1
+    while j < len(text):
+        if text[j] == "\\":
+            j += 2
+        elif text[j] == '"':
+            return j + 1
+        else:
+            j += 1
+    return j
+
+
+def _skip_raw_string(text: str, i: int) -> int:
+    """Index just past the raw string literal ``r#...#"`` whose `r` is at `i`; `i + 1` if this
+    is not a raw string after all."""
+    j = i + 1
+    while j < len(text) and text[j] == "#":
+        j += 1
+    hashes = j - i - 1
+    if not text.startswith('"', j):
+        return i + 1
+    j += 1  # the opening quote
+    while j < len(text):
+        if text[j] == '"' and text[j + 1 : j + 1 + hashes] == "#" * hashes:
+            return j + 1 + hashes
+        j += 1
+    return j
+
+
+def _skip_char(text: str, i: int) -> int:
+    """Index just past the character literal whose opening quote is at `i`."""
+    j = i + 1
+    while j < len(text):
+        if text[j] == "\\":
+            j += 2
+        elif text[j] == "'":
+            return j + 1
+        else:
+            j += 1
+    return j
+
+
+def _block_comment_end(text: str, i: int) -> int:
+    """Index just past the block comment whose opener ``/-`` is at `i`. Block comments
+    nest as in Lean: every ``/-`` inside opens one, every ``-/`` closes one."""
+    depth = 1
+    j = i + 2
+    while j < len(text):
+        if text.startswith("-/", j):
+            depth -= 1
+            if depth == 0:
+                return j + 2
+            j += 2
+        elif text.startswith("/-", j):
+            depth += 1
+            j += 2
+        else:
+            j += 1
+    return j
 
 
 def docstrings(text: str) -> str:
-    """The documentation comments of a Lean source, without code and other comments."""
-    return "\n".join(m.group(0) for m in DOCSTRING.finditer(text))
+    """The documentation comments of a Lean source, without code and other comments.
+
+    These are the docstrings ``/-- ... -/`` and the module docstrings ``/-! ... -/``.
+    A small lexer skips line comments, plain block comments, string literals, raw
+    string literals and character literals, so that their contents do not count;
+    block comments nest as in Lean.
+    """
+    parts = []
+    i = 0
+    while i < len(text):
+        c = text[i]
+        if text.startswith("/--", i) or text.startswith("/-!", i):
+            end = _block_comment_end(text, i)
+            parts.append(text[i:end])
+            i = end
+        elif text.startswith("/-", i):
+            i = _block_comment_end(text, i)
+        elif text.startswith("--", i):
+            newline = text.find("\n", i)
+            i = len(text) if newline < 0 else newline + 1
+        elif c == '"':
+            i = _skip_string(text, i)
+        elif c == "r" and text.startswith('r"', i) or c == "r" and text.startswith("r#", i):
+            if i > 0 and _identifier_char(text[i - 1]):
+                i += 1  # the `r` belongs to an identifier
+            else:
+                i = _skip_raw_string(text, i)
+        elif c == "'" and not (i > 0 and _identifier_char(text[i - 1])):
+            i = _skip_char(text, i)  # a character literal; `x'` is an identifier
+        else:
+            i += 1
+    return "\n".join(parts)
+
+
+def selftest() -> int:
+    """Check the comment lexer on cases with a known outcome."""
+    cases = [
+        # documentation comments count
+        ("/-- Proposition 5.11 -/\n", True, "inline docstring"),
+        ("/-! Module.\nProposition 5.11\n-/\n", True, "module docstring"),
+        ("/--\nProposition 5.11\n-/\n", True, "multiline docstring"),
+        ("/--\n/- nested -/\nProposition 5.11\n-/\n", True, "nested comment in a docstring"),
+        ("/- text -/ /-- Proposition 5.11 -/\n", True, "docstring after a block comment"),
+        ("-- text\n/-- Proposition 5.11 -/\n", True, "docstring after a line comment"),
+        ('def s := "text"\n/-- Proposition 5.11 -/\n', True, "docstring after a string"),
+        ("/-- Mentioned in passing: -- not a comment\nProposition 5.11\n-/\n", True,
+         "two dashes inside a docstring do not end it"),
+        # other comments and literals do not count
+        ("-- Proposition 5.11\n", False, "line comment only"),
+        ("/- Proposition 5.11 -/\n", False, "plain block comment only"),
+        ("/-\n/-- Proposition 5.11\n-/\n", False, "docstring marker inside a plain comment"),
+        ("/-! Module.\n-/\n/-- Proposition 5.11\n-/\n/-- After.\n-/\n", True,
+         "several documentation comments"),
+        ('def fake := "/-- Proposition 5.11 -/"\n', False, "docstring marker in a string"),
+        ('def fake := "/-! Proposition 5.11 -/"\n', False, "module marker in a string"),
+        ('def raw := r#"/-- Proposition 5.11 -/"#\n', False, "docstring marker in a raw string"),
+        ('def fake := "-- Proposition 5.11"\n', False, "line-comment marker in a string"),
+        ('def c := \'"\'\n/-- Proposition 5.11 -/\n', True, "a quote inside a character literal"),
+        ("theorem h' : True := trivial\n/-- Proposition 5.11 -/\n", True,
+         "a prime in an identifier is not a character literal"),
+        ("let r# := 1\n/-- Proposition 5.11 -/\n", True, "letter r followed by a hash"),
+    ]
+    failures = []
+    for text, expected, name in cases:
+        found = "Proposition 5.11" in docstrings(text)
+        if found != expected:
+            failures.append(f"{name}: {'found' if found else 'not found'}, "
+                            f"expected {'found' if expected else 'not found'}")
+    for f in failures:
+        print(f"FAIL  {f}")
+    print(f"selftest: {len(cases) - len(failures)} of {len(cases)} cases pass")
+    return 0 if not failures else 1
 
 
 def un_tex(s: str) -> str:
@@ -88,6 +231,7 @@ def main() -> int:
     tests = re.findall(r"^TEST\(\s*\w+\s*,\s*(\w+)\s*\)", cpp, flags=re.M)
     cited = sorted({un_tex(c) for c in re.findall(r"\\texttt\{([^{}]*)\}", tex)})
     checked = 0
+    cited_failures = 0
     for name in cited:
         if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_./]*", name) or name in OUTSIDE:
             continue
@@ -96,6 +240,7 @@ def main() -> int:
         if "/" in name:  # a path: its last component is the file
             name = name.rsplit("/", 1)[-1]
         checked += 1
+        before = len(failures)
         if "." in name:  # a file
             if name == "README.md":
                 ok = (ROOT / "lean" / "README.md").exists()
@@ -103,18 +248,17 @@ def main() -> int:
                 ok = name in {p.name for p in lean_files}
             if not ok:
                 failures.append(f"cited file does not exist: {name}")
-            continue
-        word = rf"(?<![A-Za-z0-9_]){re.escape(name)}(?![A-Za-z0-9_])"
-        if re.search(word, lean):
-            continue  # a declaration of the library
-        if name.endswith("_"):
-            ok = any(t.startswith(name) for t in tests)
         else:
-            ok = name in tests
-        if not ok:
-            failures.append(f"cited name is neither a Lean declaration nor a test: {name}")
-    print(f"2. cited Lean files, Lean declarations and tests: {checked}; all exist: "
-          f"{checked - len([f for f in failures if f.startswith('cited')])}")
+            word = rf"(?<![A-Za-z0-9_]){re.escape(name)}(?![A-Za-z0-9_])"
+            if not re.search(word, lean):  # not a declaration: a test, or wrong
+                ok = (any(t.startswith(name) for t in tests) if name.endswith("_")
+                      else name in tests)
+                if not ok:
+                    failures.append(
+                        f"cited name is neither a Lean declaration nor a test: {name}")
+        cited_failures += len(failures) - before
+    print(f"2. cited Lean files, Lean declarations and tests: {checked}; "
+          f"all exist: {checked - cited_failures}")
 
     # 4. The number of tests stated in the paper.
     stated = sorted({int(n) for n in re.findall(r"(\d+) tests", tex)})
@@ -130,4 +274,4 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(selftest() if sys.argv[1:] == ["--selftest"] else main())
