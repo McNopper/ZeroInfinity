@@ -5,6 +5,7 @@ public import IntervalNumbers.Algebra
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Analysis.SpecialFunctions.Complex.LogBounds
+public import Mathlib.Topology.Algebra.GroupWithZero
 
 @[expose] public section
 
@@ -31,10 +32,13 @@ the attainment proofs.
 
 ## Main declarations
 
-* `IntervalNumber.LzeroDivZero`, `LtopSubTop`, `Ldiv`, `LpowZeroZero`, `LpowOneTop`,
-  `LpowOneNegTop`, `LpowTopZero`: the limit sets;
-* `IntervalNumber.LzeroDivZero_eq`, …: the equalities with intervals;
-* `IntervalNumber.hullSet_LzeroDivZero`, …: the assigned interval is the hull of the limit set.
+* `IntervalNumber.LzeroDivZero`, `IntervalNumber.LtopSubTop`, `IntervalNumber.Ldiv`,
+  `IntervalNumber.Lpow`: the limit sets;
+* `IntervalNumber.LzeroDivZero_eq`, `IntervalNumber.LtopSubTop_eq`,
+  `IntervalNumber.Ldiv_top_top_eq`, …, `IntervalNumber.Lpow_one_neg_top_eq`: the equalities of
+  the limit sets with intervals;
+* `IntervalNumber.hullSet_LzeroDivZero`, `IntervalNumber.hullSet_Ldiv_top_bot`, …,
+  `IntervalNumber.hullSet_Lpow_one_neg_top`: the assigned interval is the hull of the limit set.
 -/
 
 open Filter Topology
@@ -65,10 +69,10 @@ def Ldiv (fa fb : Filter ℝ) : Set EReal :=
   {l | ∃ a b : ℕ → ℝ, Tendsto a atTop fa ∧ Tendsto b atTop fb ∧
     Tendsto (fun n => ((a n / b n : ℝ) : EReal)) atTop (𝓝 l)}
 
-/-- The set of limits of `a n ^ b n` over real sequences with `a n > 0`, `a n → xa` and
+/-- The set of limits of `a n ^ b n` over real sequences with `a n > 0` eventually, `a n → xa` and
 `b n → fb`: the forms `0 ^ 0`, `1 ^ ±∞` and `∞ ^ 0`, with `xa` the limit of the base. -/
 def Lpow (xa : Filter ℝ) (fb : Filter ℝ) : Set EReal :=
-  {l | ∃ a b : ℕ → ℝ, (∀ n, 0 < a n) ∧ Tendsto a atTop xa ∧ Tendsto b atTop fb ∧
+  {l | ∃ a b : ℕ → ℝ, (∀ᶠ n in atTop, 0 < a n) ∧ Tendsto a atTop xa ∧ Tendsto b atTop fb ∧
     Tendsto (fun n => (((a n : ℝ) ^ (b n : ℝ) : ℝ) : EReal)) atTop (𝓝 l)}
 
 /-! ### Tendencies of the witness sequences -/
@@ -236,7 +240,7 @@ theorem mem_Ldiv_of_tendsto {fa fb : Filter ℝ} {a b : ℕ → ℝ} (ha : Tends
     (h : Tendsto (fun n => ((a n / b n : ℝ) : EReal)) atTop (𝓝 l)) : l ∈ Ldiv fa fb :=
   ⟨a, b, ha, hb, h⟩
 
-theorem mem_Lpow_of_tendsto {xa fb : Filter ℝ} {a b : ℕ → ℝ} (ha : ∀ n, 0 < a n)
+theorem mem_Lpow_of_tendsto {xa fb : Filter ℝ} {a b : ℕ → ℝ} (ha : ∀ᶠ n in atTop, 0 < a n)
     (ha' : Tendsto a atTop xa) (hb : Tendsto b atTop fb) {l : EReal}
     (h : Tendsto (fun n => (((a n : ℝ) ^ (b n : ℝ) : ℝ) : EReal)) atTop (𝓝 l)) :
     l ∈ Lpow xa fb :=
@@ -387,6 +391,434 @@ theorem hullSet_Ldiv_bot_top :
 theorem hullSet_Ldiv_bot_bot :
     hullSet (Ldiv atBot atBot) = some (point (-∞) / point (-∞)) := by
   rw [Ldiv_bot_bot_eq, hullSet_Icc le_top, neg_top_div_neg_top]
+
+/-! ### The power forms: the witnesses -/
+
+/-- Every limit of a power form is nonnegative, as the base is eventually positive. -/
+theorem Lpow_subset (xa fb : Filter ℝ) : Lpow xa fb ⊆ Set.Icc 0 ⊤ := by
+  rintro l ⟨a, b, ha, -, -, h⟩
+  refine ⟨ge_of_tendsto h ?_, le_top⟩
+  filter_upwards [ha] with n hn
+  exact_mod_cast (Real.rpow_pos_of_pos hn _).le
+
+theorem rpow_pos_exp {x : ℝ} (hx : 0 < x) (y : ℝ) : x ^ y = Real.exp (Real.log x * y) :=
+  Real.rpow_def_of_pos hx y
+
+theorem rpow_inv_pos_exp {x : ℝ} (hx : 0 < x) (y : ℝ) :
+    x⁻¹ ^ y = Real.exp (-(Real.log x) * y) := by
+  rw [Real.rpow_def_of_pos (inv_pos.mpr hx), Real.log_inv]
+
+/-- For `x > 1`, the exponent `1 / √(log x)` rescales the logarithm to its square root. -/
+theorem log_inv_sqrt {x : ℝ} (hx : 1 < x) :
+    Real.log x * (Real.sqrt (Real.log x))⁻¹ = Real.sqrt (Real.log x) := by
+  have hlog : 0 < Real.log x := Real.log_pos hx
+  obtain ⟨s, hs, hs0⟩ : ∃ s : ℝ, Real.log x = s ^ 2 ∧ 0 ≤ s :=
+    ⟨_, (Real.sq_sqrt hlog.le).symm, Real.sqrt_nonneg _⟩
+  rw [hs, Real.sqrt_sq hs0]
+  field_simp
+
+theorem one_lt_add_two (n : ℕ) : 1 < (n : ℝ) + 2 := by
+  have : (0 : ℝ) ≤ (n : ℝ) := Nat.cast_nonneg n
+  linarith
+
+/-- The parametric witness for `0 ^ 0` and `c > 0`: `(1 / (n + 2)) ^ (-log c / log (n + 2)) = c`. -/
+theorem rpow_inv_const (n : ℕ) {c : ℝ} (hc : 0 < c) :
+    (((n : ℝ) + 2)⁻¹ : ℝ) ^ (-(Real.log c * (Real.log ((n : ℝ) + 2))⁻¹)) = c := by
+  rw [rpow_inv_pos_exp (by positivity)]
+  rw [show -Real.log ((n : ℝ) + 2) * -(Real.log c * (Real.log ((n : ℝ) + 2))⁻¹) = Real.log c by
+    field_simp [ne_of_gt (log_add_two_pos n)]]
+  exact Real.exp_log hc
+
+/-- The parametric witness for `∞ ^ 0` and `c > 0`: `(n + 2) ^ (log c / log (n + 2)) = c`. -/
+theorem rpow_const (n : ℕ) {c : ℝ} (hc : 0 < c) :
+    ((n : ℝ) + 2 : ℝ) ^ (Real.log c * (Real.log ((n : ℝ) + 2))⁻¹) = c := by
+  rw [rpow_pos_exp (by positivity)]
+  rw [show Real.log ((n : ℝ) + 2) * (Real.log c * (Real.log ((n : ℝ) + 2))⁻¹) = Real.log c by
+    field_simp [ne_of_gt (log_add_two_pos n)]]
+  exact Real.exp_log hc
+
+/-- The endpoint `0` of `0 ^ 0`: `(1 / (n + 2)) ^ (1 / √(log (n + 2))) = exp (-√(log (n + 2)))`. -/
+theorem rpow_inv_exp_neg_sqrt (n : ℕ) :
+    (((n : ℝ) + 2)⁻¹ : ℝ) ^ ((Real.sqrt (Real.log ((n : ℝ) + 2)))⁻¹) =
+      Real.exp (-(Real.sqrt (Real.log ((n : ℝ) + 2)))) := by
+  rw [rpow_inv_pos_exp (by positivity), neg_mul, log_inv_sqrt (one_lt_add_two n)]
+
+/-- The endpoint `∞` of `0 ^ 0`. -/
+theorem rpow_inv_exp_sqrt (n : ℕ) :
+    (((n : ℝ) + 2)⁻¹ : ℝ) ^ (-(Real.sqrt (Real.log ((n : ℝ) + 2)))⁻¹) =
+      Real.exp (Real.sqrt (Real.log ((n : ℝ) + 2))) := by
+  rw [rpow_inv_pos_exp (by positivity), neg_mul, mul_neg, _root_.neg_neg,
+    log_inv_sqrt (one_lt_add_two n)]
+
+/-- The endpoint `∞` of `∞ ^ 0`. -/
+theorem rpow_exp_sqrt (n : ℕ) :
+    ((n : ℝ) + 2 : ℝ) ^ ((Real.sqrt (Real.log ((n : ℝ) + 2)))⁻¹) =
+      Real.exp (Real.sqrt (Real.log ((n : ℝ) + 2))) := by
+  rw [rpow_pos_exp (by positivity), log_inv_sqrt (one_lt_add_two n)]
+
+/-- The endpoint `0` of `∞ ^ 0`. -/
+theorem rpow_exp_neg_sqrt (n : ℕ) :
+    ((n : ℝ) + 2 : ℝ) ^ (-(Real.sqrt (Real.log ((n : ℝ) + 2)))⁻¹) =
+      Real.exp (-(Real.sqrt (Real.log ((n : ℝ) + 2)))) := by
+  rw [rpow_pos_exp (by positivity), mul_neg, log_inv_sqrt (one_lt_add_two n)]
+
+/-- `exp (-√(log (n + 2))) → 0`. -/
+theorem tendsto_exp_neg_sqrt_log_add_two :
+    Tendsto (fun n : ℕ => Real.exp (-(Real.sqrt (Real.log ((n : ℝ) + 2))))) atTop (𝓝 0) :=
+  Real.tendsto_exp_atBot.comp (tendsto_neg_atBot tendsto_sqrt_log_add_two_atTop)
+
+/-- `exp (√(log (n + 2))) → ∞`. -/
+theorem tendsto_exp_sqrt_log_add_two :
+    Tendsto (fun n : ℕ => Real.exp (Real.sqrt (Real.log ((n : ℝ) + 2)))) atTop atTop :=
+  Real.tendsto_exp_atTop.comp tendsto_sqrt_log_add_two_atTop
+
+theorem tendsto_inv_add_two : Tendsto (fun n : ℕ => ((n : ℝ) + 2)⁻¹) atTop (𝓝 0) :=
+  tendsto_inv_atTop_zero.comp tendsto_add_two_atTop
+
+/-! ### The forms `0 ^ 0` and `∞ ^ 0` -/
+
+/-- The limits of `0 ^ 0` fill `I[0, ∞]`: powers of positive numbers are positive, and every value
+of `I[0, ∞]` is attained. -/
+theorem Lpow_zero_zero_eq : Lpow (𝓝 0) (𝓝 0) = Set.Icc 0 ⊤ := by
+  refine subset_antisymm (Lpow_subset _ _) ?_
+  rintro c hc
+  rcases eq_or_ne c ⊤ with rfl | hct
+  · exact mem_Lpow_of_tendsto (a := fun n => ((n : ℝ) + 2)⁻¹)
+      (b := fun n => -(Real.sqrt (Real.log ((n : ℝ) + 2)))⁻¹)
+      (Eventually.of_forall fun n => by positivity) tendsto_inv_add_two
+      tendsto_neg_inv_sqrt_log_add_two
+      (tendsto_coe_eq (fun n => rpow_inv_exp_sqrt n)
+        (EReal.tendsto_coe_nhds_top_iff.2 tendsto_exp_sqrt_log_add_two))
+  · lift c to ℝ using ⟨hct, ne_of_gt (lt_of_lt_of_le (EReal.bot_lt_coe 0) hc.1)⟩
+    rcases eq_or_lt_of_le (EReal.coe_nonneg.mp hc.1) with rfl | hpos
+    · exact mem_Lpow_of_tendsto (a := fun n => ((n : ℝ) + 2)⁻¹)
+        (b := fun n => (Real.sqrt (Real.log ((n : ℝ) + 2)))⁻¹)
+        (Eventually.of_forall fun n => by positivity) tendsto_inv_add_two
+        tendsto_inv_sqrt_log_add_two
+        (tendsto_coe_eq (fun n => rpow_inv_exp_neg_sqrt n)
+          (EReal.tendsto_coe.2 tendsto_exp_neg_sqrt_log_add_two))
+    · exact mem_Lpow_of_tendsto (a := fun n => ((n : ℝ) + 2)⁻¹)
+        (b := fun n => -(Real.log c * (Real.log ((n : ℝ) + 2))⁻¹))
+        (Eventually.of_forall fun n => by positivity) tendsto_inv_add_two
+        (tendsto_neg_div_log_add_two (Real.log c))
+        (tendsto_coe_eq (fun n => rpow_inv_const n hpos) (tendsto_coe_const c))
+
+/-- The limits of `∞ ^ 0` fill `I[0, ∞]`. -/
+theorem Lpow_top_zero_eq : Lpow atTop (𝓝 0) = Set.Icc 0 ⊤ := by
+  refine subset_antisymm (Lpow_subset _ _) ?_
+  rintro c hc
+  rcases eq_or_ne c ⊤ with rfl | hct
+  · exact mem_Lpow_of_tendsto (a := fun n => (n : ℝ) + 2)
+      (b := fun n => (Real.sqrt (Real.log ((n : ℝ) + 2)))⁻¹)
+      (Eventually.of_forall fun n => by positivity) tendsto_add_two_atTop
+      tendsto_inv_sqrt_log_add_two
+      (tendsto_coe_eq (fun n => rpow_exp_sqrt n)
+        (EReal.tendsto_coe_nhds_top_iff.2 tendsto_exp_sqrt_log_add_two))
+  · lift c to ℝ using ⟨hct, ne_of_gt (lt_of_lt_of_le (EReal.bot_lt_coe 0) hc.1)⟩
+    rcases eq_or_lt_of_le (EReal.coe_nonneg.mp hc.1) with rfl | hpos
+    · exact mem_Lpow_of_tendsto (a := fun n => (n : ℝ) + 2)
+        (b := fun n => -(Real.sqrt (Real.log ((n : ℝ) + 2)))⁻¹)
+        (Eventually.of_forall fun n => by positivity) tendsto_add_two_atTop
+        tendsto_neg_inv_sqrt_log_add_two
+        (tendsto_coe_eq (fun n => rpow_exp_neg_sqrt n)
+          (EReal.tendsto_coe.2 tendsto_exp_neg_sqrt_log_add_two))
+    · exact mem_Lpow_of_tendsto (a := fun n => (n : ℝ) + 2)
+        (b := fun n => Real.log c * (Real.log ((n : ℝ) + 2))⁻¹)
+        (Eventually.of_forall fun n => by positivity) tendsto_add_two_atTop
+        (tendsto_div_log_add_two (Real.log c))
+        (tendsto_coe_eq (fun n => rpow_const n hpos) (tendsto_coe_const c))
+
+/-- **`0 ^ 0`**: the assigned interval is the hull of the limit set. -/
+theorem hullSet_Lpow_zero_zero : hullSet (Lpow (𝓝 0) (𝓝 0)) = pow (point 0) (point 0) := by
+  rw [Lpow_zero_zero_eq, hullSet_Icc le_top, zero_pow_zero]
+
+/-- **`∞ ^ 0`**: the assigned interval is the hull of the limit set. -/
+theorem hullSet_Lpow_top_zero : hullSet (Lpow atTop (𝓝 0)) = pow (point ∞) (point 0) := by
+  rw [Lpow_top_zero_eq, hullSet_Icc le_top, top_pow_zero]
+
+/-! ### The forms `1 ^ ∞` and `1 ^ (-∞)` -/
+
+theorem tendsto_inv_sqrt_add_one :
+    Tendsto (fun n : ℕ => (Real.sqrt ((n : ℝ) + 1))⁻¹) atTop (𝓝 0) :=
+  tendsto_inv_atTop_zero.comp (Real.tendsto_sqrt_atTop.comp tendsto_add_one_atTop)
+
+theorem tendsto_one_const : Tendsto (fun _ : ℕ => (1 : ℝ)) atTop (𝓝 1) := tendsto_const_nhds
+
+theorem tendsto_one_add_inv_sqrt :
+    Tendsto (fun n : ℕ => 1 + (Real.sqrt ((n : ℝ) + 1))⁻¹) atTop (𝓝 1) := by
+  have h := tendsto_one_const.add tendsto_inv_sqrt_add_one
+  rwa [_root_.add_zero] at h
+
+theorem tendsto_one_sub_inv_sqrt :
+    Tendsto (fun n : ℕ => 1 - (Real.sqrt ((n : ℝ) + 1))⁻¹) atTop (𝓝 1) := by
+  have h := tendsto_one_const.sub tendsto_inv_sqrt_add_one
+  rwa [_root_.sub_zero] at h
+
+theorem tendsto_natCast_sq_add_one_atTop :
+    Tendsto (fun n : ℕ => (((n + 1) ^ 2 : ℕ) : ℝ)) atTop atTop := by
+  have heq : (fun n : ℕ => ((n : ℝ) + 1) ^ 2) =ᶠ[atTop] (fun n : ℕ => (((n + 1) ^ 2 : ℕ) : ℝ)) :=
+    Eventually.of_forall fun n => by simp
+  exact (tendsto_congr' heq).mp tendsto_add_one_sq_atTop
+
+theorem tendsto_neg_sq_add_one_atBot : Tendsto (fun n : ℕ => -(((n + 1) ^ 2 : ℕ) : ℝ)) atTop atBot :=
+  tendsto_neg_atBot tendsto_natCast_sq_add_one_atTop
+
+theorem eventually_ge_one : ∀ᶠ n : ℕ in atTop, 1 ≤ n := eventually_ge_atTop 1
+
+/-- Inversion reverses non-strict inequalities of positive numbers. -/
+theorem inv_le_inv' {a b : ℝ} (ha : 0 < a) (h : a ≤ b) : b⁻¹ ≤ a⁻¹ := by
+  have h2 := one_div_le_one_div_of_le ha h
+  rwa [one_div, one_div] at h2
+
+/-- Inversion reverses strict inequalities of positive numbers. -/
+theorem inv_lt_inv' {a b : ℝ} (ha : 0 < a) (h : a < b) : b⁻¹ < a⁻¹ := by
+  have h2 := one_div_lt_one_div_of_lt ha h
+  rwa [one_div, one_div] at h2
+
+/-- For `n ≥ 1`, `√(n + 1) > 1`. -/
+theorem one_lt_sqrt_add_one {n : ℕ} (hn : 1 ≤ n) : 1 < Real.sqrt ((n : ℝ) + 1) := by
+  have hs2 : Real.sqrt ((n : ℝ) + 1) ^ 2 = (n : ℝ) + 1 := by
+    refine Real.sq_sqrt ?_
+    have : (0 : ℝ) ≤ (n : ℝ) := Nat.cast_nonneg n
+    linarith
+  have hnn : 0 ≤ Real.sqrt ((n : ℝ) + 1) := Real.sqrt_nonneg _
+  have hn1 : (1 : ℝ) ≤ (n : ℝ) := by exact_mod_cast hn
+  nlinarith
+
+/-- Bernoulli's inequality gives a lower bound for `(1 + 1/√(n + 1)) ^ ((n + 1)²)`. -/
+theorem mul_inv_sqrt_ge (n : ℕ) :
+    ((n : ℝ) + 1) ≤ (((n + 1) ^ 2 : ℕ) : ℝ) * (Real.sqrt ((n : ℝ) + 1))⁻¹ := by
+  have h1 : (1 : ℝ) ≤ (n : ℝ) + 1 := by
+    have : (0 : ℝ) ≤ (n : ℝ) := Nat.cast_nonneg n
+    linarith
+  have hx : (0 : ℝ) < (n : ℝ) + 1 := lt_of_lt_of_le zero_lt_one h1
+  have hpos : 0 < Real.sqrt ((n : ℝ) + 1) := Real.sqrt_pos.2 (by linarith)
+  have hle : Real.sqrt ((n : ℝ) + 1) ≤ (n : ℝ) + 1 := by
+    refine (Real.sqrt_le_left (by linarith)).mpr ?_
+    have hmul : (0 : ℝ) ≤ ((n : ℝ) + 1) * (((n : ℝ) + 1) - 1) :=
+      mul_nonneg (le_of_lt (lt_of_lt_of_le zero_lt_one h1)) (sub_nonneg.mpr h1)
+    nlinarith
+  have hinv : ((n : ℝ) + 1)⁻¹ ≤ (Real.sqrt ((n : ℝ) + 1))⁻¹ :=
+    inv_le_inv' hpos hle
+  have hcast : (((n + 1) ^ 2 : ℕ) : ℝ) = ((n : ℝ) + 1) ^ 2 := by simp
+  rw [hcast]
+  calc
+    (n : ℝ) + 1 = ((n : ℝ) + 1) ^ 2 * ((n : ℝ) + 1)⁻¹ := by
+      rw [sq, mul_assoc, mul_inv_cancel₀ (by linarith), _root_.mul_one]
+    _ ≤ ((n : ℝ) + 1) ^ 2 * (Real.sqrt ((n : ℝ) + 1))⁻¹ :=
+        mul_le_mul_of_nonneg_left hinv (sq_nonneg _)
+
+theorem le_rpow_one_add_inv_sqrt (n : ℕ) :
+    (1 : ℝ) + ((n : ℝ) + 1) ≤
+      (1 + (Real.sqrt ((n : ℝ) + 1))⁻¹) ^ (((n + 1) ^ 2 : ℕ) : ℝ) := by
+  have hpos : 0 < Real.sqrt ((n : ℝ) + 1) := Real.sqrt_pos.2 (by
+    have : (0 : ℝ) ≤ (n : ℝ) := Nat.cast_nonneg n
+    linarith)
+  have hinvpos : 0 < (Real.sqrt ((n : ℝ) + 1))⁻¹ := inv_pos.2 hpos
+  rw [Real.rpow_natCast]
+  exact le_trans (add_le_add le_rfl (mul_inv_sqrt_ge n))
+    (one_add_mul_le_pow (by linarith) ((n + 1) ^ 2 : ℕ))
+
+/-- **The endpoint `∞` of `1 ^ ∞`**: `(1 + 1/√(n + 1)) ^ ((n + 1)²) → ∞`. -/
+theorem tendsto_rpow_one_add_inv_sqrt_atTop :
+    Tendsto (fun n : ℕ => (1 + (Real.sqrt ((n : ℝ) + 1))⁻¹) ^ (((n + 1) ^ 2 : ℕ) : ℝ))
+      atTop atTop := by
+  rw [tendsto_atTop]
+  intro M
+  have h2 : ∀ᶠ n : ℕ in atTop, M - 1 - 1 ≤ (n : ℝ) :=
+    (tendsto_atTop.1 tendsto_natCast_atTop_atTop) (M - 1 - 1)
+  filter_upwards [h2] with n hn
+  exact le_trans (by linarith) (le_rpow_one_add_inv_sqrt n)
+
+theorem nonneg_one_sub_inv_sqrt (n : ℕ) : 0 ≤ 1 - (Real.sqrt ((n : ℝ) + 1))⁻¹ := by
+  have h1 : (1 : ℝ) ≤ (n : ℝ) + 1 := by
+    have : (0 : ℝ) ≤ (n : ℝ) := Nat.cast_nonneg n
+    linarith
+  have hs1 : (1 : ℝ) ≤ Real.sqrt ((n : ℝ) + 1) := Real.one_le_sqrt.2 h1
+  have hspos : 0 < Real.sqrt ((n : ℝ) + 1) := lt_of_lt_of_le zero_lt_one hs1
+  have hinv : (Real.sqrt ((n : ℝ) + 1))⁻¹ ≤ 1 := by
+    have h := inv_le_inv' (show (0 : ℝ) < 1 by linarith) hs1
+    rwa [inv_one] at h
+  linarith
+
+/-- For `n ≥ 1`, an upper bound for `(1 - 1/√(n + 1)) ^ ((n + 1)²)`. -/
+theorem rpow_one_sub_inv_sqrt_le (n : ℕ) (hn : 1 ≤ n) :
+    (1 - (Real.sqrt ((n : ℝ) + 1))⁻¹) ^ (((n + 1) ^ 2 : ℕ) : ℝ) ≤
+      Real.exp (-((n : ℝ) + 1)) := by
+  have hspos : 0 < Real.sqrt ((n : ℝ) + 1) := Real.sqrt_pos.2 (by
+    have : (0 : ℝ) ≤ (n : ℝ) := Nat.cast_nonneg n
+    linarith)
+  have hlt : 1 < Real.sqrt ((n : ℝ) + 1) := one_lt_sqrt_add_one hn
+  have hinv1 : (Real.sqrt ((n : ℝ) + 1))⁻¹ < 1 := by
+    have h := inv_lt_inv' (show (0 : ℝ) < 1 by linarith) hlt
+    rwa [inv_one] at h
+  have hbase : 0 < 1 - (Real.sqrt ((n : ℝ) + 1))⁻¹ := by linarith
+  rw [rpow_pos_exp hbase]
+  refine Real.exp_le_exp.2 ?_
+  have h1' : Real.log (1 - (Real.sqrt ((n : ℝ) + 1))⁻¹) ≤
+      -(Real.sqrt ((n : ℝ) + 1))⁻¹ := by
+    have := Real.log_le_sub_one_of_pos hbase
+    linarith
+  calc
+    Real.log (1 - (Real.sqrt ((n : ℝ) + 1))⁻¹) * (((n + 1) ^ 2 : ℕ) : ℝ) ≤
+        -(Real.sqrt ((n : ℝ) + 1))⁻¹ * (((n + 1) ^ 2 : ℕ) : ℝ) :=
+      mul_le_mul_of_nonneg_right h1' (by positivity)
+    _ = -((((n + 1) ^ 2 : ℕ) : ℝ) * (Real.sqrt ((n : ℝ) + 1))⁻¹) := by ring
+    _ ≤ -((n : ℝ) + 1) := neg_le_neg (mul_inv_sqrt_ge n)
+
+/-- **The endpoint `0` of `1 ^ ∞`**: `(1 - 1/√(n + 1)) ^ ((n + 1)²) → 0`. -/
+theorem tendsto_rpow_one_sub_inv_sqrt :
+    Tendsto (fun n : ℕ => (1 - (Real.sqrt ((n : ℝ) + 1))⁻¹) ^ (((n + 1) ^ 2 : ℕ) : ℝ))
+      atTop (𝓝 0) := by
+  have hg : Tendsto (fun _ : ℕ => (0 : ℝ)) atTop (𝓝 0) := tendsto_const_nhds
+  have hh : Tendsto (fun n : ℕ => Real.exp (-((n : ℝ) + 1))) atTop (𝓝 0) :=
+    Real.tendsto_exp_atBot.comp (tendsto_neg_atBot tendsto_add_one_atTop)
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' (a := (0 : ℝ)) (b := atTop) hg hh ?_ ?_
+  · refine Eventually.of_forall fun n => ?_
+    show (0 : ℝ) ≤ _
+    rw [Real.rpow_natCast]
+    exact pow_nonneg (nonneg_one_sub_inv_sqrt n) _
+  · filter_upwards [eventually_ge_one] with n hn
+    exact rpow_one_sub_inv_sqrt_le n hn
+
+theorem eventually_pos_one_sub_inv_sqrt :
+    ∀ᶠ n : ℕ in atTop, 0 < 1 - (Real.sqrt ((n : ℝ) + 1))⁻¹ := by
+  filter_upwards [eventually_ge_one] with n hn
+  have hspos : 0 < Real.sqrt ((n : ℝ) + 1) := Real.sqrt_pos.2 (by
+    have : (0 : ℝ) ≤ (n : ℝ) := Nat.cast_nonneg n
+    linarith)
+  have hlt : 1 < Real.sqrt ((n : ℝ) + 1) := one_lt_sqrt_add_one hn
+  have hinv : (Real.sqrt ((n : ℝ) + 1))⁻¹ < 1 := by
+    have h := inv_lt_inv' (show (0 : ℝ) < 1 by linarith) hlt
+    rwa [inv_one] at h
+  linarith
+
+/-- The base of the parametric witness of `1 ^ ∞` converges to `1`. -/
+theorem tendsto_one_add_div_log_add_one (c : ℝ) :
+    Tendsto (fun n : ℕ => 1 + Real.log c / ((n : ℝ) + 1)) atTop (𝓝 1) := by
+  have heq : (fun n : ℕ => 1 + Real.log c * ((n : ℝ) + 1)⁻¹) =ᶠ[atTop]
+      (fun n : ℕ => 1 + Real.log c / ((n : ℝ) + 1)) :=
+    Eventually.of_forall fun n => by simp only [div_eq_mul_inv]
+  have h := tendsto_one_const.add (tendsto_const_mul_inv_add_one (Real.log c))
+  rw [_root_.add_zero] at h
+  exact (tendsto_congr' heq).mp h
+
+theorem eventually_pos_one_add_div_log (c : ℝ) :
+    ∀ᶠ n : ℕ in atTop, 0 < 1 + Real.log c / ((n : ℝ) + 1) := by
+  have heq : (fun n : ℕ => Real.log c * ((n : ℝ) + 1)⁻¹) =ᶠ[atTop]
+      (fun n : ℕ => Real.log c / ((n : ℝ) + 1)) :=
+    Eventually.of_forall fun n => by simp only [div_eq_mul_inv]
+  have h : Tendsto (fun n : ℕ => Real.log c / ((n : ℝ) + 1)) atTop (𝓝 0) :=
+    (tendsto_congr' heq).mp (tendsto_const_mul_inv_add_one (Real.log c))
+  have hball : ∀ᶠ n : ℕ in atTop, Real.log c / ((n : ℝ) + 1) ∈ Metric.ball (0 : ℝ) (1 / 2) :=
+    h.eventually (Metric.ball_mem_nhds 0 (by norm_num : (0 : ℝ) < 1 / 2))
+  filter_upwards [hball] with n hn
+  rw [Metric.mem_ball, Real.dist_eq, sub_zero, abs_lt] at hn
+  linarith
+
+/-- **The parametric witness of `1 ^ ∞`**: `(1 + log c / (n + 1)) ^ (n + 1) → c`. -/
+theorem tendsto_rpow_one_add_div_log (c : ℝ) (hc : 0 < c) :
+    Tendsto (fun n : ℕ => (1 + Real.log c / ((n : ℝ) + 1)) ^ ((n : ℝ) + 1 : ℝ)) atTop (𝓝 c) := by
+  have h := Real.tendsto_one_add_div_rpow_exp (Real.log c) |>.comp tendsto_add_one_atTop
+  rw [Real.exp_log hc] at h
+  exact h
+
+/-- The limits of `1 ^ ∞` fill `I[0, ∞]`. -/
+theorem Lpow_one_top_eq : Lpow (𝓝 1) atTop = Set.Icc 0 ⊤ := by
+  refine subset_antisymm (Lpow_subset _ _) ?_
+  rintro c hc
+  rcases eq_or_ne c ⊤ with rfl | hct
+  · exact mem_Lpow_of_tendsto (a := fun n => 1 + (Real.sqrt ((n : ℝ) + 1))⁻¹)
+      (b := fun n => (((n + 1) ^ 2 : ℕ) : ℝ)) (Eventually.of_forall fun n => by positivity)
+      tendsto_one_add_inv_sqrt tendsto_natCast_sq_add_one_atTop
+      (EReal.tendsto_coe_nhds_top_iff.2 tendsto_rpow_one_add_inv_sqrt_atTop)
+  · lift c to ℝ using ⟨hct, ne_of_gt (lt_of_lt_of_le (EReal.bot_lt_coe 0) hc.1)⟩
+    rcases eq_or_lt_of_le (EReal.coe_nonneg.mp hc.1) with rfl | hpos
+    · exact mem_Lpow_of_tendsto (a := fun n => 1 - (Real.sqrt ((n : ℝ) + 1))⁻¹)
+        (b := fun n => (((n + 1) ^ 2 : ℕ) : ℝ)) eventually_pos_one_sub_inv_sqrt
+        tendsto_one_sub_inv_sqrt tendsto_natCast_sq_add_one_atTop
+        (EReal.tendsto_coe.2 tendsto_rpow_one_sub_inv_sqrt)
+    · exact mem_Lpow_of_tendsto (a := fun n => 1 + Real.log c / ((n : ℝ) + 1))
+        (b := fun n => ((n : ℝ) + 1 : ℝ)) (eventually_pos_one_add_div_log c)
+        (tendsto_one_add_div_log_add_one c) tendsto_add_one_atTop
+        (EReal.tendsto_coe.2 (tendsto_rpow_one_add_div_log c hpos))
+
+/-- **`1 ^ ∞`**: the assigned interval is the hull of the limit set. -/
+theorem hullSet_Lpow_one_top : hullSet (Lpow (𝓝 1) atTop) = pow (point 1) (point ∞) := by
+  rw [Lpow_one_top_eq, hullSet_Icc le_top, one_pow_top]
+
+/-! ### The form `1 ^ (-∞)` -/
+
+/-- A positive sequence tending to `0` has an inverse tending to `∞`. -/
+theorem tendsto_inv_atTop_of_tendsto_nhds_zero_pos {f : ℕ → ℝ} (h : Tendsto f atTop (𝓝 0))
+    (hf : ∀ᶠ n : ℕ in atTop, 0 < f n) : Tendsto (fun n => (f n)⁻¹) atTop atTop := by
+  rw [tendsto_atTop]
+  intro M
+  have hr : 0 < (max (1 : ℝ) (M + 1))⁻¹ := by positivity
+  have hb : ∀ᶠ n : ℕ in atTop, f n ∈ Metric.ball (0 : ℝ) ((max (1 : ℝ) (M + 1))⁻¹) :=
+    h.eventually (Metric.ball_mem_nhds 0 hr)
+  filter_upwards [hb, hf] with n hn hfn
+  rw [Metric.mem_ball, Real.dist_eq, sub_zero, abs_lt] at hn
+  have h1 : (max (1 : ℝ) (M + 1))⁻¹⁻¹ < (f n)⁻¹ := inv_lt_inv' hfn hn.2
+  rw [inv_inv] at h1
+  have hmax : M + 1 ≤ max (1 : ℝ) (M + 1) := le_max_right _ _
+  exact le_of_lt (by linarith)
+
+/-- A sequence tending to `∞` has an inverse tending to `0`. -/
+theorem tendsto_inv_nhds_zero_of_tendsto_atTop {f : ℕ → ℝ} (h : Tendsto f atTop atTop) :
+    Tendsto (fun n => (f n)⁻¹) atTop (𝓝 0) :=
+  tendsto_inv_atTop_zero.comp h
+
+/-- `1 ^ (-∞) = I[0, ∞]`: the signed variant of `1 ^ ∞` in the value table. -/
+theorem one_pow_neg_top : pow (point 1) (point (-∞)) = some I[0, ∞] := by
+  rw [pow_point_point]
+  have h : Vhat 1 (-∞) = {0, ∞} := by simp [Vhat, one_ne_top, one_ne_bot]
+  rw [h]
+  simp only [Finset.coe_insert, Finset.coe_singleton]
+  rw [hullSet_pair le_top, ofPair_eq le_top]
+
+/-- The limits of `1 ^ (-∞)` fill `I[0, ∞]`: the witnesses of `1 ^ ∞` with the exponent negated. -/
+theorem Lpow_one_neg_top_eq : Lpow (𝓝 1) atBot = Set.Icc 0 ⊤ := by
+  refine subset_antisymm (Lpow_subset _ _) ?_
+  rintro c hc
+  rcases eq_or_ne c ⊤ with rfl | hct
+  · have hbase : ∀ n : ℕ, 1 ≤ Real.sqrt ((n : ℝ) + 1) :=
+      fun n => Real.one_le_sqrt.2 (by
+        have : (0 : ℝ) ≤ (n : ℝ) := Nat.cast_nonneg n
+        linarith)
+    have hpospow : ∀ᶠ n : ℕ in atTop,
+        0 < (1 - (Real.sqrt ((n : ℝ) + 1))⁻¹) ^ (((n + 1) ^ 2 : ℕ) : ℝ) := by
+      filter_upwards [eventually_pos_one_sub_inv_sqrt] with n hn
+      exact Real.rpow_pos_of_pos hn _
+    refine mem_Lpow_of_tendsto (a := fun n => 1 - (Real.sqrt ((n : ℝ) + 1))⁻¹)
+      (b := fun n => -(((n + 1) ^ 2 : ℕ) : ℝ)) eventually_pos_one_sub_inv_sqrt
+      tendsto_one_sub_inv_sqrt tendsto_neg_sq_add_one_atBot
+      (EReal.tendsto_coe_nhds_top_iff.2 ?_)
+    refine Tendsto.congr'
+      (Eventually.of_forall fun n =>
+        (Real.rpow_neg (x := 1 - (Real.sqrt ((n : ℝ) + 1))⁻¹) (nonneg_one_sub_inv_sqrt n) _).symm) ?_
+    exact tendsto_inv_atTop_of_tendsto_nhds_zero_pos tendsto_rpow_one_sub_inv_sqrt hpospow
+  · lift c to ℝ using ⟨hct, ne_of_gt (lt_of_lt_of_le (EReal.bot_lt_coe 0) hc.1)⟩
+    rcases eq_or_lt_of_le (EReal.coe_nonneg.mp hc.1) with rfl | hpos
+    · refine mem_Lpow_of_tendsto (a := fun n => 1 + (Real.sqrt ((n : ℝ) + 1))⁻¹)
+        (b := fun n => -(((n + 1) ^ 2 : ℕ) : ℝ)) (Eventually.of_forall fun n => by positivity)
+        tendsto_one_add_inv_sqrt tendsto_neg_sq_add_one_atBot (EReal.tendsto_coe.2 ?_)
+      refine Tendsto.congr'
+        (Eventually.of_forall fun n => (Real.rpow_neg (by positivity) _).symm) ?_
+      exact tendsto_inv_nhds_zero_of_tendsto_atTop tendsto_rpow_one_add_inv_sqrt_atTop
+    · have hc' : 0 < c⁻¹ := inv_pos.mpr hpos
+      refine mem_Lpow_of_tendsto (a := fun n => 1 + Real.log c⁻¹ / ((n : ℝ) + 1))
+        (b := fun n => -((n : ℝ) + 1 : ℝ)) (eventually_pos_one_add_div_log c⁻¹)
+        (tendsto_one_add_div_log_add_one c⁻¹) (tendsto_neg_add_one_atBot)
+        (EReal.tendsto_coe.2 ?_)
+      refine Tendsto.congr' (Eventually.mp (eventually_pos_one_add_div_log c⁻¹)
+        (Eventually.of_forall fun n hposn => (Real.rpow_neg hposn.le _).symm)) ?_
+      exact (Filter.Tendsto.inv₀ (tendsto_rpow_one_add_div_log c⁻¹ hc') (by positivity)).mono_right
+        (by rw [inv_inv])
+
+/-- **`1 ^ (-∞)`**: the assigned interval is the hull of the limit set. -/
+theorem hullSet_Lpow_one_neg_top : hullSet (Lpow (𝓝 1) atBot) = pow (point 1) (point (-∞)) := by
+  rw [Lpow_one_neg_top_eq, hullSet_Icc le_top, one_pow_neg_top]
 
 end IntervalNumber
 

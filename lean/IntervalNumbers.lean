@@ -5,6 +5,7 @@ public import IntervalNumbers.Add
 public import IntervalNumbers.Algebra
 public import IntervalNumbers.Basic
 public import IntervalNumbers.ClassicalForms
+public import IntervalNumbers.ClassicalLimits
 public import IntervalNumbers.Distrib
 public import IntervalNumbers.Div
 public import IntervalNumbers.Embedding
