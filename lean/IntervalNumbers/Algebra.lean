@@ -18,7 +18,9 @@ else. This file proves the laws that do hold on all of `ℐ`.
   `(ℐ, +, I[0, 0])` is a **commutative monoid** (Proposition 5.6).
 * Negation `I ↦ -I` is an involution with `-I = (-1) · I`, `-(I + J) = -J + -I` and
   `I - J = I + (-J)` (Proposition 5.7).
-* Join and meet make `ℐ` a lattice with absorption (Proposition 5.8).
+* Join makes `ℐ` a join-semilattice; the meet of two interval numbers exists exactly when they
+  intersect, so `ℐ` is not a lattice, but commutativity, associativity, idempotence and the
+  absorption laws hold wherever the meets exist (Proposition 5.8).
 
 ## Main declarations
 
@@ -27,7 +29,8 @@ else. This file proves the laws that do hold on all of `ℐ`.
 * `IntervalNumber.add_comm`, `IntervalNumber.add_assoc`, `IntervalNumber.add_zero`, and the
   `AddCommMonoid` instance they induce;
 * `IntervalNumber.neg`, `IntervalNumber.neg_add`, `IntervalNumber.sub_eq_add_neg`;
-* `IntervalNumber.join`, `IntervalNumber.meet` and their lattice laws.
+* `IntervalNumber.join`, `IntervalNumber.meet` and their laws (join-semilattice, partial
+  meet, absorption).
 -/
 
 open scoped IntervalNumber
@@ -321,7 +324,11 @@ theorem sub_eq_add_neg (I J : IntervalNumber) : I - J = I + (-J) := by
   · show (candSub I J).sup id = (candAdd I (-J)).sup id
     rw [h]
 
-/-! ### Join and meet -/
+/-! ### Join-semilattice and partial meet
+
+Under inclusion, `ℐ` has least upper bounds (`join`) but not greatest lower bounds for all
+pairs: two disjoint interval numbers have no common nonempty lower bound, so `meet` is a
+partial operation (it returns `none` for such pairs). -/
 
 /-- The **join** of two interval numbers: the least interval number containing both. -/
 def join (I J : IntervalNumber) : IntervalNumber :=

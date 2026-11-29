@@ -386,8 +386,16 @@ theorem sub_mono {I I' J J' : IntervalNumber} (hI : I ≤ I') (hJ : J ≤ J') :
 /-- **Proposition 5.3 (exponentiation)**: on its admissible domain, `I ^ E` is monotone in both
 arguments. -/
 theorem pow_mono {I I' E E' R R' : IntervalNumber} (hI : I ≤ I') (hE : E ≤ E')
-    (hR : pow I E = some R) (hR' : pow I' E' = some R') : R ≤ R' :=
-  hullSet_le_hullSet (imageWith_mono (W := Vhat) hI hE) hR hR'
+    (hR : pow I E = some R) (hR' : pow I' E' = some R') : R ≤ R' := by
+  have ha : Admissible I E := Classical.byContradiction fun hn => by
+    rw [← pow_eq_none_iff I E, hR] at hn
+    simp at hn
+  have ha' : Admissible I' E' := Classical.byContradiction fun hn => by
+    rw [← pow_eq_none_iff I' E', hR'] at hn
+    simp at hn
+  rw [pow_of_admissible ha] at hR
+  rw [pow_of_admissible ha'] at hR'
+  exact hullSet_le_hullSet (imageWith_mono (W := Vhat) hI hE) hR hR'
 
 /-- **Proposition 5.3 (absolute value)**: `I ⊆ J` implies `|I| ⊆ |J|`. -/
 theorem abs_mono {I J : IntervalNumber} (h : I ≤ J) : abs I ≤ abs J := by

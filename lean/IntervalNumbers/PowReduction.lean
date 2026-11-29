@@ -12,8 +12,8 @@ After Definition 4.7 the paper reduces the power `I ^ E` to formulas in the endp
 `E` is the point `{n}` of an integer `n`. This file proves those formulas, together with the rows
 of the table of defined powers for real bases.
 
-* Exponent `0`: `I[0, ∞]` if `I` contains `0` or `±∞` (the pairs `(0, 0)` and `(±∞, 0)` are
-  indeterminate), and `I[1, 1]` otherwise.
+* Exponent `0`: `I[0, ∞]` if `I` contains `0` or `+∞` (the pairs `(0, 0)` and `(+∞, 0)` are
+  indeterminate), and `I[1, 1]` otherwise; in particular `(-∞) ^ 0 = 1`.
 * Positive exponent and base in `I[0, ∞]`: the endpoint powers. Odd positive exponent and any
   base: the endpoint powers.
 * Positive even exponent and base in `I[-∞, 0]`: the endpoint powers, exchanged.
@@ -27,8 +27,8 @@ of the table of defined powers for real bases.
 
 * `IntervalNumber.powk`, `IntervalNumber.powi`: the powers `x ^ k` (`k : ℕ`) and `x ^ n`
   (`n : ℤ`) of the table of defined powers, on the extended real line;
-* `IntervalNumber.epow_of_real`, `IntervalNumber.epow_top_coe`, `IntervalNumber.epow_bot_coe`,
-  `IntervalNumber.epow_coe_int`, `IntervalNumber.epow_coe_nat`: the table of defined powers;
+* `IntervalNumber.epow_coe_int`, `IntervalNumber.epow_coe_nat`: the rows of the table of defined
+  powers for integer exponents (its defining equations are in `Pow.lean`);
 * `IntervalNumber.pow_zero_exponent`, `IntervalNumber.pow_mono_nonneg`,
   `IntervalNumber.pow_odd`, `IntervalNumber.pow_even_nonpos`, `IntervalNumber.pow_even_span`,
   `IntervalNumber.pow_zneg_pos`, `IntervalNumber.pow_zneg_neg_odd`,
@@ -43,25 +43,10 @@ namespace IntervalNumber
 
 /-! ### The table of defined powers -/
 
-/-- The defining equation of `epow` on real arguments (the table of defined powers of
-Section 4.7). -/
-theorem epow_of_real (b e : ℝ) :
-    epow ((b : ℝ) : EReal) ((e : ℝ) : EReal) =
-      (if 0 < b then some ((b ^ e : ℝ) : EReal)
-      else if b = 0 then if 0 < e then some 0 else none
-      else if e = ⌊e⌋ then some ((b ^ ⌊e⌋ : ℝ) : EReal) else none) := rfl
+/-! ### The table of defined powers at integer exponents
 
-/-- The table of defined powers at the base `+∞`. -/
-theorem epow_top_coe (e : ℝ) :
-    epow ⊤ ((e : ℝ) : EReal) = if 0 < e then some ⊤ else if e < 0 then some 0 else none := rfl
-
-/-- The table of defined powers at the base `-∞`. -/
-theorem epow_bot_coe (e : ℝ) :
-    epow ⊥ ((e : ℝ) : EReal) =
-      (if e = ⌊e⌋ then
-        (if 0 < e then some (if Even ⌊e⌋ then ⊤ else ⊥)
-        else if e < 0 then some 0 else none)
-      else none) := rfl
+The defining equations of `epow` are stated in `Pow.lean` (`epow_of_real`, `epow_top_coe`,
+`epow_bot_coe`). Here are the instances for integer exponents. -/
 
 /-- **Table of defined powers, integer exponents**: a nonzero real base has the power `b ^ n`
 for every integer `n`, negative bases included. -/
@@ -123,7 +108,7 @@ theorem Vhat_coe_coe {x e : ℝ} (h : x ≠ 0 ∨ e ≠ 0) {c : EReal}
     Vhat ((x : ℝ) : EReal) ((e : ℝ) : EReal) = {c} := by
   have hne : ¬ ((((x : ℝ) : EReal) = 0 ∧ ((e : ℝ) : EReal) = 0) ∨
       (((x : ℝ) : EReal) = 1 ∧ (((e : ℝ) : EReal) = ⊤ ∨ ((e : ℝ) : EReal) = ⊥)) ∨
-      ((((x : ℝ) : EReal) = ⊤ ∨ ((x : ℝ) : EReal) = ⊥) ∧ ((e : ℝ) : EReal) = 0)) := by
+      (((x : ℝ) : EReal) = ⊤ ∧ ((e : ℝ) : EReal) = 0)) := by
     rintro (⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩)
     · rcases h with h | h
       · exact h (by exact_mod_cast h1)
@@ -131,9 +116,7 @@ theorem Vhat_coe_coe {x e : ℝ} (h : x ≠ 0 ∨ e ≠ 0) {c : EReal}
     · rcases h2 with h2 | h2
       · exact EReal.coe_ne_top e h2
       · exact EReal.coe_ne_bot e h2
-    · rcases h1 with h1 | h1
-      · exact EReal.coe_ne_top x h1
-      · exact EReal.coe_ne_bot x h1
+    · exact EReal.coe_ne_top x h1
   unfold Vhat
   rw [ite_eq_right hne, he]
 
@@ -143,7 +126,7 @@ theorem Vhat_mem_top_bot {x : EReal} {e : ℝ} (he : e ≠ 0) (hx : x = ⊤ ∨ 
     (h : epow x ((e : ℝ) : EReal) = some c) : Vhat x ((e : ℝ) : EReal) = {c} := by
   have hne : ¬ ((x = 0 ∧ ((e : ℝ) : EReal) = 0) ∨
       (x = 1 ∧ (((e : ℝ) : EReal) = ⊤ ∨ ((e : ℝ) : EReal) = ⊥)) ∨
-      ((x = ⊤ ∨ x = ⊥) ∧ ((e : ℝ) : EReal) = 0)) := by
+      (x = ⊤ ∧ ((e : ℝ) : EReal) = 0)) := by
     rintro (⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩)
     · rcases hx with hx | hx
       · subst hx
@@ -177,6 +160,28 @@ theorem Vhat_coe_nat {k : ℕ} (hk : 0 < k) (x : EReal) :
 
 /-! ### The image set of a natural exponent -/
 
+/-- A natural number has the same image in the extended reals along both cast paths. -/
+theorem nat_coe (k : ℕ) : ((k : ℝ) : EReal) = (k : EReal) := by exact_mod_cast rfl
+
+/-- A point `{k}` with a natural exponent `k` is admissible with every base. -/
+theorem admissible_nat (I : IntervalNumber) (k : ℕ) : Admissible I (point (k : EReal)) :=
+  Or.inr (Or.inr (Or.inl ⟨rfl, k, (nat_coe k).symm⟩))
+
+theorem admissible_nat' (I : IntervalNumber) (k : ℕ) :
+    Admissible I (point ((k : ℝ) : EReal)) := by
+  rw [nat_coe]
+  exact admissible_nat I k
+
+/-- The point `{0}` is admissible with every base. -/
+theorem admissible_zero (I : IntervalNumber) : Admissible I (point (0 : EReal)) :=
+  Or.inr (Or.inr (Or.inl ⟨rfl, 0, by exact_mod_cast rfl⟩))
+
+/-- A point `{n}` with a negative integer exponent `n` is admissible with every base that does
+not contain `0`. -/
+theorem admissible_zneg (I : IntervalNumber) {n : ℤ} (hn : (n : ℝ) < 0)
+    (h0 : (0 : EReal) ∉ I.toSet) : Admissible I (point ((n : ℝ) : EReal)) :=
+  Or.inr (Or.inr (Or.inr ⟨rfl, n, hn, rfl, h0⟩))
+
 /-- For a natural exponent `k > 0`, the image set is the image of the base interval under
 `x ↦ x ^ k`. -/
 theorem imageWith_pow_nat (I : IntervalNumber) {k : ℕ} (hk : 0 < k) :
@@ -200,7 +205,7 @@ theorem imageWith_pow_nat (I : IntervalNumber) {k : ℕ} (hk : 0 < k) :
 
 theorem pow_nat_eq (I : IntervalNumber) {k : ℕ} (hk : 0 < k) :
     pow I (point ((k : ℝ) : EReal)) = hullSet (Set.image (powk k) I.toSet) := by
-  rw [pow, imageWith_pow_nat I hk]
+  rw [pow_of_admissible (admissible_nat' I k), imageWith_pow_nat I hk]
 
 /-- If `a` and `b` lie in `S` and their images under `f` bracket the image of `S`, the hull of
 the image is the interval number with those images as endpoints. -/
@@ -378,19 +383,14 @@ theorem pow_even_span (I : IntervalNumber) {k : ℕ} (hk : Even k) (hk0 : 0 < k)
 
 /-! ### The exponent `0` -/
 
-theorem Vhat_bot_zero : Vhat ⊥ (0 : EReal) = {0, ⊤} := by simp [Vhat]
-
 /-- Every value of the value map at the exponent `0` is `1`, or `0` or `+∞` at one of the
-indeterminate points `(0, 0)` and `(±∞, 0)`. -/
+indeterminate points `(0, 0)` and `(+∞, 0)`. -/
 theorem mem_Vhat_zero {x c : EReal} (h : c ∈ Vhat x (0 : EReal)) :
     c = (1 : EReal) ∨ c = 0 ∨ c = ⊤ := by
   have h0 : (0 : EReal) = ((0 : ℝ) : EReal) := rfl
   induction x using EReal.rec
-  · rw [Vhat_bot_zero] at h
-    simp only [Finset.mem_insert, Finset.mem_singleton] at h
-    rcases h with h | h
-    · exact Or.inr (Or.inl h)
-    · exact Or.inr (Or.inr h)
+  · rw [Vhat_bot_zero, Finset.mem_singleton] at h
+    exact Or.inl h
   · rename_i r
     rw [h0] at h
     by_cases hr : r = 0
@@ -414,18 +414,18 @@ theorem mem_Vhat_zero {x c : EReal} (h : c ∈ Vhat x (0 : EReal)) :
 
 open Classical in
 /-- **Reduction formula, exponent `0`** (paper §4.7): `I ^ {0}` is `I[0, ∞]` if `I` contains `0`
-or `±∞` (the pairs `(0, 0)` and `(±∞, 0)` are indeterminate), and `I[1, 1]` otherwise. -/
+or `+∞` (the pairs `(0, 0)` and `(+∞, 0)` are indeterminate), and `I[1, 1]` otherwise; in
+particular `(-∞) ^ 0 = 1`. -/
 theorem pow_zero_exponent (I : IntervalNumber) :
     pow I (point (0 : EReal)) =
-      (if (0 : EReal) ∈ I.toSet ∨ ⊤ ∈ I.toSet ∨ ⊥ ∈ I.toSet then some I[0, ∞]
+      (if (0 : EReal) ∈ I.toSet ∨ ⊤ ∈ I.toSet then some I[0, ∞]
       else some I[1, 1]) := by
-  by_cases h : (0 : EReal) ∈ I.toSet ∨ ⊤ ∈ I.toSet ∨ ⊥ ∈ I.toSet
+  by_cases h : (0 : EReal) ∈ I.toSet ∨ ⊤ ∈ I.toSet
   · rw [ite_eq_left h]
     have hx : ∃ x ∈ I.toSet, (0 : EReal) ∈ Vhat x (0 : EReal) ∧ (⊤ : EReal) ∈ Vhat x (0 : EReal) := by
-      rcases h with h | h | h
+      rcases h with h | h
       · exact ⟨0, h, by rw [Vhat_zero_zero]; simp, by rw [Vhat_zero_zero]; simp⟩
       · exact ⟨⊤, h, by rw [Vhat_top_zero]; simp, by rw [Vhat_top_zero]; simp⟩
-      · exact ⟨⊥, h, by rw [Vhat_bot_zero]; simp, by rw [Vhat_bot_zero]; simp⟩
     obtain ⟨x, hxI, hx0, hxt⟩ := hx
     have hmem : ∀ c ∈ Vhat x (0 : EReal), c ∈ imageWith Vhat I (point (0 : EReal)) := fun c hc =>
       mem_imageWith (y := (0 : EReal)) hxI (Set.mem_Icc.mpr ⟨le_rfl, le_rfl⟩) hc
@@ -438,16 +438,15 @@ theorem pow_zero_exponent (I : IntervalNumber) :
       subst hy0
       rw [Finset.mem_coe] at hc
       rcases mem_Vhat_zero hc with h' | h' | h' <;> rw [h'] <;> simp
-    rw [pow, hullSet_eq ⟨⊤, hmem ⊤ hxt⟩ le_top (hmem 0 hx0) (hmem ⊤ hxt) hlo
+    rw [pow_of_admissible (admissible_zero I), hullSet_eq ⟨⊤, hmem ⊤ hxt⟩ le_top (hmem 0 hx0) (hmem ⊤ hxt) hlo
       (fun c _ => le_top), ofPair_eq le_top]
   · rw [ite_eq_right h]
-    have h' : (0 : EReal) ∉ I.toSet ∧ ⊤ ∉ I.toSet ∧ ⊥ ∉ I.toSet :=
-      ⟨fun h1 => h (Or.inl h1), fun h2 => h (Or.inr (Or.inl h2)),
-        fun h3 => h (Or.inr (Or.inr h3))⟩
+    have h' : (0 : EReal) ∉ I.toSet ∧ ⊤ ∉ I.toSet :=
+      ⟨fun h1 => h (Or.inl h1), fun h2 => h (Or.inr h2)⟩
     have hone : ∀ x ∈ I.toSet, Vhat x (0 : EReal) = {(1 : EReal)} := by
       intro x hxI
       induction x using EReal.rec
-      · exact absurd hxI h'.2.2
+      · exact Vhat_bot_zero
       · rename_i r
         have hr : r ≠ 0 := by
           intro hr
@@ -458,7 +457,7 @@ theorem pow_zero_exponent (I : IntervalNumber) :
           rw [zpow_zero, Int.cast_zero] at h1
           exact h1
         exact Vhat_coe_coe (Or.inl hr) h1
-      · exact absurd hxI h'.2.1
+      · exact absurd hxI h'.2
     have himg : imageWith Vhat I (point (0 : EReal)) = {(1 : EReal)} := by
       ext c
       constructor
@@ -477,7 +476,7 @@ theorem pow_zero_exponent (I : IntervalNumber) :
           subst hc1
           exact Finset.mem_singleton_self _
     have hne : ({(1 : EReal)} : Set EReal).Nonempty := ⟨1, Set.mem_singleton _⟩
-    rw [pow, himg, hullSet_eq hne le_rfl (Set.mem_singleton _)
+    rw [pow_of_admissible (admissible_zero I), himg, hullSet_eq hne le_rfl (Set.mem_singleton _)
       (Set.mem_singleton _) (fun c hc => le_of_eq (Set.mem_singleton_iff.mp hc).symm)
       (fun c hc => le_of_eq (Set.mem_singleton_iff.mp hc)), ofPair_eq le_rfl]
 
@@ -535,7 +534,7 @@ theorem imageWith_pow_int (I : IntervalNumber) {n : ℤ} (hn : n < 0)
 
 theorem pow_int_eq (I : IntervalNumber) {n : ℤ} (hn : n < 0) (h0 : (0 : EReal) ∉ I.toSet) :
     pow I (point ((n : ℝ) : EReal)) = hullSet (Set.image (powi n) I.toSet) := by
-  rw [pow, imageWith_pow_int I hn h0]
+  rw [pow_of_admissible (admissible_zneg I (by exact_mod_cast hn) h0), imageWith_pow_int I hn h0]
 
 /-- `x ^ n` is decreasing on `I[0, ∞]` for negative `n`. -/
 theorem powi_anti_of_pos {n : ℤ} (hn : n < 0) {x y : EReal} (hx : (0 : EReal) < x) (h : x ≤ y) :

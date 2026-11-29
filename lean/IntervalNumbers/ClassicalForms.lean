@@ -13,7 +13,8 @@ public import IntervalNumbers.Pow
 * `IntervalNumber.sign_reflection`: the identity `0 · ∞ = -1 · (0 · (-∞))` of paper §6.1;
 * `IntervalNumber.zero_mul_top`, `IntervalNumber.zero_mul_neg_top`, `IntervalNumber.zero_div_zero`,
   `IntervalNumber.top_sub_top`, `IntervalNumber.top_div_top`, `IntervalNumber.zero_pow_zero`,
-  `IntervalNumber.one_pow_top`, `IntervalNumber.top_pow_zero`: the table of paper §6.3.
+  `IntervalNumber.one_pow_top`, `IntervalNumber.top_pow_zero`, `IntervalNumber.bot_pow_zero`: the
+  table of paper §6.3 and the sign-reflected variant `(-∞) ^ 0 = I[1, 1]`.
 
 The interval numbers are written with point intervals, as in the paper: `point 0 * point ∞` is
 `0 · ∞`, `point 0 / point 0` is `0 / 0` and so on.
@@ -82,6 +83,19 @@ theorem top_pow_zero : pow (point ∞) (point 0) = some I[0, ∞] := by
   rw [pow_point_point, Vhat_top_zero]
   simp only [Finset.coe_insert, Finset.coe_singleton]
   rw [hullSet_pair le_top, ofPair_eq le_top]
+
+/-- `(-∞) ^ 0 = I[1, 1]`. Unlike `∞ ^ 0`, this is not an indeterminate form: a real power of a
+negative base has an integer exponent, an integer exponent tending to `0` is `0` eventually, and
+`x ^ 0 = 1` (paper Theorem 6.1; `LpowInt_bot_zero_eq` in `ClassicalLimits.lean`). -/
+theorem bot_pow_zero : pow (point (-∞)) (point 0) = some I[1, 1] := by
+  have h : hullSet ({1} : Set EReal) = some I[1, 1] := by
+    rw [ofPair_eq (le_refl (1 : EReal))]
+    exact hullSet_eq ⟨1, rfl⟩ le_rfl rfl rfl
+      (fun c hc => le_of_eq (Set.mem_singleton_iff.mp hc).symm)
+      (fun c hc => le_of_eq (Set.mem_singleton_iff.mp hc))
+  rw [pow_point_point, EReal.neg_top, Vhat_bot_zero]
+  simp only [Finset.coe_singleton]
+  exact h
 
 /-! ### The sign-reflection identity (paper §6.1) -/
 

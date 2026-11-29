@@ -27,6 +27,7 @@ intervals are the exact ranges of admissible limit values.
 | `0 ^ 0` | `a n → 0⁺`, `b n → 0` | `L = [0, ∞]` |
 | `1 ^ ∞`, `1 ^ (-∞)` | `a n → 1`, `b n → ±∞` | `L = [0, ∞]` |
 | `∞ ^ 0` | `a n → ∞`, `b n → 0` | `L = [0, ∞]` |
+| `(-∞) ^ 0` | `a n → -∞`, integer `m n → 0` | `L = {1}` |
 
 In each row the assigned interval is `Hull L`, and the paper's limit witnesses are instances of
 the attainment proofs.
@@ -34,12 +35,13 @@ the attainment proofs.
 ## Main declarations
 
 * `IntervalNumber.LzeroDivZero`, `IntervalNumber.LtopSubTop`, `IntervalNumber.Ldiv`,
-  `IntervalNumber.Lpow`: the limit sets;
+  `IntervalNumber.Lpow`, `IntervalNumber.LpowInt`: the limit sets;
 * `IntervalNumber.LzeroDivZero_eq`, `IntervalNumber.LtopSubTop_eq`,
-  `IntervalNumber.Ldiv_top_top_eq`, …, `IntervalNumber.Lpow_one_neg_top_eq`: the equalities of
-  the limit sets with intervals;
+  `IntervalNumber.Ldiv_top_top_eq`, …, `IntervalNumber.Lpow_one_neg_top_eq`,
+  `IntervalNumber.LpowInt_bot_zero_eq`: the equalities of the limit sets with intervals;
 * `IntervalNumber.hullSet_LzeroDivZero`, `IntervalNumber.hullSet_Ldiv_top_bot`, …,
-  `IntervalNumber.hullSet_Lpow_one_neg_top`: the assigned interval is the hull of the limit set.
+  `IntervalNumber.hullSet_Lpow_one_neg_top`, `IntervalNumber.hullSet_LpowInt_bot_zero`: the
+  assigned interval is the hull of the limit set.
 -/
 
 open Filter Topology
@@ -75,6 +77,14 @@ def Ldiv (fa fb : Filter ℝ) : Set EReal :=
 def Lpow (xa : Filter ℝ) (fb : Filter ℝ) : Set EReal :=
   {l | ∃ a b : ℕ → ℝ, (∀ᶠ n in atTop, 0 < a n) ∧ Tendsto a atTop xa ∧ Tendsto b atTop fb ∧
     Tendsto (fun n => (((a n : ℝ) ^ (b n : ℝ) : ℝ) : EReal)) atTop (𝓝 l)}
+
+/-- The set of limits of `a n ^ m n` over real sequences with `a n → fa` and integer sequences with
+`m n → fb`: the form `x ^ y` at a base that need not be positive. A real power of a negative number
+exists for integer exponents only (the table of defined powers), so the exponent is an integer
+sequence; `(-∞) ^ 0` is the case `fa = atBot`, `fb = 𝓝 0`. -/
+def LpowInt (fa : Filter ℝ) (fb : Filter ℤ) : Set EReal :=
+  {l | ∃ a : ℕ → ℝ, ∃ m : ℕ → ℤ, Tendsto a atTop fa ∧ Tendsto m atTop fb ∧
+    Tendsto (fun n => ((a n ^ (m n : ℤ) : ℝ) : EReal)) atTop (𝓝 l)}
 
 /-! ### Tendencies of the witness sequences -/
 
@@ -350,7 +360,8 @@ theorem Ldiv_top_bot_eq : Ldiv atTop atBot = Set.Icc ⊥ 0 := by
     · exact mem_Ldiv_of_tendsto tendsto_add_one_atTop tendsto_neg_add_one_sq_atBot
         (tendsto_coe_eq (fun n => by field_simp) (EReal.tendsto_coe.2 tendsto_neg_inv_add_one))
 
-/-- Sign symmetry: flipping both signs leaves the quotient unchanged. -/
+/-- **Paper Theorem 6.1.** The limits of `(-∞) / ∞` fill `I[-∞, 0]`: sign symmetry of `∞ / (-∞)`,
+since flipping both signs leaves the quotient unchanged. -/
 theorem Ldiv_bot_top_eq : Ldiv atBot atTop = Set.Icc ⊥ 0 := by
   have h : Ldiv atBot atTop = Ldiv atTop atBot := by
     refine Set.ext fun l => ⟨fun ⟨a, b, ha, hb, hl⟩ => ⟨-a, -b, tendsto_neg_atTop ha,
@@ -361,7 +372,7 @@ theorem Ldiv_bot_top_eq : Ldiv atBot atTop = Set.Icc ⊥ 0 := by
   rw [h]
   exact Ldiv_top_bot_eq
 
-/-- Sign symmetry again. -/
+/-- **Paper Theorem 6.1.** The limits of `(-∞) / (-∞)` fill `I[0, ∞]`: sign symmetry of `∞ / ∞`. -/
 theorem Ldiv_bot_bot_eq : Ldiv atBot atBot = Set.Icc 0 ⊤ := by
   have h : Ldiv atBot atBot = Ldiv atTop atTop := by
     refine Set.ext fun l => ⟨fun ⟨a, b, ha, hb, hl⟩ => ⟨-a, -b, tendsto_neg_atTop ha,
@@ -773,7 +784,7 @@ theorem tendsto_inv_nhds_zero_of_tendsto_atTop {f : ℕ → ℝ} (h : Tendsto f 
 /-- `1 ^ (-∞) = I[0, ∞]`: the signed variant of `1 ^ ∞` in the value table. -/
 theorem one_pow_neg_top : pow (point 1) (point (-∞)) = some I[0, ∞] := by
   rw [pow_point_point]
-  have h : Vhat 1 (-∞) = {0, ∞} := by simp [Vhat, one_ne_top, one_ne_bot]
+  have h : Vhat 1 (-∞) = {0, ∞} := by simp [Vhat, one_ne_top]
   rw [h]
   simp only [Finset.coe_insert, Finset.coe_singleton]
   rw [hullSet_pair le_top, ofPair_eq le_top]
@@ -820,6 +831,37 @@ theorem Lpow_one_neg_top_eq : Lpow (𝓝 1) atBot = Set.Icc 0 ⊤ := by
 /-- **`1 ^ (-∞)`**: the assigned interval is the hull of the limit set. -/
 theorem hullSet_Lpow_one_neg_top : hullSet (Lpow (𝓝 1) atBot) = pow (point 1) (point (-∞)) := by
   rw [Lpow_one_neg_top_eq, hullSet_Icc le_top, one_pow_neg_top]
+
+/-! ### The form `(-∞) ^ 0` -/
+
+/-- **Paper Theorem 6.1.** The limits of `(-∞) ^ 0` form the singleton `{1}`: an integer exponent that
+tends to `0` is `0` eventually, and `x ^ 0 = 1`. -/
+theorem LpowInt_bot_zero_eq : LpowInt atBot (𝓝 0) = {1} := by
+  refine subset_antisymm ?_ ?_
+  · rintro l ⟨a, m, ha, hm, hl⟩
+    have hmem : ({0} : Set ℤ) ∈ 𝓝 (0 : ℤ) := mem_nhds_discrete.mpr rfl
+    have h0 : ∀ᶠ n in atTop, m n = 0 :=
+      (hm.eventually_mem hmem).mono fun n hn => Set.mem_singleton_iff.mp hn
+    have h1 : Tendsto (fun _ : ℕ => (1 : EReal)) atTop (𝓝 l) :=
+      hl.congr' (h0.mono fun n hn => by rw [hn, zpow_zero]; simp)
+    have hl1 : l = (1 : EReal) := tendsto_nhds_unique h1 tendsto_const_nhds
+    subst hl1
+    simp
+  · rintro l hl
+    rw [Set.mem_singleton_iff] at hl
+    subst hl
+    refine ⟨fun n => -((n : ℝ) + 1), fun _ => 0, tendsto_neg_add_one_atBot, tendsto_const_nhds, ?_⟩
+    simp
+
+/-- **`(-∞) ^ 0`**: the assigned interval is the hull of the limit set. -/
+theorem hullSet_LpowInt_bot_zero :
+    hullSet (LpowInt atBot (𝓝 0)) = pow (point (-∞)) (point 0) := by
+  rw [LpowInt_bot_zero_eq, bot_pow_zero]
+  have h : hullSet ({1} : Set EReal) = some ⟨1, 1, le_rfl⟩ :=
+    hullSet_eq ⟨1, rfl⟩ le_rfl rfl rfl
+      (fun c hc => le_of_eq (Set.mem_singleton_iff.mp hc).symm)
+      (fun c hc => le_of_eq (Set.mem_singleton_iff.mp hc))
+  rw [h, ofPair_eq (le_refl (1 : EReal))]
 
 end IntervalNumber
 
