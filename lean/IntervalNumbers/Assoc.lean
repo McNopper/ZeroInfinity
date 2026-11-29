@@ -58,14 +58,7 @@ namespace IntervalNumber
 theorem notMem_zero_iff {I : IntervalNumber} :
     (0 : EReal) ∉ I.toSet ↔ 0 < I.lo ∨ I.hi < 0 := by
   constructor
-  · intro h
-    rcases lt_or_ge I.lo 0 with h0 | h0
-    · rcases lt_or_ge I.hi 0 with h1 | h1
-      · exact Or.inr h1
-      · exact absurd (Set.mem_Icc.mpr ⟨h0.le, h1⟩) h
-    · rcases eq_or_lt_of_le h0 with h0 | h0
-      · exact absurd (Set.mem_Icc.mpr ⟨h0.symm.le, h0.le.trans I.lo_le_hi⟩) h
-      · exact Or.inl h0
+  · exact pos_or_neg_of_notMem_zero
   · rintro (h | h) hc
     · exact absurd (Set.mem_Icc.mp hc).1 (not_le.mpr h)
     · exact absurd (Set.mem_Icc.mp hc).2 (not_le.mpr h)

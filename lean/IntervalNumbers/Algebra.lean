@@ -249,6 +249,52 @@ theorem neg_eq_scalar (I : IntervalNumber) : -I = point ((-1 : ℝ) : EReal) * I
   ext <;>
     simp only [neg_lo, neg_hi, ofPair_lo, ofPair_hi, neg_one_mul, min_eq_right hle, max_eq_left hle]
 
+/-- An interval number is the interval between its own endpoints. -/
+theorem pair_lo_hi (I : IntervalNumber) : I[I.lo, I.hi] = I :=
+  IntervalNumber.ext (min_eq_left I.lo_le_hi) (max_eq_right I.lo_le_hi)
+
+/-- Negation does not change the absolute value: `|-I| = |I|`. Not stated in the paper; the
+conformance tests of the implementation check it. -/
+theorem abs_neg (I : IntervalNumber) : abs (-I) = abs I := by
+  have e1 : (0 : EReal) ≤ -I.hi ↔ I.hi ≤ 0 := by
+    constructor
+    · intro h
+      exact EReal.neg_le_neg_iff.mp (by simpa [neg_zero] using h)
+    · intro h
+      simpa [neg_zero] using EReal.neg_le_neg_iff.mpr h
+  have e2 : (-I.lo : EReal) ≤ 0 ↔ 0 ≤ I.lo := by
+    constructor
+    · intro h
+      simpa [neg_zero] using EReal.neg_le_neg_iff.mp (by simpa [neg_zero] using h)
+    · intro h
+      simpa [neg_zero] using EReal.neg_le_neg_iff.mpr h
+  unfold abs
+  rw [neg_lo, neg_hi]
+  by_cases h1 : 0 ≤ I.lo
+  · by_cases h2 : I.hi ≤ 0
+    · -- `I` is the point `0`
+      have hlo : I.lo = 0 := le_antisymm (I.lo_le_hi.trans h2) h1
+      have hhi : I.hi = 0 := le_antisymm h2 (h1.trans I.lo_le_hi)
+      have e : (-I : IntervalNumber) = I :=
+        IntervalNumber.ext (by rw [neg_lo, hhi, neg_zero, hlo])
+          (by rw [neg_hi, hlo, neg_zero, hhi])
+      rw [ite_eq_left (show (0 : EReal) ≤ -I.hi from e1.mpr hhi.le), ite_eq_left h1]
+      exact e
+    · -- `I` is nonnegative and not the point `0`, so `-I` is nonpositive and not the point `0`
+      rw [ite_eq_right (show ¬ (0 : EReal) ≤ -I.hi from fun h => h2 (e1.mp h)),
+        ite_eq_left (show (-I.lo : EReal) ≤ 0 from e2.mpr h1), ite_eq_left h1,
+        _root_.neg_neg, _root_.neg_neg]
+      exact pair_lo_hi I
+  · by_cases h2 : I.hi ≤ 0
+    · -- `I` is nonpositive and not the point `0`, so `-I` is nonnegative
+      rw [ite_eq_left (show (0 : EReal) ≤ -I.hi from e1.mpr h2), ite_eq_right h1, ite_eq_left h2]
+      rfl
+    · -- `I` contains `0` strictly, and so does `-I`
+      rw [ite_eq_right (show ¬ (0 : EReal) ≤ -I.hi from fun h => h2 (e1.mp h)),
+        ite_eq_right (show ¬ (-I.lo : EReal) ≤ 0 from fun h => h1 (e2.mp h)),
+        ite_eq_right h1, ite_eq_right h2]
+      simp [max_comm]
+
 theorem top_add_bot : (⊤ : EReal) + ⊥ = ⊥ := EReal.add_eq_bot_iff.mpr (Or.inr rfl)
 
 theorem bot_add_top : (⊥ : EReal) + ⊤ = ⊥ := EReal.add_eq_bot_iff.mpr (Or.inl rfl)
