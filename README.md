@@ -135,8 +135,7 @@ operations and identities stated in the paper: exhaustively on the 28
 interval numbers with endpoints in $\{-\infty, -2, -1, 0, 1, 2, +\infty\}$,
 and on 20000 random interval numbers per family of laws, drawn with a
 fixed seed from endpoints on which the arithmetic of `double` is exact.
-Every law the tests assert is proved in Lean, except one, which the tests
-mark as unproved: $|I \cdot J| = |I| \cdot |J|$.
+Every law the tests assert is proved in Lean.
 
 ```bash
 cd test
