@@ -13,7 +13,9 @@ public import IntervalNumbers.Examples
 public import IntervalNumbers.Limits
 public import IntervalNumbers.Mul
 public import IntervalNumbers.Pow
+public import IntervalNumbers.PowAttainment
 public import IntervalNumbers.Order
 public import IntervalNumbers.Monotone
 public import IntervalNumbers.PowReduction
 public import IntervalNumbers.Reciprocal
+public import IntervalNumbers.Soundness
