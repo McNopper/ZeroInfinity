@@ -100,8 +100,9 @@ $\V$ that handles indeterminate endpoint products, and (for
 exponentiation) by an image-set hull on a stated admissible domain.
 The main algebraic results are that $(\Iset, \cdot)$ is a
 \emph{commutative} unital magma with identity $\inI{1,1}$---closed
-under multiplication, but neither associative (an explicit
-counterexample is given) nor monoidal; that addition makes $\Iset$ a
+under multiplication, but neither associative on all of $\Iset$ (an
+explicit counterexample is given) nor monoidal, although it is
+associative whenever no factor contains $0$; that addition makes $\Iset$ a
 commutative monoid with identity $\inI{0,0}$; and that multiplication
 is \emph{sub-distributive} over addition,
 $I \cdot (J + K) \subseteq I \cdot J + I \cdot K$, while distributivity
@@ -113,8 +114,14 @@ $\infty/\infty$, $0^0$, $1^\infty$, $\infty^0$, and the sign-reflected
 quotients of infinite points, which requires a signed zero in the
 division), the assigned interval is proved to be exactly the set of
 limits of the sequences fitting the form---sound and tight for the
-single form; no global tightness theorem for composite expressions is
-claimed. The algebraic results and these limit-set identifications are
+single form. Composite expressions are sound: the interval value of an
+expression contains its real value for every choice of real numbers in
+its leaves (Theorem~\ref{thm:soundness}); no global tightness theorem
+for composite expressions is claimed. The hull of a power is attained
+at finitely many points, its corners and, where present, the points with
+base or exponent $0$ (Proposition~\ref{prop:corner}). The interval
+numbers not containing $0$ form a commutative monoid under
+multiplication (Proposition~\ref{prop:assoc}). Every numbered result is
 machine-checked in Lean~4 with Mathlib. A C++ reference implementation
 with an accompanying unit-test suite is provided as a conformance
 artefact.
@@ -205,29 +212,34 @@ The main contributions of this work are:
   \item A characterization of the algebraic structure: interval
     numbers form a \emph{commutative} unital magma under
     multiplication, with a concrete counterexample demonstrating
-    non-associativity; addition makes $\Iset$ a commutative monoid; and
-    multiplication is sub-distributive over addition, while full
-    distributivity fails by a concrete counterexample
-    (Section~\ref{sec:further-structure}).
+    non-associativity; the interval numbers not containing $0$ form a
+    commutative monoid under multiplication; addition makes $\Iset$ a
+    commutative monoid; and multiplication is sub-distributive over
+    addition, while full distributivity fails by a concrete
+    counterexample (Section~\ref{sec:further-structure}).
   \item A machine-checked formalization in Lean~4 with Mathlib
     (directory \texttt{lean/}, Section~\ref{sec:formalization}) of
-    these algebraic results and of the limit-set theorem below. The
-    formalization also exposed two gaps of the presentation---a lemma
-    left implicit in the proof of Proposition~\ref{prop:monotone} and a
-    finite check standing in for a proof in
-    Remark~\ref{rem:recip-nonmono}---which are closed in this version;
-    it led to the results of Section~\ref{sec:further-structure}, and
-    formalizing the limit sets showed that the quotients
+    every numbered result of this paper. The formalization also
+    changed the paper in nine places (Section~\ref{sec:formalization});
+    among them, formalizing the limit sets showed that the quotients
     $\infty/(-\infty)$ and $(-\infty)/(-\infty)$ were not limit hulls
-    under the earlier definition of division, which is corrected in
-    Definition~\ref{def:division}.
+    under the earlier definition of division, corrected in
+    Definition~\ref{def:division}, that $(-\infty)^{0}$ is not an
+    indeterminate form, and that under inclusion $\Iset$ is a
+    join-semilattice with a partial meet, not a lattice.
   \item A tightness theorem for the classical indeterminate forms: for
     each form, the assigned interval is exactly the set of limits of the
     sequences fitting it (Theorem~\ref{thm:limit-sets}). This includes
     the quotients of infinite point intervals, which is what forces a
     signed zero into the division (Definition~\ref{def:division}).
-  \item A functional C++ reference implementation accompanied by a
-    unit test suite of 133 tests.
+  \item A soundness theorem for composite expressions
+    (Theorem~\ref{thm:soundness}), a corner formula for the power,
+    which shows that the hull endpoints are attained and reduces a
+    power to at most nine values of its value map
+    (Proposition~\ref{prop:corner}), and associativity of multiplication
+    away from zero (Proposition~\ref{prop:assoc}).
+  \item A functional C++ reference implementation accompanied by a unit
+    test suite of 137 tests.
 \end{enumerate}
 
 \paragraph{Scope and main results.} To distinguish what is
@@ -260,7 +272,11 @@ positions:
     rules (Proposition~\ref{prop:foundation-tight}), and for the signed
     variants $1^{-\infty}$ and $(-\infty)^{0}$, that the assigned
     interval is exactly the set of limits of the sequences fitting the
-    form (Theorem~\ref{thm:limit-sets}).
+    form (Theorem~\ref{thm:limit-sets}); soundness of every
+    composite expression (Theorem~\ref{thm:soundness}); the corner
+    formula for the power (Proposition~\ref{prop:corner}); and
+    associativity of multiplication on the interval numbers not
+    containing $0$ (Proposition~\ref{prop:assoc}).
   \item \textbf{Limit witnesses}
     (Sections~\ref{sec:rule-justification}
     and~\ref{sec:classical-forms}): explicit and parametric directional
@@ -273,9 +289,11 @@ positions:
     implementation matches the stated definitions on the cases
     exercised by the unit tests; it is a conformance artefact, not
     independent evidence for the mathematical claims.
-  \item \textbf{Not claimed}: a global soundness or optimality
-    (tightness) theorem covering all composite expressions; closure of
-    exponentiation outside its admissible domain.
+  \item \textbf{Not claimed}: a global tightness theorem for composite
+    expressions (their soundness is Theorem~\ref{thm:soundness});
+    closure of exponentiation outside its admissible domain; and an
+    extension to the complex numbers, which the framework does not admit
+    (Section~\ref{sec:future}).
 \end{itemize}
 
 \subsection{Organization}
@@ -286,11 +304,12 @@ arithmetic, extended reals, and indeterminate forms.
 Section~\ref{sec:interval-numbers} establishes the formal definition
 and foundation rules. Section~\ref{sec:operations} defines the
 algebraic operations. Section~\ref{sec:algebraic-structure} discusses
-the algebraic structure, including the results obtained from the Lean
-formalization, and Section~\ref{sec:applications} presents
-worked examples. Section~\ref{sec:conclusion} concludes with future
-research directions. A reference C++ implementation and the Lean
-formalization accompany the paper.
+the algebraic structure and the machine-checked formalization,
+Section~\ref{sec:applications} presents worked examples, the classical
+indeterminate forms and their limit sets, and the soundness of composite
+expressions. Section~\ref{sec:conclusion} concludes with limitations
+and future research directions. A reference C++ implementation and the
+Lean formalization accompany the paper.
 
 %====================================================================
 \section{Related Work}\label{sec:related-work}
@@ -1228,13 +1247,7 @@ indeterminate-form points:
 On the admissible domain, every pair $(x, y) \in I \times E$ lies in
 the domain of $\Vhat$, so $\mathcal{S}(I, E)$ is a nonempty subset of
 $\Rext$ and $I^{E} = \mathrm{Hull}(\mathcal{S}(I, E))$ is an interval
-number by Proposition~\ref{prop:hull}. Moreover, the hull endpoints
-are \emph{attained} in $\mathcal{S}(I, E)$: the real-valued
-continuous map $(x, y) \mapsto x^{y}$ is monotone in each argument on
-each of the rectangles obtained by splitting $I \times E$ along
-$x = 1$ and $y = 0$, so its image is a closed interval, and the
-finitely many indeterminate-form contributions of $\Vhat$ only add
-isolated endpoint values.
+number by Proposition~\ref{prop:hull}.
 \end{definition}
 
 That is, exponentiation is admitted when (i) the base interval is
@@ -1260,19 +1273,60 @@ implementation tests membership in the admissible domain explicitly
 and returns NaN for any pair lying outside it; the C++ tests whose
 names begin with \texttt{PowerAdmissible\_\ab} compare this gating with
 the table of defined powers for all pairs of intervals with endpoints in
-a finite grid. The attainment of the
-hull endpoints stated in Definition~\ref{def:power} is not formalized
-for a general exponent interval; for a point integer exponent it
-follows from the reduction formulas below.
+a finite grid.
 
-\paragraph{Reduction to corner formulas.} On regions where
-$x \mapsto x^y$ and $y \mapsto x^y$ are jointly monotonic, the
-supremum and infimum of $\mathcal{S}(I, E)$ are attained at corners
-$(x_i, y_j)$ and Definition~\ref{def:power} reduces to a four-corner
-endpoint formula. This is \emph{not} the case in general; in
-particular, for a point positive-integer exponent $E = \{n\}$ with
-$n \in \mathbb{Z}_{>0}$ and a base interval crossing zero,
-$x \mapsto x^n$ attains its minimum $0$ in the interior:
+The image set $\mathcal{S}(I, E)$ has infinitely many points, but its
+hull is determined by finitely many of them. Call the elements of
+$X := \{x_0, x_1\} \cup (\{0\} \cap I)$ the \emph{critical bases} and
+those of $Y := \{y_0, y_1\} \cup (\{0\} \cap E)$ the \emph{critical
+exponents} of the pair $(I, E)$.
+
+\begin{proposition}[Corner formula and attainment]\label{prop:corner}
+Let $(I, E)$ lie in the admissible domain. Then
+\[
+I^{E} \;=\; \mathrm{Hull}\Bigl(\bigcup_{x \in X} \bigcup_{y \in Y}
+\Vhat(x, y)\Bigr),
+\]
+the hull of the values of $\Vhat$ at the at most nine pairs of a
+critical base with a critical exponent. The endpoints of $I^{E}$ are
+values of $\Vhat$ at such pairs, hence are attained in
+$\mathcal{S}(I, E)$. If $0 \notin I$ and $0 \notin E$, then $I^{E}$ is
+the hull of the four corner values $\Vhat(x_i, y_j)$.
+\end{proposition}
+
+\begin{proof}
+A value $\Vhat(x, y)$ at any point of $I \times E$ is compared with
+values at critical pairs, first in the base. For a positive exponent the
+value map is increasing in the base, for a negative exponent it is
+decreasing (on the admissible domain the base is nonnegative, unless
+the exponent is a single integer: a positive odd power is increasing on
+all of $\Rext$, a positive even power decreases on $(-\infty, 0]$ and
+increases on $[0, \infty)$, and a negative integer power is monotone on
+each side of $0$); at the exponent $0$ the value is $1$, except at the
+bases $0$ and $+\infty$, which are critical. So every value lies
+between two values at critical bases, which are $x_0$, $x_1$ or $0$.
+Then in the exponent, at such a base: above $1$ the value map is
+increasing in the exponent, between $0$ and $1$ decreasing, and at $0$,
+$1$ and $+\infty$ its values are $0$, $1$ or $+\infty$, so that an
+endpoint of $E$, or $0$ if $0 \in E$, brackets them; for a single-point
+$E$ there is nothing to compare. Hence every value of $\mathcal{S}(I, E)$
+lies between two values at critical pairs. Those lie in
+$\mathcal{S}(I, E)$ as well, so the two sets have the same infimum and
+the same supremum, and the finite one attains them. The proof is
+machine-checked (\texttt{lean/\ab IntervalNumbers/\ab PowAttainment.lean},
+\texttt{pow\_eq\_hullSet\_candPow} and \texttt{pow\_endpoints\_mem}).
+\end{proof}
+
+\paragraph{Reduction to corner formulas.}
+By Proposition~\ref{prop:corner}, $I^{E}$ is always the hull of the
+corner values $\Vhat(x_i, y_j)$ together with the values at those
+points with base $0$ or exponent $0$ that lie in $I \times E$. If
+$0 \notin I$ and $0 \notin E$, only the four corners remain, and
+Definition~\ref{def:power} reduces to a four-corner endpoint formula.
+The other points are needed: for a point positive-integer exponent
+$E = \{n\}$ with a base interval crossing zero, $x \mapsto x^n$
+attains its minimum $0$ at the critical base $0$, in the interior of
+$I$:
 \[
 \inI{x_0, x_1}^{\{n\}} =
 \begin{cases}
@@ -1309,15 +1363,19 @@ and $x_1 > 0$. The first formula in particular contains the case of an
 even exponent over a base interval that strictly contains $0$, where
 the lower endpoint is attained in the interior.
 
-For strictly positive finite base intervals $I \subseteq (0, +\infty)$,
-write $x^{y} = \exp(y \log x)$. The image $y \log x$ over
-$\log I \times E$ is determined by the standard interval-product hull
-on these finite quantities, and applying the increasing map $\exp$
-yields the corresponding hull for $x^{y}$. The only indeterminate
-closure point that can arise in this case is $1^{\pm\infty}$ (when
-$1 \in I$ and $\pm\infty \in E$), which is supplemented via $\Vhat$;
-the extended-base indeterminate pair $(+\infty, 0)$ does not
-arise here and is handled by the general image-set definition above.
+The reference implementation evaluates $I^{E}$ from its corners and
+the critical points; the test
+\texttt{Power\_\ab Is\ab The\ab Hull\ab Of\ab The\ab Values\ab At\ab The\ab
+Critical\ab Pairs} compares it with the hull of the values of $\Vhat$
+at the critical pairs, for all 274 admissible pairs of intervals with
+endpoints in $\{-\infty, -2, -1, 0, 1, 2, +\infty\}$.
+
+For a strictly positive base interval $I$, $0 \notin I$. If also
+$0 \notin E$, Proposition~\ref{prop:corner} leaves the four corners:
+$I^{E}$ is the hull of the values $\Vhat(x_i, y_j)$, namely of the
+powers $x^{y} = \exp(y \log x)$ at the corners with finite base and
+exponent, together with the value $\{0, \infty\}$ at the corners
+$(1, \pm\infty)$ and $(+\infty, 0)$, when they occur.
 
 \paragraph{Indeterminate forms.}
 \[
@@ -1654,6 +1712,8 @@ failure is therefore not inherited from real multiplication or from
 classical (Moore) interval multiplication, both of which are
 associative; it is specific to the rule by which indeterminate
 symbolic forms are mapped to intervals.
+Proposition~\ref{prop:assoc} makes this precise: associativity can
+fail only when one of the three factors contains $0$.
 
 \begin{figure}[htbp]
   \centering
@@ -1954,7 +2014,8 @@ Commutativity & \textbf{holds} & Theorem~\ref{thm:closure} \\
 Multiplicative identity & \textbf{holds globally}
   & $\inI{1, 1}$ is a two-sided identity \\
 Associativity & \textbf{fails}
-  & Proposition~\ref{prop:non-assoc}; addition is associative
+  & Proposition~\ref{prop:non-assoc}; it holds when no factor contains
+    $0$ (Proposition~\ref{prop:assoc}); addition is associative
     (Proposition~\ref{prop:add-monoid}) \\
 Multiplicative inverses & fails
   & intervals containing $0$ strictly admit no inverse in $\Iset$ \\
@@ -1976,10 +2037,55 @@ semigroup nor a monoid. What holds in addition is collected in
 Section~\ref{sec:further-structure}: a commutative monoid under $+$,
 a join-semilattice under inclusion, with a meet whenever two intervals
 intersect, and sub-distributivity of $\cdot$ over
-$+$. Identifying maximal sub-structures on which stronger axioms recover
-(for example, associativity on subfamilies of point intervals that
-exclude $\inI{0,0}$, or on intervals bounded away from zero) is left to
-future work; see Section~\ref{sec:conclusion}.
+$+$. Associativity itself holds on the interval numbers that do not
+contain $0$.
+
+\begin{proposition}[Associativity away from zero]\label{prop:assoc}
+Let $P$, $Q$ and $K$ be interval numbers, none of which contains $0$.
+Then
+\[
+(P \cdot Q) \cdot K \;=\; P \cdot (Q \cdot K).
+\]
+\end{proposition}
+
+\begin{proof}
+Write $x_0, x_1$ for the endpoints of $P$, $y_0, y_1$ for those of $Q$
+and $k_0, k_1$ for those of $K$. An interval number that does not
+contain $0$ lies strictly on one side of it, so none of these endpoints
+is $0$, and no corner of $P \times Q$ is an indeterminate pair. By the
+reduction to the classical formula of Section~\ref{sec:multiplication},
+the candidate set of $P \cdot Q$ is the set of the four corner products
+$x_i y_j$. These have one and the same strict sign, since $P$ and $Q$
+each lie on one side of $0$; so $P \cdot Q$ lies strictly on one side
+of $0$ as well, and its endpoints $a \le b$ are two of the corner
+products.
+
+For a fixed $k \in \Rext$, multiplication by $k$ is monotone if
+$0 \le k$ and antitone if $k \le 0$. The candidate set of
+$(P \cdot Q) \cdot K$ consists of the four products of $a$ or $b$ with
+$k_0$ or $k_1$, and each of them is one of the eight triple products
+$(x_i y_j) \, k_l$. Conversely each triple product lies between
+$a k_l$ and $b k_l$, because $a \le x_i y_j \le b$. Hence the four
+candidates and the eight triple products have the same least element
+$m$ and the same greatest element $M$, and $(P \cdot Q) \cdot K = \inI{m, M}$.
+
+In the same way, $P \cdot (Q \cdot K)$ is the interval between the
+least and the greatest of the eight triple products $x_i \, (y_j k_l)$.
+Multiplication in $\Rext$ is associative, so these are the eight
+products above. The proof is machine-checked
+(\texttt{lean/\ab IntervalNumbers/\ab Assoc.lean},
+\texttt{mul\_\ab assoc\_\ab of\_\ab notMem\_\ab zero}).
+\end{proof}
+
+In particular, the interval numbers not containing $0$ are closed
+under multiplication, and with the identity $\inI{1,1}$ they form a
+\emph{commutative monoid} (a \texttt{CommMonoid} instance in the same
+file). The counterexample of Proposition~\ref{prop:non-assoc} lies
+outside it. Proposition~\ref{prop:assoc} is exercised on all
+$12^{3} = 1728$ triples of grid intervals none of which contains $0$
+by the test
+\texttt{Formalization\_\ab Multiplication\ab Is\ab Associative\ab When\ab No\ab
+Factor\ab Contains\ab Zero}.
 
 Figure~\ref{fig:hierarchy} locates the structure in the hierarchy of
 structures with one binary operation.
@@ -2029,7 +2135,9 @@ structures with one binary operation.
   Closure, commutativity and identity hold for
   $(\Iset, \cdot, \inI{1,1})$, so it is a commutative unital magma,
   and associativity fails (Proposition~\ref{prop:non-assoc}), so it is
-  neither a semigroup nor a monoid.}
+  neither a semigroup nor a monoid. On the interval numbers not
+  containing $0$, associativity holds as well
+  (Proposition~\ref{prop:assoc}): they form a commutative monoid.}
   \label{fig:hierarchy}
 \end{figure}
 
@@ -2048,44 +2156,45 @@ consequences.
 
 \subsection{Machine-Checked Formalization}\label{sec:formalization}
 
-The algebraic part of the theory, and its relation to limits, are
-formalized in the proof assistant
-Lean~4~\cite{Moura2021Lean4} with the mathematical library
-Mathlib~\cite{mathlib2020}; the sources are in the directory
-\texttt{lean/} accompanying this paper. An interval number is a
-structure with two extended-real endpoints and a proof that they are
-ordered, and the value maps, candidate sets, hulls and operations of
-Section~\ref{sec:operations} are defined literally as in this paper.
-The following results are proved: Propositions~\ref{prop:hull}
-and~\ref{prop:foundation-tight};
-Theorem~\ref{thm:closure}; Propositions~\ref{prop:embedding},
-\ref{prop:monotone} and~\ref{prop:non-assoc};
-Remark~\ref{rem:recip-nonmono}, including the division of
-Definition~\ref{def:division}; Propositions~\ref{prop:add-monoid},
-\ref{prop:negation} and~\ref{prop:lattice};
-Theorem~\ref{thm:subdistrib} and Proposition~\ref{prop:non-distrib};
-the sign-reflection identity of Section~\ref{sec:algebraic-consistency},
-the interval representations of Section~\ref{sec:classical-forms} and
-Theorem~\ref{thm:limit-sets}, where the limit sets are defined as sets
-of extended reals and proved equal to the assigned intervals (file
-\texttt{ClassicalLimits.lean}); the table of defined powers at real
-bases and the reduction formulas for point integer exponents of
-Section~\ref{sec:exponentiation} (file \texttt{PowReduction.lean}); the
-admissible domain of Definition~\ref{def:power}, which is exactly the
-set of pairs on which every point of $I \times E$ has a value under
-$\Vhat$, with $I^{E}$ undefined exactly off it (file
-\texttt{Pow.lean}); the
-reduction to the classical
-corner formula and the cases of scalar multiplication of
-Section~\ref{sec:multiplication}; and Examples~6.1 and~6.2. The build
-(\texttt{lake build}) reports no gaps (no \texttt{sorry}) and no warning,
-a lint pass with the compiler's linters enabled reports nothing either,
-and \texttt{\#print axioms} confirms that
-every theorem depends only on the three axioms every Lean proof
-depends on (\texttt{propext}, \texttt{Classical.choice},
-\texttt{Quot.sound}). The documentation of each theorem that proves a
-numbered result of this paper names that result, and
-\texttt{lean/README.md} tabulates the coverage.
+The theory is formalized in the proof assistant Lean~4~\cite{Moura2021Lean4}
+with the mathematical library Mathlib~\cite{mathlib2020}; the sources are
+in the directory \texttt{lean/} accompanying this paper. An interval
+number is a structure with two extended-real endpoints and a proof that
+they are ordered, and the value maps, candidate sets, hulls and
+operations of Section~\ref{sec:operations} are defined literally as in
+this paper.
+
+\paragraph{Every numbered result is proved.}
+Proposition~\ref{prop:hull} (file \texttt{Embedding.lean});
+Proposition~\ref{prop:foundation-tight} (\texttt{Limits.lean});
+Theorem~\ref{thm:closure} (\texttt{Mul.lean}, \texttt{Algebra.lean});
+Propositions~\ref{prop:embedding} and~\ref{prop:monotone} and
+Remark~\ref{rem:recip-nonmono} (\texttt{Embedding.lean},
+\texttt{Monotone.lean}, \texttt{Reciprocal.lean}, \texttt{Algebra.lean});
+Proposition~\ref{prop:non-assoc} and the interval representations of
+Section~\ref{sec:classical-forms} (\texttt{ClassicalForms.lean});
+Propositions~\ref{prop:add-monoid}, \ref{prop:negation}
+and~\ref{prop:lattice} (\texttt{Algebra.lean});
+Theorem~\ref{thm:subdistrib} and Proposition~\ref{prop:non-distrib}
+(\texttt{Distrib.lean}); Proposition~\ref{prop:assoc}
+(\texttt{Assoc.lean}); Definition~\ref{def:power} with the
+characterization of its admissible domain (\texttt{Pow.lean}), the
+reduction formulas for point integer exponents (\texttt{PowReduction.lean})
+and Proposition~\ref{prop:corner} (\texttt{PowAttainment.lean});
+Examples~6.1 and~6.2 (\texttt{Examples.lean});
+Theorem~\ref{thm:limit-sets} (\texttt{ClassicalLimits.lean}); and
+Theorem~\ref{thm:soundness} (\texttt{Soundness.lean}). The build
+(\texttt{lake build}) reports
+no gaps (no \texttt{sorry}) and no warning, a lint pass with the
+compiler's linters enabled reports nothing either, and
+\texttt{\#print axioms} confirms that every theorem depends only on the
+three axioms every Lean proof depends on (\texttt{propext},
+\texttt{Classical.choice}, \texttt{Quot.sound}). The documentation of
+each theorem that proves a numbered result of this paper names that
+result, and \texttt{lean/README.md} tabulates the coverage. The inline
+numerical examples and the worked limits of
+Section~\ref{sec:worked-limits} are illustrations of these results; they
+are not formalized.
 
 Mathlib's extended reals totalize the operations differently from
 Section~\ref{sec:interval-numbers} ($0 \cdot x = 0$ and
@@ -2095,35 +2204,57 @@ and the rule's extra endpoint is added to it. This affects no result
 above, and it is where the lower sum $\oplus$ of
 Section~\ref{sec:further-structure} comes from.
 
-The formalization affected this paper in eight ways. It replaced the
-finite check that supported Remark~\ref{rem:recip-nonmono} by a proof;
-it exposed the corner lemma in the proof of
-Proposition~\ref{prop:monotone}, which had been left implicit;
-it made the table of defined powers behind Definition~\ref{def:power}
-explicit; the results of Section~\ref{sec:further-structure} were
-obtained by asking the proof assistant for the laws that
-multiplication and addition do satisfy; the counterexamples of
-Propositions~\ref{prop:non-assoc} and~\ref{prop:non-distrib} and the
-identity of Section~\ref{sec:algebraic-consistency} are regression
-tests in the C++ suite; formalizing the limit sets of the classical
-forms (Theorem~\ref{thm:limit-sets}) showed that under the earlier
-definition $I \div J := I \cdot (1/J)$, without exception, the two
-sign-reflected quotients $\infty/(-\infty)$ and $(-\infty)/(-\infty)$
-were not limit hulls, which led to the signed zero of
-Definition~\ref{def:division}; stating the theorem for the signed
-variant $(-\infty)^{0}$ showed that the value $\inI{0, \infty}$, which
-an earlier version assigned to it by symmetry with $(+\infty)^{0}$, is
-not the set of limits of the form---that set is the single point $1$,
-since integer exponents tending to $0$ are $0$ from some index
-on---so the paper now assigns $\inI{1, 1}$
-(\texttt{LpowInt\_bot\_zero\_eq}); and stating the admissible domain in
-Lean showed that an earlier formal version of $I^{E}$ still returned
-a value for some pairs outside it, which is why the domain is now
-explicit in the formalization (\texttt{Admissible},
-\texttt{pow\_eq\_none\_iff}). Not formalized is the claim of
-Definition~\ref{def:power} that the hull endpoints of a power are
-attained for a general exponent interval (for point integer exponents
-it follows from the reduction formulas).
+\paragraph{Findings.} The formalization changed this paper in nine
+places:
+\begin{enumerate}[leftmargin=2em]
+  \item Remark~\ref{rem:recip-nonmono} was supported by a finite grid
+    check; it is now proved.
+  \item The proof of Proposition~\ref{prop:monotone} used a lemma that
+    was not stated; the paper now states it (the corner lemma).
+  \item Definition~\ref{def:power} referred to powers ``defined in
+    $\Rext$'' without saying which; the table of defined powers is now
+    explicit.
+  \item The results of Section~\ref{sec:further-structure} were obtained
+    by asking the proof assistant which laws multiplication and addition
+    do satisfy; they were not part of the earlier version.
+  \item Stating the limit sets of the classical forms
+    (Theorem~\ref{thm:limit-sets}) showed that under the earlier
+    definition $I \div J := I \cdot (1/J)$, without exception, the two
+    sign-reflected quotients $\infty/(-\infty)$ and $(-\infty)/(-\infty)$
+    were not limit hulls, which led to the signed zero of
+    Definition~\ref{def:division}.
+  \item Stating that theorem for the signed variant $(-\infty)^{0}$
+    showed that the value $\inI{0, \infty}$, which an earlier version
+    assigned to it by symmetry with $(+\infty)^{0}$, is not the set of
+    limits of the form: that set is the single point $1$, since integer
+    exponents tending to $0$ are $0$ from some index on. The paper now
+    assigns $\inI{1, 1}$.
+  \item In Lean the meet of two interval numbers is an optional value:
+    two disjoint interval numbers have none. An earlier version called
+    $\Iset$ a lattice; Proposition~\ref{prop:lattice} now states the
+    exact structure, a join-semilattice whose meet exists whenever two
+    intervals intersect.
+  \item Stating the admissible domain of Definition~\ref{def:power} in
+    Lean showed that an earlier formal version of $I^{E}$ still returned
+    a value for some pairs outside the domain. The domain is now explicit
+    (\texttt{Admissible}, \texttt{pow\_eq\_none\_iff}) and
+    characterized: a pair is admissible exactly when every point of
+    $I \times E$ has a value under $\Vhat$.
+  \item The claim that the hull endpoints of a power are attained was
+    proved, and the proof gave more: Proposition~\ref{prop:corner}, the
+    corner formula, which reduces $I^{E}$ to at most nine values of
+    $\Vhat$ and is what the reference implementation evaluates.
+\end{enumerate}
+Two further statements are proved because they delimit the framework:
+the soundness of every composite expression
+(Theorem~\ref{thm:soundness}), and associativity of multiplication away
+from zero (Proposition~\ref{prop:assoc}), which answers a question the
+earlier version left open. The reason given in Section~\ref{sec:future}
+for confining the framework to the real numbers is proved as well
+(\texttt{ComplexForm.lean}). The counterexamples of
+Propositions~\ref{prop:non-assoc} and~\ref{prop:non-distrib}, the
+identity of Section~\ref{sec:algebraic-consistency}, the corner formula
+and Proposition~\ref{prop:assoc} are regression tests in the C++ suite.
 
 %====================================================================
 \section{Worked Examples and Classical Forms}\label{sec:applications}
@@ -2228,11 +2359,14 @@ $\infty^0$ & $\inI{0, \infty}$
 These representations are consistent with the definitions in
 Section~\ref{sec:operations}: for each form, evaluating it via the
 relevant Section-\ref{sec:operations} rule reproduces the listed
-interval. A global soundness theorem covering all composite
-expressions is not claimed; non-associativity of multiplication
+interval. Soundness holds for every composite expression
+(Theorem~\ref{thm:soundness}): the interval value of an expression
+contains its real value, whatever real numbers are chosen in its
+leaves. What does not carry over to composite expressions is
+tightness, which non-associativity of multiplication
 (Section~\ref{sec:non-associativity}) and convex-hull approximation
-in the reciprocal (Section~\ref{sec:reciprocal}) preclude such a
-claim in full generality.
+in the reciprocal (Section~\ref{sec:reciprocal}) preclude in full
+generality (Limitation~4).
 
 Using the shorthand of Section~\ref{sec:foundation-rules}, the rows
 of the table can be summarized as $0 \cdot \infty = \Omega$,
@@ -2385,7 +2519,64 @@ The interval values and the
 witnesses are exercised by the C++ tests whose names begin with
 \texttt{SignedZero\_\ab} and \texttt{LimitSet\_\ab}.
 
-\subsection{Worked Limits Justifying Selected Intervals}
+Theorem~\ref{thm:limit-sets} is a statement about single forms. For
+composite expressions the following holds.
+
+\begin{theorem}[Soundness of expressions]\label{thm:soundness}
+Let $t$ be an expression built from interval numbers with the
+operations $+$, $-$, $\cdot$, $\div$, $\lvert\cdot\rvert$ and
+$(\cdot)^{(\cdot)}$. Let $t(\mathcal{I})$ be its \emph{interval value},
+undefined as soon as one of its powers lies outside the admissible
+domain of Definition~\ref{def:power}. For a choice of a real number
+$r_L$ in each leaf $L$ of $t$, let $t(r)$ be its \emph{real value},
+undefined on a division by $0$ and on an undefined power (table of
+defined powers), with $0^{0} = 1$. Then:
+\begin{enumerate}[label=(\roman*),leftmargin=2.5em]
+  \item if $t(\mathcal{I})$ and $t(r)$ are both defined, then
+    $t(r) \in t(\mathcal{I})$;
+  \item if the choice depends on $n$, with $r_{L,n} \in L$ for every
+    leaf $L$ and every $n$, and the real values $t(r_n)$ are defined
+    for all $n$ and converge to $\lambda \in \Rext$, then
+    $\lambda \in t(\mathcal{I})$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(i) Induction over $t$. A leaf is the statement itself. For an
+operation with operands $t_1$, $t_2$, put $I = t_1(\mathcal{I})$,
+$J = t_2(\mathcal{I})$, $a = t_1(r)$ and $b = t_2(r)$; by the induction
+hypothesis $a \in I$ and $b \in J$, that is
+$\inI{a,a} \subseteq I$ and $\inI{b,b} \subseteq J$. For $+$, $-$ and
+$\cdot$, Proposition~\ref{prop:embedding} gives
+$\inI{a,a} \circ \inI{b,b} = \inI{a \circ b,\, a \circ b}$, and
+Proposition~\ref{prop:monotone} gives
+$\inI{a \circ b,\, a \circ b} \subseteq I \circ J$. For $\div$ with
+$b \ne 0$, Definitions~\ref{def:reciprocal} and~\ref{def:division} give
+$\inI{a,a} \div \inI{b,b} = \inI{a/b,\, a/b}$, since
+$\inI{b,b}$ is neither $\inI{0,0}$ nor the point $\inI{-\infty,-\infty}$,
+and Remark~\ref{rem:recip-nonmono} gives the inclusion, the divisor
+$\inI{b,b}$ not being $\inI{0,0}$. For $\lvert\cdot\rvert$,
+Definition~\ref{def:abs} gives
+$\lvert\inI{a,a}\rvert = \inI{\lvert a\rvert,\, \lvert a\rvert}$ and
+Proposition~\ref{prop:monotone} the inclusion. For a power, $(I, E)$
+lies in the admissible domain, and $a^{b}$ lies in $\Vhat(a, b)$ unless
+$(a, b) = (0, 0)$; there $\Vhat$ contributes $\{0, \infty\}$, whose hull
+$\inI{0, \infty}$ contains $1$. In both cases $a^{b}$ lies in the image
+set $\mathcal{S}(I, E)$ or in its hull.
+
+(ii) An interval number is a closed subset of $\Rext$, and by (i) it
+contains $t(r_n)$ for every $n$; so it contains their limit.
+\end{proof}
+
+Theorem~\ref{thm:soundness} is the soundness property of interval
+arithmetic, here for the extended real line and the conventions of this
+paper. It is not a statement about limits of the operation's inputs, so
+the intermediate sequences need not converge. It says nothing about
+tightness: $t(\mathcal{I})$ contains the real values, but it need not be
+the set of their limits (Limitation~4). The theorem is exercised by the
+C++ tests whose names begin with \texttt{Soundness\_\ab}.
+
+\subsection{Worked Limits Justifying Selected Intervals}\label{sec:worked-limits}
 
 For $\dfrac{0}{0} = \inI{-\infty, \infty}$:
 \[
@@ -2444,17 +2635,21 @@ absolute value) are made total on $\Iset$, and exponentiation is
 defined on a precisely stated admissible domain. The induced
 multiplicative structure is a \textbf{commutative unital
 magma}---closed and commutative, with two-sided identity
-$\inI{1,1}$, but neither associative nor monoidal; addition is a
-commutative monoid, and multiplication is sub-distributive over it.
+$\inI{1,1}$, but neither associative nor monoidal on all of $\Iset$;
+the interval numbers not containing $0$ form a commutative monoid.
+Addition is a commutative monoid, and multiplication is sub-distributive
+over it.
 Together these support consistent algebraic manipulation while
 preserving the intuitive interpretation of indeterminate forms as
 ranges of admissible limit values. For every classical indeterminate
 form this reading is exact: the assigned interval is the set of all
 limits of the sequences fitting the form
-(Theorem~\ref{thm:limit-sets}). The algebraic results and these
-limit-set identifications are machine-checked in Lean~4 with Mathlib.
-A C++ reference implementation accompanied by a unit test suite of 133
-tests exercises the framework computationally on representative cases.
+(Theorem~\ref{thm:limit-sets}), and every composite expression is sound
+(Theorem~\ref{thm:soundness}). Every numbered result is
+machine-checked in Lean~4 with Mathlib
+(Section~\ref{sec:formalization}). A C++ reference implementation
+accompanied by a unit test suite of 137 tests exercises the framework
+computationally on representative cases.
 
 \subsection{Limitations and Open Questions}\label{sec:open-questions}
 
@@ -2464,11 +2659,12 @@ framework are stated explicitly:
   \item \textbf{Multiplication is not associative.}
     Proposition~\ref{prop:non-assoc} exhibits a concrete
     counterexample. Consequently, the result of an interval-number
-    expression depends on its bracketing, and multiplication only
-    enjoys commutative unital-magma structure---not semigroup,
-    monoid, or group structure---on $\Iset$ as a whole. Addition and
-    the interaction of the two operations are better behaved
-    (Section~\ref{sec:further-structure}).
+    expression depends on its bracketing in general, and multiplication
+    enjoys commutative unital-magma structure---not semigroup, monoid,
+    or group structure---on $\Iset$ as a whole. Associativity holds
+    once no factor contains $0$ (Proposition~\ref{prop:assoc}).
+    Addition and the interaction of the two operations are better
+    behaved (Section~\ref{sec:further-structure}).
 
   \item \textbf{Loss of tightness for division by zero-spanning
     intervals.} When the divisor strictly contains zero, the natural
@@ -2501,7 +2697,8 @@ framework are stated explicitly:
     point of $K$: $a_n b_n \to +\infty$, while $a_n c_n$ tends to
     $+\infty$ as well or, when $c_n \to 0$, is negligible against
     $a_n b_n$ since $c_n / b_n \to 0$. Likewise the reciprocal of a
-    zero-spanning divisor is a hull (Limitation~2).
+    zero-spanning divisor is a hull (Limitation~2). Soundness, by
+    contrast, holds for every expression (Theorem~\ref{thm:soundness}).
 
   \item \textbf{Floating-point realization.} Any numerical
     realization (such as the reference implementation) inherits the
@@ -2528,38 +2725,21 @@ investigation:
     multiplication, the commutative-monoid structure of addition, the
     join-semilattice structure with its partial meet, and
     sub-distributivity are settled (Section~\ref{sec:further-structure});
-    distributivity fails on all of $\Iset$. Open is whether stronger
-    axioms recover under suitable restrictions, for instance
-    associativity of multiplication on intervals that do not contain
-    $0$; the counterexample of Proposition~\ref{prop:non-assoc} uses
-    only point intervals, one of which is $\inI{0,0}$, so the set of
-    point intervals as a whole does not qualify.
+    distributivity fails on all of $\Iset$, and associativity of
+    multiplication holds on the interval numbers not containing $0$
+    (Proposition~\ref{prop:assoc}). Open is whether this is the largest
+    subfamily of interval numbers on which multiplication is
+    associative.
 
-  \item \textbf{Extension to the complex plane.} A complex analogue
-    would replace closed intervals of $\Rext$ by compact connected
-    subsets of the Riemann sphere $\mathbb{C} \cup \{\infty\}$, with
-    hulls taken in that space. The construction does not transfer
-    unchanged. Rule~I selects $\Omega$ from the two-sided hull
-    $\widetilde{\Omega}$ by restricting the vanishing factor to a
-    one-sided approach $0^{+}$, which uses the order of $\Rext$; in
-    $\mathbb{C}$ there is no order, and the set of limits of
-    $z_n w_n$ with $z_n \to 0$ and $w_n \to \infty$ is the whole
-    sphere. A complex rule would have to select a different structure,
-    most naturally the argument: if the sums of the arguments of
-    $z_n$ and $w_n$ are confined to a sector, the products can be
-    expected to fill that sector together with $0$ and $\infty$, and
-    $\Omega$ then appears as the degenerate sector $[0, 0]$.
-    Likewise, the results that use the order (inclusion monotonicity,
-    the join-semilattice structure, sub-distributivity) rest on the
-    linear order of $\Rext$, which makes the intersection of two
-    overlapping intervals again an interval and lets sums, differences,
-    products and quotients be determined by the endpoints of their
-    operands; convex subsets of the sphere
-    are not ordered in this way, and only the results that use no
-    order---closure, commutativity, and the identity---can be
-    expected to carry over unchanged. No complex extension is
-    developed here; we consider it the most natural next step for the
-    framework.
+  \item \textbf{Complex numbers.} The framework is confined to the real
+    numbers, for a reason that is proved. For every complex number $c$,
+    the real sequence $w_n = n + 1$ tends to $+\infty$, the complex
+    sequence $z_n = c/(n + 1)$ tends to $0$, and $z_n w_n = c$ for
+    all $n$ (Lean, \texttt{ComplexForm.lean}). So the set of limits of
+    $0 \cdot \infty$ is the whole plane, and Rule~I, which selects
+    $\inI{0, \infty}$, owes its value to a restriction of the vanishing
+    factor to the nonnegative reals, which uses the order of the real
+    line.
 
   \item \textbf{Measure-theoretic integration.} Reconcile
     interval-number operations with measure-theoretic conventions for
@@ -2587,16 +2767,6 @@ investigation:
     from a categorical or topos-theoretic viewpoint to uncover deeper
     structural properties and connections with related frameworks
     (fuzzy sets, rough sets, interval-valued probabilities).
-
-  \item \textbf{Completing the formalization.} The algebraic core of
-    the theory, Proposition~\ref{prop:foundation-tight},
-    Theorem~\ref{thm:limit-sets}, the admissible domain and the
-    reduction formulas for point integer exponents of
-    Definition~\ref{def:power} are machine-checked in Lean~4 with
-    Mathlib (Section~\ref{sec:formalization}). Remaining is the
-    attainment of the hull endpoints of a power for general exponent
-    intervals, which needs a formal treatment of the continuity of
-    $x \mapsto x^{y}$.
 
   \item \textbf{Estimation of additional indeterminate intervals.}
     Other indeterminate forms---possibly arising in specific
