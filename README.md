@@ -36,10 +36,11 @@ $(-\infty)^0$), the assigned interval is exactly the set of limits
 of the sequences fitting the form. The reduction formulas for integer
 exponents and the admissible domain of exponentiation are proved in Lean
 as well, and so are the soundness of every composite expression, the
-corner formula of the power, and associativity of multiplication on the
-interval numbers that do not contain $0$: every numbered result of the
+corner formula of the power, associativity of multiplication on the
+interval numbers that do not contain $0$, and the extent to which
+negation commutes with multiplication: every numbered result of the
 paper is machine-checked. A C++ reference implementation (C++23) with a
-Google Test suite (137 tests) is provided as a conformance artefact.
+Google Test suite (143 tests) is provided as a conformance artefact.
 
 ## The paper
 
@@ -87,9 +88,14 @@ addition,
   an admissible power, the interval value contains the real value of the
   expression, for every choice of a real number in each occurrence of a
   leaf;
-- `Assoc.lean` proves the paper's Proposition 5.11: multiplication is
-  associative on interval numbers none of which contains $0$, which form
-  a commutative monoid;
+- `Assoc.lean` proves the paper's Propositions 5.11 and 5.12:
+  multiplication is associative on interval numbers none of which
+  contains $0$, which form a commutative monoid; and negation commutes
+  with multiplication, $(-I) \cdot J = -(I \cdot J)$, when no endpoint
+  of $I$ is $0$ or no endpoint of $J$ is infinite. It does not in
+  general, as the conformance tests had assumed before they refuted it;
+  at point intervals the failure is the counterexample of Proposition
+  5.5;
 - `ComplexForm.lean` proves the reason the paper gives for not extending
   the framework to the complex numbers: every complex number is a limit
   of $z_n w_n$ with $z_n \to 0$ and $w_n \to +\infty$.
@@ -113,14 +119,22 @@ number of tests the paper states is the number of tests in the suite.
 python lean/tools/check_citations.py
 ```
 
+The checker reads the Lean sources with a small comment lexer. That lexer
+is itself tested against Lean: `python lean/tools/check_lexer.py --mathlib all`
+compares it with Lean's own parsers on the files of the library, on
+mutants of them and on the files of Mathlib.
+
 See [`lean/README.md`](lean/README.md) for the coverage table and the
 findings that changed the paper.
 
 ## Reference implementation
 
 The C++ reference implementation lives in [`test/`](test/) and provides an
-`IntervalNumber` class plus 137 Google Test unit tests verifying the
-operations and identities stated in the paper.
+`IntervalNumber` class plus 143 Google Test unit tests verifying the
+operations and identities stated in the paper: exhaustively on the 28
+interval numbers with endpoints in $\{-\infty, -2, -1, 0, 1, 2, +\infty\}$,
+and on 20000 random interval numbers per family of laws, drawn with a
+fixed seed from endpoints on which the arithmetic of `double` is exact.
 
 ```bash
 cd test

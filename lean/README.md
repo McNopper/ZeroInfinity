@@ -32,10 +32,10 @@ lake env lean /tmp/Axioms.lean \
   | sed -E 's/.*depends on axioms: //' | sort | uniq -c
 ```
 
-At the time of writing, the output is one line per theorem, 594 in total:
+At the time of writing, the output is one line per theorem, 599 in total:
 
 ```text
-    593 [propext, Classical.choice, Quot.sound]
+    598 [propext, Classical.choice, Quot.sound]
       1 [propext, Quot.sound]
 ```
 
@@ -67,6 +67,7 @@ and lists two of them).
 | Thm. 5.9 (**sub-distributivity**: `I · (J + K) ⊆ I · J + I · K`) | proved | `Distrib.lean` |
 | Prop. 5.10 (distributivity fails) | proved | `Distrib.lean` |
 | Prop. 5.11 (**associativity away from zero**: `(P · Q) · K = P · (Q · K)` when no factor contains `0`; the interval numbers not containing `0` form a `CommMonoid`) | proved (`mul_assoc_of_notMem_zero`, `WithoutZero`) | `Assoc.lean` |
+| Prop. 5.12 (**negation and multiplication**: `(-I) · J = -(I · J)` when no endpoint of `I` is `0` or no endpoint of `J` is infinite; not in general: `I[0, 2] · I[-∞, -1]` is a counterexample, and at point intervals the failure is the counterexample of Prop. 5.5) | proved (`neg_mul_eq`, `neg_mul_ne`, `neg_mul_ne_point`) | `Monotone.lean`, `Assoc.lean` |
 | Thm. 6.1 (limit sets of the classical forms: `L(0/0) = [-∞, ∞]`, `L(∞/∞) = L((-∞)/(-∞)) = [0, ∞]`, `L(∞/(-∞)) = L((-∞)/∞) = [-∞, 0]`, `L(0⁰) = L(1^±∞) = L(∞⁰) = [0, ∞]`, `L((-∞)⁰) = {1}`) | proved | `ClassicalLimits.lean` |
 | Thm. 6.2 (**soundness of composite expressions**: the interval value of an expression over `+, -, ·, ÷, \|·\|` and an admissible power contains its real value, and the limits of the real values; the real value is chosen per occurrence of a leaf, so two occurrences of one interval number may carry different values) | proved (`Valuation`, `Expr`, `ival`, `rval`, `sound`, `sound_of_tendsto`) | `Soundness.lean` |
 | §6.1 sign-reflection identity, §6.3 table of classical forms | proved | `ClassicalForms.lean` |
@@ -75,7 +76,7 @@ and lists two of them).
 | §7.3, complex numbers: every complex number is a limit of `zₙ wₙ` with `zₙ → 0` and the real `wₙ → +∞` | proved (`tendsto_zero_mul_infty`) | `ComplexForm.lean` |
 
 No item of the paper is left unproved. The paper's inline numerical examples
-and the worked limits of its §6.4 are illustrations of the results above.
+and the worked limits of its §6.5 are illustrations of the results above.
 
 The correspondence between the paper and the formalization is checked by a
 script (from the repository root):
@@ -99,6 +100,27 @@ not a complete Lean parser, and its self-test lists the cases it handles:
 ```sh
 python lean/tools/check_citations.py --selftest
 ```
+
+The lexer is tested against Lean itself. `lean/tools/check_lexer.py` builds the
+program `lean/tools/LeanDocspans.lean`, which parses Lean files with Lean's own
+parsers, without elaborating them, and prints where Lean finds the opening
+token of every documentation comment. Those positions must equal the ones
+the lexer reports, on three corpora: the files of this library; mutants of
+them (strings, raw strings, character literals, quoted names, primes in
+identifiers, nested comments, docstrings and comment markers that are not
+documentation); and the files of Mathlib (the first run imports Mathlib
+into the oracle, which takes a few minutes). Files that do not parse
+without elaboration are counted and skipped. As a control, the regular
+expression that an earlier version of the checker used in place of a lexer
+is compared as well, and must be rejected:
+
+```sh
+python lean/tools/check_lexer.py --mathlib all
+```
+
+It exits with `0` and prints `OK` when the lexer agrees with Lean on every
+parsed file and the control is rejected. This is a differential test on
+the files it ran on, not a proof that the lexer is correct on all inputs.
 
 These results were obtained while proving the paper's content: the earlier
 version characterized `(ℐ, ·)` as a unital magma and left distributivity
@@ -159,3 +181,11 @@ open. Asking the proof assistant which laws *do* hold produced
   the reason why none is offered: every complex number is a limit of
   `zₙ wₙ` with `zₙ → 0` in `ℂ` and `wₙ → +∞`, so no proper interval can be
   the set of limits of the form `0 · ∞`.
+- The randomized conformance tests of the C++ implementation were written
+  under the assumption that negation commutes with multiplication,
+  `(-I) · J = -(I · J)`. They refuted it. `Assoc.lean` proves the law when
+  no endpoint of `I` is `0` or no endpoint of `J` is infinite
+  (`neg_mul_eq`) and a counterexample (`neg_mul_ne`); since `-I = (-1) · I`,
+  the law is the associativity of `(-1)`, `I` and `J`, and at point
+  intervals its failure is the counterexample of Prop. 5.5
+  (`neg_mul_ne_point`). The paper states both as Proposition 5.12.
