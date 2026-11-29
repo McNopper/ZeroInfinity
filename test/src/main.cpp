@@ -1,6 +1,8 @@
 #include <cstdint>
 #include <cstdio>
 #include <limits>
+#include <algorithm>
+#include <random>
 
 #include <gtest/gtest.h>
 
@@ -2445,6 +2447,452 @@ TEST(IntervalNumber, Formalization_MultiplicationIsAssociativeWhenNoFactorContai
 
     // 12 of the 28 grid intervals do not contain 0, and 12^3 = 1728.
     EXPECT_EQ(triples, 1728u);
+}
+
+// Negation and multiplication (paper Proposition 5.12; lean/IntervalNumbers/Assoc.lean). Lean
+// proves that (-I) * J = -(I * J) when no endpoint of I is 0, or no endpoint of J is infinite
+// (`neg_mul_eq`), and that the law fails outside that hypothesis (`neg_mul_ne`): the corner
+// (0, -inf) of I * J is fixed when I is negated, and Rule II gives it the value {0, -inf},
+// which is not symmetric. For point intervals the failure is the counterexample of
+// Proposition 5.5 (`neg_mul_ne_point`). This test pins the boundary; the exhaustive check on the
+// grid is the next test.
+
+TEST(IntervalNumber, Formalization_NegationDoesNotCommuteWithMultiplication)
+{
+    const IntervalNumber zeroToTwo(0.0, 2.0);
+    const IntervalNumber minusInfinityToOne(-INF, -1.0);
+
+    // (-[0, 2]) * [-inf, -1] = [-inf, inf]: the corners give -inf, 0, 2 and inf.
+    EXPECT_EQ((-zeroToTwo) * minusInfinityToOne, IntervalNumber(-INF, INF));
+    // [0, 2] * [-inf, -1] = [-inf, 0], so -([0, 2] * [-inf, -1]) = [0, inf].
+    EXPECT_EQ(zeroToTwo * minusInfinityToOne, IntervalNumber(-INF, 0.0));
+    EXPECT_EQ(-(zeroToTwo * minusInfinityToOne), IntervalNumber(0.0, INF));
+    // The two differ: neither hypothesis of the proposition holds for this pair.
+    EXPECT_NE((-zeroToTwo) * minusInfinityToOne, -(zeroToTwo * minusInfinityToOne));
+
+    // The point intervals of Proposition 5.5: (-[0, 0]) * [-inf, -inf] = [-inf, 0] = -Omega and
+    // -([0, 0] * [-inf, -inf]) = [0, inf] = Omega. Since -I = -1 * I, these are the bracketings
+    // (a * b) * c and a * (b * c) of a = -1, b = 0, c = -inf.
+    const IntervalNumber zero{0.0};
+    const IntervalNumber minusInfinity{-INF};
+    EXPECT_EQ((-zero) * minusInfinity, IntervalNumber(-INF, 0.0));
+    EXPECT_EQ(-(zero * minusInfinity), IntervalNumber(0.0, INF));
+
+    // No endpoint of I is 0, and I avoids 0: [-2, -1] * [-inf, -1] = [1, inf], while
+    // [1, 2] * [-inf, -1] = [-inf, -1].
+    const IntervalNumber minusTwoToMinusOne(-2.0, -1.0);
+    EXPECT_EQ(minusTwoToMinusOne * minusInfinityToOne, IntervalNumber(1.0, INF));
+    EXPECT_EQ((-minusTwoToMinusOne) * minusInfinityToOne, IntervalNumber(-INF, -1.0));
+
+    // No endpoint of I is 0, although I contains 0: [-2, 4] * [-1, 2] = [-4, 8], while
+    // [-4, 2] * [-1, 2] = [-8, 4].
+    const IntervalNumber minusTwoToFour(-2.0, 4.0);
+    const IntervalNumber minusOneToTwo(-1.0, 2.0);
+    EXPECT_EQ(minusTwoToFour * minusOneToTwo, IntervalNumber(-4.0, 8.0));
+    EXPECT_EQ((-minusTwoToFour) * minusOneToTwo, IntervalNumber(-8.0, 4.0));
+
+    // No endpoint of J is infinite, although an endpoint of I is 0: (-[0, 2]) * [2, 4] =
+    // [-8, 0] and [0, 2] * [2, 4] = [0, 8].
+    const IntervalNumber twoToFour(2.0, 4.0);
+    EXPECT_EQ((-zeroToTwo) * twoToFour, IntervalNumber(-8.0, 0.0));
+    EXPECT_EQ(zeroToTwo * twoToFour, IntervalNumber(0.0, 8.0));
+}
+
+TEST(IntervalNumber, Formalization_NegationCommutesWithMultiplicationUnderItsHypothesis)
+{
+    // The hypothesis of Proposition 5.12 on the grid (lean/IntervalNumbers/Assoc.lean,
+    // `neg_mul_eq`): (-a) * b = -(a * b) for every pair of grid interval numbers such that no
+    // endpoint of a is 0, or no endpoint of b is infinite. 21 of the 28 grid intervals have no
+    // endpoint 0 and 15 are finite, so 21 * 28 + 7 * 15 = 693 of the 784 pairs satisfy it. For
+    // the other 91 pairs the law is not claimed (see the test above).
+    std::size_t underHypothesis = 0u;
+    std::size_t outside = 0u;
+    for (const auto& a : gridIntervals())
+    {
+        for (const auto& b : gridIntervals())
+        {
+            const bool noZeroEndpoint = a.getX0() != 0.0 && a.getX1() != 0.0;
+            const bool finite = std::isfinite(b.getX0()) && std::isfinite(b.getX1());
+            if (noZeroEndpoint || finite)
+            {
+                EXPECT_EQ((-a) * b, -(a * b)) << "(-" << a.toString() << ") * " << b.toString();
+                ++underHypothesis;
+            }
+            else
+            {
+                ++outside;
+            }
+        }
+    }
+    EXPECT_EQ(underHypothesis, 693u);
+    EXPECT_EQ(outside, 91u);
+}
+
+// =====================================================================
+// Randomized conformance (the whole library: Mul.lean, Add.lean, Div.lean, Abs.lean,
+// Algebra.lean, Monotone.lean, Distrib.lean, PowAttainment.lean).
+// The checks of the grid are repeated on random interval numbers whose endpoints are chosen
+// so that every sum, difference and product of this section is exact in `double`:
+// ±m·2^e with 1 ≤ m ≤ 15 and |e| ≤ 6, together with 0 and ±inf (for divisors: ±2^e, whose
+// reciprocals are exact too). On such interval numbers the laws that Lean proves for the
+// arithmetic of the extended reals must hold exactly in the implementation, not only up to
+// rounding. A fixed seed makes every run the same. The tests are finite conformance checks
+// with a reproducible seed, not proofs.
+// =====================================================================
+
+namespace
+{
+
+// The endpoints of the section, ordered as generated; see the comment above.
+const std::vector<double>& exactValues()
+{
+    static const std::vector<double> values = [] {
+        std::vector<double> v{0.0, INF, -INF};
+        for (int e = -6; e <= 6; ++e)
+        {
+            for (int m = 1; m <= 15; ++m)
+            {
+                v.push_back(std::ldexp(static_cast<double>(m), e));
+                v.push_back(-std::ldexp(static_cast<double>(m), e));
+            }
+        }
+        return v;
+    }();
+    return values;
+}
+
+// The endpoints of divisors: 0, ±inf and the powers of two whose reciprocals are exact.
+const std::vector<double>& exactDivisorValues()
+{
+    static const std::vector<double> values = [] {
+        std::vector<double> v{0.0, INF, -INF};
+        for (int e = -6; e <= 6; ++e)
+        {
+            v.push_back(std::ldexp(1.0, e));
+            v.push_back(-std::ldexp(1.0, e));
+        }
+        return v;
+    }();
+    return values;
+}
+
+// A random interval number with endpoints in `values`.
+IntervalNumber pickInterval(std::mt19937_64& rng, const std::vector<double>& values)
+{
+    std::uniform_int_distribution<std::size_t> pick(0u, values.size() - 1u);
+    const double a = values[pick(rng)];
+    const double b = values[pick(rng)];
+    return IntervalNumber(std::min(a, b), std::max(a, b));
+}
+
+// A value of `exactValues()` that lies in `interval`; its lower endpoint if none is drawn.
+double pickPoint(std::mt19937_64& rng, const IntervalNumber& interval)
+{
+    std::uniform_int_distribution<std::size_t> pick(0u, exactValues().size() - 1u);
+    for (int tries = 0; tries < 200; ++tries)
+    {
+        const double x = exactValues()[pick(rng)];
+        if (liesIn(interval, x))
+        {
+            return x;
+        }
+    }
+    return interval.getX0();
+}
+
+// The four numbers as two nested interval numbers: `[a, d]` contains `[b, c]`.
+std::pair<IntervalNumber, IntervalNumber> nestedIntervals(std::mt19937_64& rng)
+{
+    std::uniform_int_distribution<std::size_t> pick(0u, exactValues().size() - 1u);
+    std::vector<double> v{exactValues()[pick(rng)], exactValues()[pick(rng)],
+                          exactValues()[pick(rng)], exactValues()[pick(rng)]};
+    std::sort(v.begin(), v.end());
+    return {IntervalNumber(v[0u], v[3u]), IntervalNumber(v[1u], v[2u])};
+}
+
+bool containsZero(const IntervalNumber& interval)
+{
+    return interval.getX0() <= 0.0 && 0.0 <= interval.getX1();
+}
+
+// True when `base ^ exponent` lies in the admissible domain of Def. 4.7: the base is strictly
+// positive, or the base and the exponent are non-negative, or the exponent is a single
+// non-negative integer, or a single negative integer and the base does not contain 0.
+bool admissiblePower(const IntervalNumber& base, const IntervalNumber& exponent)
+{
+    const bool pointInteger = exponent.getX0() == exponent.getX1() && std::isfinite(exponent.getX0()) &&
+                              std::floor(exponent.getX0()) == exponent.getX0();
+    return base.getX0() > 0.0 || (base.getX0() >= 0.0 && exponent.getX0() >= 0.0) ||
+           (pointInteger && exponent.getX0() >= 0.0) ||
+           (pointInteger && exponent.getX0() < 0.0 && !containsZero(base));
+}
+
+// The hull of the values of the value map at the critical pairs (Prop. 4.8): `false` when a
+// critical pair has no value.
+bool cornerFormulaValue(const IntervalNumber& base, const IntervalNumber& exponent, IntervalNumber& value)
+{
+    std::vector<double> xs{base.getX0(), base.getX1()};
+    std::vector<double> ys{exponent.getX0(), exponent.getX1()};
+    if (containsZero(base))
+    {
+        xs.push_back(0.0);
+    }
+    if (containsZero(exponent))
+    {
+        ys.push_back(0.0);
+    }
+    bool first = true;
+    for (double x : xs)
+    {
+        for (double y : ys)
+        {
+            const IntervalNumber v = pointPowerValue(x, y);
+            if (v.isNaN())
+            {
+                return false;
+            }
+            value = first ? v : value.join(v);
+            first = false;
+        }
+    }
+    return !first;
+}
+
+} // namespace
+
+TEST(IntervalNumber, Conformance_RandomSoundness)
+{
+    // For every operation, the result for points of the operands lies in the result for the
+    // operands; for division the divisor must be nonzero, as a real quotient by 0 is undefined
+    // (Theorem 6.2). The interval operations are total, and so is the interval quotient.
+    std::mt19937_64 rng(1u);
+    std::size_t runs = 0u;
+    std::size_t zeroDivisors = 0u;
+    for (std::size_t run = 0u; run < 20000u; ++run)
+    {
+        const IntervalNumber i = pickInterval(rng, exactValues());
+        const IntervalNumber j = pickInterval(rng, exactValues());
+        const IntervalNumber x(pickPoint(rng, i));
+        const IntervalNumber y(pickPoint(rng, j));
+        EXPECT_TRUE(isSubset(x + y, i + j)) << run << ": " << x.toString() << " + " << y.toString();
+        EXPECT_TRUE(isSubset(x - y, i - j)) << run << ": " << x.toString() << " - " << y.toString();
+        EXPECT_TRUE(isSubset(x * y, i * j)) << run << ": " << x.toString() << " * " << y.toString();
+        EXPECT_TRUE(isSubset(x.abs(), i.abs())) << run << ": " << x.toString();
+        EXPECT_TRUE(isSubset(-x, -i)) << run << ": " << x.toString();
+        EXPECT_FALSE((i / j).isNaN()) << run;
+        if (y != IntervalNumber(0.0))
+        {
+            EXPECT_TRUE(isSubset(x / y, i / j)) << run << ": " << x.toString() << " / " << y.toString();
+        }
+        else
+        {
+            ++zeroDivisors;
+        }
+        ++runs;
+    }
+    EXPECT_EQ(runs, 20000u);
+    // 1 of the 333 values is 0: about 60 of 20000 divisors are the point 0.
+    EXPECT_GT(zeroDivisors, 20u);
+}
+
+TEST(IntervalNumber, Conformance_RandomLaws)
+{
+    // The laws of the paper on random interval numbers: commutativity and associativity of +,
+    // commutativity of *, the identities, the laws of negation and of the absolute value, the
+    // join-semilattice laws, sub-distributivity, associativity of * away from 0, negation and
+    // multiplication (`neg_mul_eq`), and inclusion monotonicity.
+    std::mt19937_64 rng(2u);
+    std::size_t triples = 0u;
+    std::size_t intersecting = 0u;
+    std::size_t associativeProducts = 0u;
+    std::size_t negatedProducts = 0u;
+    std::size_t monotoneDivisions = 0u;
+    for (std::size_t run = 0u; run < 20000u; ++run)
+    {
+        const IntervalNumber i = pickInterval(rng, exactValues());
+        const IntervalNumber j = pickInterval(rng, exactValues());
+        const IntervalNumber k = pickInterval(rng, exactValues());
+        EXPECT_TRUE(sameInterval(i + j, j + i)) << run;
+        EXPECT_TRUE(sameInterval(i * j, j * i)) << run;
+        EXPECT_TRUE(sameInterval((i + j) + k, i + (j + k))) << run;
+        EXPECT_TRUE(sameInterval(i + IntervalNumber(0.0), i)) << run;
+        EXPECT_TRUE(sameInterval(i * IntervalNumber(1.0), i)) << run;
+        EXPECT_TRUE(sameInterval(-(-i), i)) << run;
+        EXPECT_TRUE(sameInterval(-(i + j), (-j) + (-i))) << run;
+        EXPECT_TRUE(sameInterval(i - j, i + (-j))) << run;
+        EXPECT_TRUE(sameInterval(-i, -1.0 * i)) << run;
+        EXPECT_TRUE(sameInterval(i.abs(), (-i).abs())) << run;
+        EXPECT_TRUE(sameInterval((i * j).abs(), i.abs() * j.abs())) << run;
+        EXPECT_TRUE(sameInterval(i.join(j), j.join(i))) << run;
+        EXPECT_TRUE(sameInterval(i.join(j).join(k), i.join(j.join(k)))) << run;
+        EXPECT_TRUE(sameInterval(i.join(i), i)) << run;
+        if (i.getX0() <= j.getX1() && j.getX0() <= i.getX1())
+        {
+            // the meet exists: it is commutative, idempotent and absorbed by the join
+            EXPECT_TRUE(sameInterval(i.meet(j), j.meet(i))) << run;
+            EXPECT_TRUE(sameInterval(i.meet(i), i)) << run;
+            EXPECT_TRUE(sameInterval(i.meet(i.join(j)), i)) << run;
+            ++intersecting;
+        }
+        // sub-distributivity, exactly
+        EXPECT_TRUE(isSubset(i * (j + k), i * j + i * k)) << run;
+        if (!containsZero(i) && !containsZero(j) && !containsZero(k))
+        {
+            EXPECT_TRUE(sameInterval((i * j) * k, i * (j * k))) << run;
+            ++associativeProducts;
+        }
+        // negation and multiplication: when no endpoint of i is 0, or no endpoint of j is
+        // infinite (the exception is pinned by
+        // Formalization_NegationDoesNotCommuteWithMultiplication)
+        if ((i.getX0() != 0.0 && i.getX1() != 0.0) ||
+            (std::isfinite(j.getX0()) && std::isfinite(j.getX1())))
+        {
+            EXPECT_TRUE(sameInterval((-i) * j, -(i * j))) << run << ": (-" << i.toString() << ") * "
+                                                         << j.toString();
+            ++negatedProducts;
+        }
+        // inclusion monotonicity, with the single obstruction: division by the point 0
+        const auto [a, aInner] = nestedIntervals(rng);
+        const auto [b, bInner] = nestedIntervals(rng);
+        EXPECT_TRUE(isSubset(aInner + bInner, a + b)) << run;
+        EXPECT_TRUE(isSubset(aInner - bInner, a - b)) << run;
+        EXPECT_TRUE(isSubset(aInner * bInner, a * b)) << run;
+        EXPECT_TRUE(isSubset(aInner.abs(), a.abs())) << run;
+        if (b != IntervalNumber(0.0))
+        {
+            EXPECT_TRUE(isSubset(aInner / bInner, a / b)) << run;
+            ++monotoneDivisions;
+        }
+        ++triples;
+    }
+    EXPECT_EQ(triples, 20000u);
+    EXPECT_GT(intersecting, 5000u);
+    // an interval avoids 0 with probability about 0.5, a triple with about 0.12
+    EXPECT_GT(associativeProducts, 2000u);
+    EXPECT_GT(negatedProducts, 5000u);
+    EXPECT_GT(monotoneDivisions, 19900u);
+}
+
+TEST(IntervalNumber, Conformance_RandomDivision)
+{
+    // Division is `I · (1 / J)`, with the signed zero of Def. 4.5 for the divisor [-inf, -inf];
+    // a divisor that contains neither 0 nor an infinite point is inverted by taking its
+    // reciprocal again; and `I` is contained in `(I / J) · J` for such a divisor. The point
+    // +inf is excluded: `1 / [inf, inf]` is `[0, 0]`, whose reciprocal is the full range by the
+    // convention of Def. 4.4 (Limitation 3 of the paper).
+    std::mt19937_64 rng(3u);
+    std::size_t runs = 0u;
+    std::size_t inverted = 0u;
+    std::size_t signedZero = 0u;
+    const IntervalNumber minusInfinity(-INF);
+    const IntervalNumber plusInfinity(INF);
+    const IntervalNumber one(1.0);
+    for (std::size_t run = 0u; run < 20000u; ++run)
+    {
+        const IntervalNumber i = pickInterval(rng, exactValues());
+        const IntervalNumber j = pickInterval(rng, exactDivisorValues());
+        if (j == minusInfinity)
+        {
+            EXPECT_TRUE(sameInterval(i / j, (-i) * IntervalNumber(0.0))) << run;
+            ++signedZero;
+        }
+        else
+        {
+            EXPECT_TRUE(sameInterval(i / j, i * (one / j))) << run;
+        }
+        const IntervalNumber x(pickPoint(rng, i));
+        const IntervalNumber y(pickPoint(rng, j));
+        if (y != IntervalNumber(0.0))
+        {
+            EXPECT_TRUE(isSubset(x / y, i / j)) << run;
+        }
+        if (!containsZero(j) && j != minusInfinity && j != plusInfinity)
+        {
+            EXPECT_TRUE(sameInterval(one / (one / j), j)) << run;
+            EXPECT_TRUE(isSubset(i, (i / j) * j)) << run;
+            ++inverted;
+        }
+        ++runs;
+    }
+    EXPECT_EQ(runs, 20000u);
+    // Divisors avoiding 0 and the two infinite points: both endpoints signed powers of two of one
+    // sign, or one of them with inf of the same sign: 390 of the 29^2 = 841 pairs, so about 9300.
+    EXPECT_GT(inverted, 8000u);
+    // 1 of the 841 pairs of divisor values is the point -inf: about 24.
+    EXPECT_GT(signedZero, 5u);
+}
+
+TEST(IntervalNumber, Conformance_RandomPowersAgreeWithTheCornerFormula)
+{
+    // Random powers on the admissible domain: the value is the hull of the values of the value
+    // map at the critical pairs (Prop. 4.8); outside the domain it is NaN.
+    std::mt19937_64 rng(4u);
+    std::vector<double> integers;
+    for (int n = -6; n <= 6; ++n)
+    {
+        integers.push_back(static_cast<double>(n));
+    }
+    std::size_t runs = 0u;
+    std::size_t compared = 0u;
+    std::size_t undefined = 0u;
+    for (std::size_t run = 0u; run < 20000u; ++run)
+    {
+        const IntervalNumber base = pickInterval(rng, exactValues());
+        const std::size_t kind = rng() % 3u;
+        double e0 = 0.0;
+        double e1 = 0.0;
+        if (kind == 0u)
+        {
+            // a point integer
+            e0 = integers[rng() % integers.size()];
+            e1 = e0;
+        }
+        else if (kind == 1u)
+        {
+            // an interval between two integers
+            e0 = integers[rng() % integers.size()];
+            e1 = integers[rng() % integers.size()];
+            if (e0 > e1)
+            {
+                std::swap(e0, e1);
+            }
+        }
+        else
+        {
+            // a half-line of exponents
+            if (rng() % 2u == 0u)
+            {
+                e0 = integers[rng() % integers.size()];
+                e1 = INF;
+            }
+            else
+            {
+                e0 = -INF;
+                e1 = integers[rng() % integers.size()];
+            }
+        }
+        const IntervalNumber exponent(e0, e1);
+        const bool admissible = admissiblePower(base, exponent);
+        const IntervalNumber value = base.pow(exponent);
+        EXPECT_EQ(!value.isNaN(), admissible) << run << ": " << base.toString() << " ^ " << exponent.toString();
+        if (!admissible)
+        {
+            ++undefined;
+            continue;
+        }
+        IntervalNumber expected;
+        ASSERT_TRUE(cornerFormulaValue(base, exponent, expected)) << run;
+        EXPECT_TRUE(sameInterval(value, expected))
+            << run << ": " << base.toString() << " ^ " << exponent.toString() << ": "
+            << value.toString() << " versus " << expected.toString();
+        ++compared;
+        ++runs;
+    }
+    EXPECT_EQ(compared + undefined, 20000u);
+    // About 44 % of the pairs are admissible (a positive base, or a non-negative base with a
+    // non-negative exponent, or a point integer exponent with a base avoiding 0), so about 8700.
+    EXPECT_GT(compared, 8000u);
+    EXPECT_GT(undefined, 5000u);
 }
 
 int main(int argc, char** argv)
