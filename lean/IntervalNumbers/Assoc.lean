@@ -1,12 +1,14 @@
 module
 
 public import IntervalNumbers.Algebra
+public import IntervalNumbers.ClassicalForms
+public import IntervalNumbers.Monotone
 public import IntervalNumbers.Order
 
 @[expose] public section
 
 /-!
-# Associativity away from zero (paper §5.4, Proposition 5.11)
+# Associativity away from zero (paper §5.4, Propositions 5.11 and 5.12)
 
 Multiplication of interval numbers is not associative (paper Proposition 5.5); the counterexample
 has the point `0` as its middle factor. This file shows that this is the only obstruction, in the
@@ -22,6 +24,14 @@ candidates of `(P · Q) · K` lie between the least and the greatest of the eigh
 and the least and the greatest candidate are themselves triple products: the hull is the set of
 the triple products' hull, and that set does not depend on the bracketing.
 
+The file also proves the law of negation and multiplication, **Proposition 5.12** of the paper:
+`(-I) · J = -(I · J)` when no endpoint of `I` is `0` or no endpoint of `J` is infinite, and not
+in general. At such a pair of endpoints the value map is antisymmetric in its first argument, so
+the candidate set of `(-I) · J` is the negation of the candidate set of `I · J`, and negation
+maps the hull of a finite set onto the hull of its negation. Since `-I = (-1) · I`, the law is
+the associativity of the three factors `(-1)`, `I` and `J`; at point intervals its failure is the
+counterexample of Proposition 5.5.
+
 ## Main declarations
 
 * `IntervalNumber.notMem_zero_iff`: an interval number avoids `0` iff it lies strictly on one
@@ -29,7 +39,11 @@ the triple products' hull, and that set does not depend on the bracketing.
 * `IntervalNumber.notMem_zero_mul`: the product of two interval numbers avoiding `0` avoids `0`;
 * `IntervalNumber.mul_assoc_of_notMem_zero`: `(P · Q) · K = P · (Q · K)` for interval numbers
   avoiding `0`;
-* the `CommMonoid` instance on `IntervalNumber.WithoutZero`, the interval numbers avoiding `0`.
+* the `CommMonoid` instance on `IntervalNumber.WithoutZero`, the interval numbers avoiding `0`;
+* `IntervalNumber.neg_mul_eq`: `(-I) · J = -(I · J)` when no endpoint of `I` is `0` or no endpoint
+  of `J` is infinite (**Proposition 5.12**);
+* `IntervalNumber.neg_mul_ne`, `IntervalNumber.neg_mul_ne_point`: the counterexamples outside
+  that hypothesis.
 -/
 
 open scoped IntervalNumber
@@ -138,6 +152,97 @@ theorem notMem_zero_mul {I J : IntervalNumber} (hI : (0 : EReal) ∉ I.toSet)
   · exact Or.inr (hi_neg_mul_lo_pos_hi_neg hI hJ)
   · exact Or.inr (hi_neg_mul_hi_neg_lo_pos hI hJ)
   · exact Or.inl (lo_pos_mul_hi_neg hI hJ)
+
+/-! ### Negation and multiplication (paper §5.4, Proposition 5.12) -/
+
+theorem mem_cand_neg_left {I J : IntervalNumber}
+    (h : ∀ a ∈ ({I.lo, I.hi} : Finset EReal), ∀ b ∈ ({J.lo, J.hi} : Finset EReal),
+      a ≠ 0 ∨ (b ≠ ⊤ ∧ b ≠ ⊥)) (c : EReal) : c ∈ cand (-I) J ↔ -c ∈ cand I J := by
+  have h1 : ∀ c, c ∈ V (-I.hi) J.lo ↔ -c ∈ V I.hi J.lo :=
+    fun c => mem_V_neg_left (h I.hi (by simp) J.lo (by simp)) c
+  have h2 : ∀ c, c ∈ V (-I.hi) J.hi ↔ -c ∈ V I.hi J.hi :=
+    fun c => mem_V_neg_left (h I.hi (by simp) J.hi (by simp)) c
+  have h3 : ∀ c, c ∈ V (-I.lo) J.lo ↔ -c ∈ V I.lo J.lo :=
+    fun c => mem_V_neg_left (h I.lo (by simp) J.lo (by simp)) c
+  have h4 : ∀ c, c ∈ V (-I.lo) J.hi ↔ -c ∈ V I.lo J.hi :=
+    fun c => mem_V_neg_left (h I.lo (by simp) J.hi (by simp)) c
+  simp [cand, neg_lo, neg_hi, h1, h2, h3, h4, or_comm, or_left_comm, or_assoc]
+
+/-- **Proposition 5.12** (negation and multiplication): `(-I) · J = -(I · J)` when no endpoint of
+`I` is `0`, or no endpoint of `J` is infinite. The exception is real: `neg_mul_ne`. -/
+theorem neg_mul_eq (I J : IntervalNumber)
+    (h : (I.lo ≠ 0 ∧ I.hi ≠ 0) ∨ (J.lo ≠ ⊤ ∧ J.lo ≠ ⊥ ∧ J.hi ≠ ⊤ ∧ J.hi ≠ ⊥)) :
+    (-I) * J = -(I * J) := by
+  have h' : ∀ a ∈ ({I.lo, I.hi} : Finset EReal), ∀ b ∈ ({J.lo, J.hi} : Finset EReal),
+      a ≠ 0 ∨ (b ≠ ⊤ ∧ b ≠ ⊥) := by
+    intro a ha b hb
+    simp only [Finset.mem_insert, Finset.mem_singleton] at ha hb
+    rcases h with ⟨h1, h2⟩ | ⟨h1, h2, h3, h4⟩
+    · rcases ha with rfl | rfl <;> exact Or.inl ‹_›
+    · rcases hb with rfl | rfl <;> exact Or.inr ⟨‹_›, ‹_›⟩
+  have hmem : ∀ c ∈ cand (-I) J, -c ∈ cand I J := fun c hc => (mem_cand_neg_left h' c).mp hc
+  have hmem' : ∀ c ∈ cand I J, -c ∈ cand (-I) J :=
+    fun c hc => (mem_cand_neg_left h' (-c)).mpr (by simpa using hc)
+  have hne := cand_nonempty I J
+  obtain ⟨a, ha, ha'⟩ := Finset.inf_mem_of_nonempty (f := id) hne
+  obtain ⟨b, hb, hb'⟩ := Finset.sup_mem_of_nonempty (f := id) hne
+  apply mul_eq_of_cand (I := -I) (J := J) (K := -(I * J))
+  · show (-(I * J)).lo ∈ cand (-I) J
+    rw [neg_lo, mul_hi, ← hb']
+    simpa using hmem' b hb
+  · show (-(I * J)).hi ∈ cand (-I) J
+    rw [neg_hi, mul_lo, ← ha']
+    simpa using hmem' a ha
+  · intro c hc
+    constructor
+    · show (-(I * J)).lo ≤ c
+      rw [neg_lo, mul_hi, ← hb']
+      have hb_le : -c ≤ id b := by rw [hb']; exact Finset.le_sup (f := id) (hmem c hc)
+      have hneg := EReal.neg_le_neg_iff.mpr hb_le
+      rw [show -(-c) = c from _root_.neg_neg c] at hneg
+      exact hneg
+    · show c ≤ (-(I * J)).hi
+      rw [neg_hi, mul_lo, ← ha']
+      have ha_le : id a ≤ -c := by rw [ha']; exact Finset.inf_le (f := id) (hmem c hc)
+      exact EReal.le_neg.mp ha_le
+
+/-- **Proposition 5.12**, the counterexample: negation does not commute with multiplication in
+general. For `I = [0, 2]` and `J = [-∞, -1]` the corner `(0, -∞)` of `I · J` is fixed when `I` is
+negated, and Rule II gives it the value `{0, -∞}`, which is not symmetric: `(-I) · J` is the full
+range, `-(I · J)` is not. -/
+theorem neg_mul_ne :
+    let I : IntervalNumber := ⟨(0 : EReal), (2 : EReal), by norm_num⟩
+    let J : IntervalNumber := ⟨⊥, (-1 : EReal), bot_le⟩
+    (-I) * J = ⟨⊥, ⊤, le_top⟩ ∧ -(I * J) = ⟨0, ⊤, le_top⟩ := by
+  intro I J
+  have e1 : (2 : EReal) * ⊥ = ⊥ := EReal.coe_mul_bot_of_pos (by norm_num)
+  have e2 : (-(2 : EReal)) * ⊥ = ⊤ := EReal.coe_mul_bot_of_neg (by norm_num)
+  have e3 : (2 : EReal) * (-1 : EReal) = (-(2 : EReal)) := by norm_num
+  have e4 : (-(2 : EReal)) * (-1 : EReal) = (2 : EReal) := by norm_num
+  have n1 : (1 : EReal) ≠ ⊥ := by exact_mod_cast EReal.coe_ne_bot 1
+  have n2 : (1 : EReal) ≠ ⊤ := by exact_mod_cast EReal.coe_ne_top 1
+  constructor
+  · simp [I, J, mul_def, cand, V, e2, e4]
+  · have hI : I * J = ⟨⊥, 0, bot_le⟩ := by
+      apply IntervalNumber.ext
+      · show (cand _ _).inf id = ⊥
+        simp [I, J, cand, V, e1, e3]
+      · show (cand _ _).sup id = 0
+        simp [I, J, cand, V, e1, e3, EReal.neg_eq_bot_iff, EReal.neg_eq_top_iff, n1, n2]
+    rw [hI]
+    show IntervalNumber.ofPair (-(0 : EReal)) (-⊥) = ⟨0, ⊤, le_top⟩
+    simp [ofPair]
+
+/-- **Proposition 5.12**, the counterexample at point intervals: for `I = [0, 0]` and
+`J = [-∞, -∞]` the two sides are `-Ω` and `Ω`. Since `-I = (-1) · I` (`neg_eq_scalar`), the left
+bracketing `(a · b) · c` of the counterexample of Proposition 5.5 is `(-I) · J` and its right
+bracketing `a · (b · c)` is `-(I · J)`: the failure of the law is that counterexample. -/
+theorem neg_mul_ne_point :
+    (-point (0 : EReal)) * point (-∞) = I[-∞, 0] ∧
+      -(point (0 : EReal) * point (-∞)) = I[0, ∞] := by
+  constructor
+  · rw [neg_eq_scalar (point (0 : EReal)), bracket_ab_c]
+  · rw [neg_eq_scalar (point (0 : EReal) * point (-∞)), bracket_a_bc]
 
 /-! ### Product sets of extended reals -/
 

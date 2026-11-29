@@ -20,7 +20,9 @@ fact for multiplication, addition and subtraction, and derives the proposition f
 * `IntervalNumber.sInf_sSup_imageMul`: the candidate set and the full image have the same
   infimum and supremum;
 * `IntervalNumber.mul_mono`, `IntervalNumber.add_mono`, `IntervalNumber.sub_mono`,
-  `IntervalNumber.pow_mono`, `IntervalNumber.abs_mono`: Proposition 5.3.
+  `IntervalNumber.pow_mono`, `IntervalNumber.abs_mono`: Proposition 5.3;
+* `IntervalNumber.mem_V_neg_left`: the value map is antisymmetric in its first argument away from
+  the pairs `(0, ±∞)`, a lemma for Proposition 5.12.
 -/
 
 open scoped IntervalNumber
@@ -91,6 +93,39 @@ theorem mem_V_iff {a b c : EReal} :
       (b = 0 ∧ c = a ∧ (a = ⊤ ∨ a = ⊥)) := by
   simp only [V, Finset.mem_union, Finset.mem_singleton]
   split_ifs <;> simp_all
+
+/-- The value map is antisymmetric in its first argument, except at the pairs `(0, b)` with an
+infinite `b`: such a pair is fixed when the first argument is negated, and its value is not
+symmetric. A lemma for **Proposition 5.12** of the paper (`neg_mul_eq` in `Assoc.lean`). -/
+theorem mem_V_neg_left {a b : EReal} (h : a ≠ 0 ∨ (b ≠ ⊤ ∧ b ≠ ⊥)) (c : EReal) :
+    c ∈ V (-a) b ↔ -c ∈ V a b := by
+  rw [mem_V_iff, mem_V_iff]
+  have h0 : -c = a * b ↔ c = -(a * b) := by
+    constructor
+    · intro h'
+      calc
+        c = -(-c) := (_root_.neg_neg c).symm
+        _ = -(a * b) := congrArg Neg.neg h'
+    · intro h'
+      rw [h']
+      exact _root_.neg_neg (a * b)
+  have h1 : (-a) * b = -(a * b) := (neg_mul_eq_neg_mul a b).symm
+  have h2 : -a = 0 ↔ a = 0 := by simp
+  have h3 : -a = ⊤ ↔ a = ⊥ := by simp
+  have h4 : -a = ⊥ ↔ a = ⊤ := by simp
+  have h5 : c = -a ↔ -c = a := by
+    constructor
+    · intro h'
+      rw [h']
+      exact _root_.neg_neg a
+    · intro h'
+      calc
+        c = -(-c) := (_root_.neg_neg c).symm
+        _ = -a := congrArg Neg.neg h'
+  simp only [h0, h1, h2, h3, h4, h5]
+  rcases h with h | h
+  · simp [h, or_comm]
+  · simp [h.1, h.2, or_comm]
 
 /-- For a nonnegative first factor and an infinite second one, `𝒱` contains the infinite factor. -/
 theorem mem_V_of_nonneg {p w : EReal} (hp : 0 ≤ p) (hw : w = ⊤ ∨ w = ⊥) : w ∈ V p w := by

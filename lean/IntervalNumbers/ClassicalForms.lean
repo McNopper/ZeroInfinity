@@ -9,6 +9,8 @@ public import IntervalNumbers.Pow
 
 ## Main declarations
 
+* `IntervalNumber.bracket_a_bc`, `IntervalNumber.bracket_ab_c`: the two bracketings `a · (b · c)`
+  and `(a · b) · c` of the counterexample of **Proposition 5.5**;
 * `IntervalNumber.not_assoc`: **Proposition 5.5**, multiplication is not associative;
 * `IntervalNumber.sign_reflection`: the identity `0 · ∞ = -1 · (0 · (-∞))` of paper §6.1;
 * `IntervalNumber.zero_mul_top`, `IntervalNumber.zero_mul_neg_top`, `IntervalNumber.zero_div_zero`,
@@ -110,15 +112,15 @@ theorem sign_reflection :
 
 /-! ### Proposition 5.5: multiplication is not associative -/
 
-/-- **Proposition 5.5**, left bracketing: for `a = -1`, `b = 0`, `c = -∞`,
-`a · (b · c) = I[0, ∞]`. -/
-theorem left_bracketing :
+/-- **Proposition 5.5**, the bracketing `a · (b · c)`, the paper's right bracketing (`b · c` is
+formed first): for `a = -1`, `b = 0`, `c = -∞`, `a · (b · c) = I[0, ∞]`. -/
+theorem bracket_a_bc :
     point ((-1 : ℝ) : EReal) * (point 0 * point (-∞)) = I[0, ∞] := by
   rw [zero_mul_neg_top, neg_one_mul_neg_omega]
 
-/-- **Proposition 5.5**, right bracketing: for `a = -1`, `b = 0`, `c = -∞`,
-`(a · b) · c = I[-∞, 0]`. -/
-theorem right_bracketing :
+/-- **Proposition 5.5**, the bracketing `(a · b) · c`, the paper's left bracketing (`a · b` is
+formed first): for `a = -1`, `b = 0`, `c = -∞`, `(a · b) · c = I[-∞, 0]`. -/
+theorem bracket_ab_c :
     (point ((-1 : ℝ) : EReal) * point 0) * point (-∞) = I[-∞, 0] := by
   simp [mul_def, cand, V, ofPair, one_ne_top, one_ne_bot]
 
@@ -129,7 +131,7 @@ theorem zero_top_ne_neg_top_zero : I[0, ∞] ≠ I[-∞, 0] := by simp [ofPair]
 theorem not_assoc : ¬ ∀ a b c : IntervalNumber, a * (b * c) = (a * b) * c := by
   intro h
   have h1 := h (point ((-1 : ℝ) : EReal)) (point 0) (point (-∞))
-  rw [left_bracketing, right_bracketing] at h1
+  rw [bracket_a_bc, bracket_ab_c] at h1
   exact zero_top_ne_neg_top_zero h1
 
 end IntervalNumber
