@@ -30,6 +30,9 @@ private:
     /**
      * Validates and normalizes the interval to ensure x0 <= x1.
      * If either bound is NaN, the entire interval becomes NaN.
+     * A negative zero is normalized to zero: the extended reals carry no
+     * signed zero (the sign of a zero obtained from Rule II is kept on the
+     * interval, not on the endpoint).
      */
     void check() noexcept
     {
@@ -44,6 +47,18 @@ private:
         {
             m_interval[0u] = std::numeric_limits<double>::quiet_NaN();
             m_interval[1u] = std::numeric_limits<double>::quiet_NaN();
+        }
+        else
+        {
+            if (m_interval[0u] == 0.0)
+            {
+                m_interval[0u] = 0.0;
+            }
+
+            if (m_interval[1u] == 0.0)
+            {
+                m_interval[1u] = 0.0;
+            }
         }
     }
 
@@ -307,9 +322,19 @@ public:
      *   - y0 < 0, y1 == 0          -> [-∞, 1/y0]   (1/0- = -∞)
      *   - y0 < 0 < y1 (zero-spanning) -> [-∞, +∞] (loss of tightness; hull of two unbounded branches)
      *
+     * Point divisor [-∞, -∞]: the **signed zero** 0⁻ of Rule II (paper Def. 4.5).
+     * The reciprocal of -∞ is a zero approached from below. The interval
+     * [0, 0] carries no sign, so the sign is kept on the dividend:
+     *   - I / [-∞, -∞] := (-I) * [0, 0]
+     * With the unsigned reciprocal this would be I * [0, 0], which yields
+     * (+∞)/(-∞) = [0, +∞] although n/(-n) -> -1, and (-∞)/(-∞) = [-∞, 0]
+     * although (-n)/(-n) -> 1.
+     *
      * Indeterminate forms emerging from this scheme:
      *   - 0/0 = [0,0] * [-∞, ∞] = [-∞, ∞]
-     *   - ∞/∞ = [∞,∞] * [0,0] = [0, ∞]   (via 0·∞ rule in operator*)
+     *   - ∞/∞ = [∞,∞] * [0,0] = [0, ∞]       (via 0·∞ rule in operator*)
+     *   - ∞/(-∞) = (-∞) * [0,0] = [-∞, 0]    (via 0·(-∞) rule in operator*)
+     *   - (-∞)/(-∞) = (∞) * [0,0] = [0, ∞]
      *
      * @param other The interval to divide by
      * @return Resulting interval
@@ -324,6 +349,13 @@ public:
 
         const double y0 = other.m_interval[0u];
         const double y1 = other.m_interval[1u];
+
+        // Divisor is the point [-∞, -∞]: the signed zero 0⁻ of Rule II
+        // (paper Def. 4.5), I / [-∞, -∞] := (-I) * [0, 0].
+        if (y0 == -INF && y1 == -INF)
+        {
+            return (-*this) * IntervalNumber(0.0);
+        }
 
         // Divisor is the point [0, 0]: by convention, division returns the full hull.
         if (y0 == 0.0 && y1 == 0.0)

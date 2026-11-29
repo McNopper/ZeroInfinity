@@ -1215,21 +1215,6 @@ bool isSubset(const IntervalNumber& a, const IntervalNumber& b)
 // Findings about the definitions (documented limitations).
 // ---------------------------------------------------------------------
 
-TEST(IntervalNumber, Formalization_SignReflectedQuotients)
-{
-    // The reciprocal of a negative point is an unsigned zero, so the
-    // directional rule cannot tell 0^- * inf from 0^+ * inf. Consequently
-    // (+inf)/(-inf) = [0, +inf] although n/(-n) -> -1, and
-    // (-inf)/(-inf) = [-inf, 0] although (-n)/(-n) -> 1.
-    const IntervalNumber pos_inf{INF};
-    const IntervalNumber neg_inf{-INF};
-
-    EXPECT_EQ(pos_inf / pos_inf, IntervalNumber(0.0, INF));
-    EXPECT_EQ(pos_inf / neg_inf, IntervalNumber(0.0, INF));
-    EXPECT_EQ(neg_inf / neg_inf, IntervalNumber(-INF, 0.0));
-    EXPECT_EQ(neg_inf / pos_inf, IntervalNumber(-INF, 0.0));
-}
-
 TEST(IntervalNumber, Formalization_OmegaIsIdempotentNegOmegaIsNot)
 {
     // Omega * Omega = Omega, but (-Omega) * (-Omega) = [-inf, +inf]: the
@@ -1240,6 +1225,55 @@ TEST(IntervalNumber, Formalization_OmegaIsIdempotentNegOmegaIsNot)
 
     EXPECT_EQ(omega * omega, omega);
     EXPECT_EQ(neg_omega * neg_omega, full);
+}
+
+// ---------------------------------------------------------------------
+// Division by the point [-inf, -inf]: the signed zero 0⁻ of Rule II
+// (paper Def. 4.5; lean/IntervalNumbers/Div.lean, `div_neg_top`).
+// ---------------------------------------------------------------------
+
+TEST(IntervalNumber, SignedZero_QuotientByNegativeInfinityIsNegatedProductWithZero)
+{
+    // I / [-inf, -inf] := (-I) * [0, 0] for every grid interval I.
+    const IntervalNumber neg_inf{-INF};
+
+    for (const auto& a : gridIntervals())
+    {
+        EXPECT_EQ(a / neg_inf, (-a) * IntervalNumber(0.0)) << a.toString();
+    }
+}
+
+TEST(IntervalNumber, SignedZero_SignReflectedQuotientsAreLimitHulls)
+{
+    // The assigned intervals contain the limits of quotients of sequences
+    // diverging with the stated signs: n/(-n) -> -1 lies in
+    // (+inf)/(-inf) = [-inf, 0], and (-n)/(-n) -> 1 lies in (-inf)/(-inf) =
+    // [0, +inf] (paper Remark 6.1; Lean: `hullSet_Ldiv_top_bot`,
+    // `hullSet_Ldiv_bot_top`, `hullSet_Ldiv_bot_bot`).
+    const IntervalNumber pos_inf{INF};
+    const IntervalNumber neg_inf{-INF};
+
+    EXPECT_EQ(pos_inf / pos_inf, IntervalNumber(0.0, INF));
+    EXPECT_EQ(pos_inf / neg_inf, IntervalNumber(-INF, 0.0));
+    EXPECT_EQ(neg_inf / neg_inf, IntervalNumber(0.0, INF));
+    EXPECT_EQ(neg_inf / pos_inf, IntervalNumber(-INF, 0.0));
+}
+
+TEST(IntervalNumber, SignedZero_ReciprocalOfNegativeInfinityIsAnUnsignedZero)
+{
+    // c / (-inf) = (-c) * [0, 0] = [0, 0] for finite c, and the endpoints are
+    // plain zeros: no signed zero leaks out of the implementation.
+    const IntervalNumber neg_inf{-INF};
+
+    EXPECT_EQ(IntervalNumber(1.0) / neg_inf, IntervalNumber(0.0));
+    EXPECT_EQ(IntervalNumber(-1.0) / neg_inf, IntervalNumber(0.0));
+    EXPECT_EQ(IntervalNumber(-20.0, -10.0) / neg_inf, IntervalNumber(0.0));
+    EXPECT_EQ(IntervalNumber(-INF, 0.0) / neg_inf, IntervalNumber(0.0, INF));
+    EXPECT_EQ(IntervalNumber(-INF, INF) / neg_inf, IntervalNumber(-INF, INF));
+
+    const IntervalNumber quotient = IntervalNumber(-3.0) / neg_inf;
+    EXPECT_FALSE(std::signbit(quotient.getX0()));
+    EXPECT_FALSE(std::signbit(quotient.getX1()));
 }
 
 // ---------------------------------------------------------------------
@@ -1398,6 +1432,10 @@ TEST(IntervalNumber, Formalization_OperationsAreInclusionMonotone)
 
 TEST(IntervalNumber, Formalization_ReciprocalAndDivisionMonotoneAwayFromPointZero)
 {
+    // Lean: `recip_mono` (Reciprocal.lean) and `div_mono` (Algebra.lean): away
+    // from the divisor [0, 0], division is monotone in both arguments. The
+    // point divisor [-inf, -inf] is included, which is what the signed zero
+    // achieves.
     const IntervalNumber one{1.0};
     const IntervalNumber point_zero{0.0};
 
@@ -1558,6 +1596,329 @@ TEST(IntervalNumber, MeetAndJoin_SatisfyAbsorption)
             }
         }
     }
+}
+
+// =====================================================================
+// Limit sets of the classical indeterminate forms
+// (lean/IntervalNumbers/ClassicalLimits.lean). For each form, Lean proves
+// that the set of limits of real sequences fitting the form is exactly the
+// interval assigned to it, and that the assigned interval is the hull of
+// that set. The tests below evaluate the formalized witness sequences at
+// large indices and check that the interval the implementation assigns
+// contains the values, the endpoint witnesses approaching their endpoints.
+// They are numerical spot checks of the witnesses against the
+// implementation; the proofs are in Lean.
+// =====================================================================
+
+namespace
+{
+
+// True if the value lies in the interval.
+bool liesIn(const IntervalNumber& interval, double value)
+{
+    return interval.getX0() <= value && value <= interval.getX1();
+}
+
+// n + 1 = 2^30. Scaling by a power of two is exact in binary floating point,
+// so the rational witnesses below reproduce their limits exactly.
+constexpr double kPowerOfTwo = 1073741824.0;
+
+} // namespace
+
+TEST(IntervalNumber, LimitSet_ZeroOverZero)
+{
+    // 0/0 = [-inf, inf].  Witnesses (Lean: `LzeroDivZero_eq`), with m = n + 1:
+    //   a_n = c / m,  b_n = 1 / m    -> c   (every real c)
+    //   a_n = 1 / m,  b_n = 1 / m²   -> +inf
+    //   a_n = -1 / m, b_n = 1 / m²   -> -inf
+    const IntervalNumber assigned = IntervalNumber(0.0) / IntervalNumber(0.0);
+    ASSERT_EQ(assigned, IntervalNumber(-INF, INF));
+
+    const auto quotient = [](double m) {
+        const double small = 1.0 / m;
+        const double smaller = 1.0 / (m * m);
+        return std::array<double, 2>{{small / smaller, -small / smaller}};
+    };
+
+    const double m = kPowerOfTwo;
+    for (const double c : {-1000.0, -2.5, 0.0, 0.75, 40.0})
+    {
+        EXPECT_DOUBLE_EQ((c / m) / (1.0 / m), c);
+        EXPECT_TRUE(liesIn(assigned, c));
+    }
+
+    // The endpoint witnesses are m and -m: they diverge.
+    EXPECT_DOUBLE_EQ(quotient(m)[0], m);
+    EXPECT_DOUBLE_EQ(quotient(m)[1], -m);
+    EXPECT_GT(quotient(2.0 * m)[0], quotient(m)[0]);
+    EXPECT_LT(quotient(2.0 * m)[1], quotient(m)[1]);
+    EXPECT_TRUE(liesIn(assigned, quotient(m)[0]));
+    EXPECT_TRUE(liesIn(assigned, quotient(m)[1]));
+}
+
+TEST(IntervalNumber, LimitSet_InfinityMinusInfinity)
+{
+    // ∞ - ∞ = [-inf, inf].  Witnesses (Lean: `LtopSubTop_eq`), with x = n + 2:
+    //   a_n = x + c,  b_n = x    -> c   (every real c)
+    //   a_n = x²,     b_n = x    -> +inf
+    //   a_n = x,      b_n = x²   -> -inf
+    const IntervalNumber assigned = IntervalNumber(INF) - IntervalNumber(INF);
+    ASSERT_EQ(assigned, IntervalNumber(-INF, INF));
+
+    const auto difference = [](double x) {
+        return std::array<double, 2>{{x * x - x, x - x * x}};
+    };
+
+    const double x = kPowerOfTwo;
+    for (const double c : {-1000.0, -2.5, 0.0, 0.75, 40.0})
+    {
+        EXPECT_DOUBLE_EQ((x + c) - x, c);
+        EXPECT_TRUE(liesIn(assigned, c));
+    }
+
+    // The endpoint witnesses are x² - x and -(x² - x): they diverge.
+    EXPECT_DOUBLE_EQ(difference(x)[0], x * x - x);
+    EXPECT_DOUBLE_EQ(difference(x)[1], -(x * x - x));
+    EXPECT_GT(difference(2.0 * x)[0], difference(x)[0]);
+    EXPECT_LT(difference(2.0 * x)[1], difference(x)[1]);
+    EXPECT_TRUE(liesIn(assigned, difference(x)[0]));
+    EXPECT_TRUE(liesIn(assigned, difference(x)[1]));
+}
+
+TEST(IntervalNumber, LimitSet_InfinityOverInfinity)
+{
+    // ∞/∞ = [0, +inf].  Witnesses (Lean: `Ldiv_top_top_eq`), with m = n + 1:
+    //   a_n = m²,  b_n = m    -> +inf
+    //   a_n = m,   b_n = m²   -> 0
+    //   a_n = c m, b_n = m    -> c   (c > 0)
+    const IntervalNumber assigned = IntervalNumber(INF) / IntervalNumber(INF);
+    ASSERT_EQ(assigned, IntervalNumber(0.0, INF));
+
+    const auto quotient = [](double m) {
+        return std::array<double, 2>{{(m * m) / m, m / (m * m)}};
+    };
+
+    const double m = kPowerOfTwo;
+    for (const double c : {0.25, 1.0, 3.25, 1000.0})
+    {
+        EXPECT_DOUBLE_EQ((c * m) / m, c);
+        EXPECT_TRUE(liesIn(assigned, c));
+    }
+
+    // The endpoint witnesses are m and 1/m: they diverge and vanish.
+    EXPECT_DOUBLE_EQ(quotient(m)[0], m);
+    EXPECT_DOUBLE_EQ(quotient(m)[1], 1.0 / m);
+    EXPECT_GT(quotient(2.0 * m)[0], quotient(m)[0]);
+    EXPECT_LT(quotient(2.0 * m)[1], quotient(m)[1]);
+    EXPECT_TRUE(liesIn(assigned, quotient(m)[0]));
+    EXPECT_TRUE(liesIn(assigned, quotient(m)[1]));
+}
+
+TEST(IntervalNumber, LimitSet_SignReflectedQuotients)
+{
+    // ∞/(-∞) = [-inf, 0] and (-∞)/∞ = [-inf, 0]: the quotient of sequences
+    // diverging with opposite signs is eventually negative, and every value
+    // of [-inf, 0] is a limit (Lean: `Ldiv_top_bot_eq`, `Ldiv_bot_top_eq`).
+    // (-∞)/(-∞) = [0, +inf] is the sign flip of ∞/∞ (Lean: `Ldiv_bot_bot_eq`).
+    // With m = n + 1:
+    //   (+inf)/(-inf):  a_n = -c m, b_n = -m  -> c  (c < 0)   a_n = m², b_n = -m  -> -inf
+    //                   a_n = m,    b_n = -m² -> 0
+    //   (-inf)/(+inf):  a_n = c m,  b_n = m   -> c  (c < 0)   a_n = m,  b_n = m²   -> 0
+    //                   a_n = -m²,  b_n = m   -> -inf
+    //   (-inf)/(-inf):  a_n = c m,  b_n = -m  -> -c (c < 0)  a_n = -m, b_n = -m²  -> 0
+    //                   a_n = -m², b_n = -m  -> +inf
+    const IntervalNumber assigned = IntervalNumber(INF) / IntervalNumber(-INF);
+    const IntervalNumber assigned_flip = IntervalNumber(-INF) / IntervalNumber(INF);
+    const IntervalNumber assigned_same_sign = IntervalNumber(-INF) / IntervalNumber(-INF);
+    ASSERT_EQ(assigned, IntervalNumber(-INF, 0.0));
+    ASSERT_EQ(assigned_flip, IntervalNumber(-INF, 0.0));
+    ASSERT_EQ(assigned_same_sign, IntervalNumber(0.0, INF));
+
+    const double m = kPowerOfTwo;
+    for (const double c : {-1000.0, -3.25, -1.0, -0.5})
+    {
+        EXPECT_DOUBLE_EQ((-c * m) / (-m), c);
+        EXPECT_TRUE(liesIn(assigned, c));
+        EXPECT_FALSE(liesIn(assigned_same_sign, c));
+
+        EXPECT_DOUBLE_EQ((c * m) / m, c);
+        EXPECT_TRUE(liesIn(assigned_flip, c));
+
+        EXPECT_DOUBLE_EQ((c * m) / (-m), -c);
+        EXPECT_TRUE(liesIn(assigned_same_sign, -c));
+        EXPECT_FALSE(liesIn(assigned, -c));
+    }
+
+    EXPECT_DOUBLE_EQ((m * m) / (-m), -m);
+    EXPECT_DOUBLE_EQ(m / (-(m * m)), -(1.0 / m));
+    EXPECT_TRUE(liesIn(assigned, -m));
+    EXPECT_TRUE(liesIn(assigned, -(1.0 / m)));
+
+    EXPECT_DOUBLE_EQ((-m) / (m * m), -(1.0 / m));
+    EXPECT_TRUE(liesIn(assigned_flip, -(1.0 / m)));
+
+    EXPECT_DOUBLE_EQ((-(m * m)) / (-m), m);
+    EXPECT_TRUE(liesIn(assigned_same_sign, m));
+}
+
+TEST(IntervalNumber, LimitSet_ZeroPowZero)
+{
+    // 0^0 = [0, +inf].  Witnesses (Lean: `Lpow_zero_zero_eq`), with x = n + 2:
+    //   a_n = 1/x,  b_n = 1/√(log x)      -> exp(-√(log x)) -> 0
+    //   a_n = 1/x,  b_n = -1/√(log x)     -> exp(+√(log x)) -> +inf
+    //   a_n = 1/x,  b_n = -log(c)/log(x)  -> c              (c > 0)
+    // a_n -> 0 and b_n -> 0 in each case.
+    const IntervalNumber assigned = IntervalNumber(0.0).pow(IntervalNumber(0.0));
+    ASSERT_EQ(assigned, IntervalNumber(0.0, INF));
+
+    const auto witness = [](double x, double c) {
+        const double base = 1.0 / x;
+        const double exponent = 1.0 / std::sqrt(std::log(x));
+        return std::array<double, 3>{{std::pow(base, exponent),
+                                      std::pow(base, -exponent),
+                                      std::pow(base, -std::log(c) / std::log(x))}};
+    };
+
+    for (const double c : {0.25, 1.0, 2.5, 1000.0})
+    {
+        const double value = witness(1.0e12, c)[2];
+        EXPECT_NEAR(value, c, c * 1.0e-9);
+        EXPECT_TRUE(liesIn(assigned, value));
+    }
+
+    // The endpoint witnesses are exp(-√(log x)), which decreases, and
+    // exp(+√(log x)), which grows.
+    const auto near = witness(1.0e12, 1.0);
+    const auto far = witness(1.0e13, 1.0);
+    const double sqrt_log_near = std::sqrt(std::log(1.0e12));
+    const double sqrt_log_far = std::sqrt(std::log(1.0e13));
+    EXPECT_NEAR(near[0], std::exp(-sqrt_log_near), std::exp(-sqrt_log_near) * 1.0e-9);
+    EXPECT_NEAR(near[1], std::exp(sqrt_log_near), std::exp(sqrt_log_near) * 1.0e-9);
+    EXPECT_LT(far[0], near[0]);
+    EXPECT_GT(far[1], near[1]);
+    EXPECT_TRUE(liesIn(assigned, near[0]));
+    EXPECT_TRUE(liesIn(assigned, far[1]));
+}
+
+TEST(IntervalNumber, LimitSet_InfinityPowZero)
+{
+    // ∞^0 = [0, +inf].  Witnesses (Lean: `Lpow_top_zero_eq`), with x = n + 2:
+    //   a_n = x,  b_n = 1/√(log x)      -> exp(+√(log x)) -> +inf
+    //   a_n = x,  b_n = -1/√(log x)     -> exp(-√(log x)) -> 0
+    //   a_n = x,  b_n = log(c)/log(x)   -> c              (c > 0)
+    // a_n -> +inf and b_n -> 0 in each case.
+    const IntervalNumber assigned = IntervalNumber(INF).pow(IntervalNumber(0.0));
+    ASSERT_EQ(assigned, IntervalNumber(0.0, INF));
+
+    const auto witness = [](double x, double c) {
+        const double exponent = 1.0 / std::sqrt(std::log(x));
+        return std::array<double, 3>{{std::pow(x, exponent),
+                                      std::pow(x, -exponent),
+                                      std::pow(x, std::log(c) / std::log(x))}};
+    };
+
+    for (const double c : {0.25, 1.0, 2.5, 1000.0})
+    {
+        const double value = witness(1.0e12, c)[2];
+        EXPECT_NEAR(value, c, c * 1.0e-9);
+        EXPECT_TRUE(liesIn(assigned, value));
+    }
+
+    // The endpoint witnesses are exp(+√(log x)), which grows, and
+    // exp(-√(log x)), which decreases.
+    const auto near = witness(1.0e12, 1.0);
+    const auto far = witness(1.0e13, 1.0);
+    const double sqrt_log_near = std::sqrt(std::log(1.0e12));
+    const double sqrt_log_far = std::sqrt(std::log(1.0e13));
+    EXPECT_NEAR(near[0], std::exp(sqrt_log_near), std::exp(sqrt_log_near) * 1.0e-9);
+    EXPECT_NEAR(near[1], std::exp(-sqrt_log_near), std::exp(-sqrt_log_near) * 1.0e-9);
+    EXPECT_GT(far[0], near[0]);
+    EXPECT_LT(far[1], near[1]);
+    EXPECT_TRUE(liesIn(assigned, near[1]));
+    EXPECT_TRUE(liesIn(assigned, far[0]));
+}
+
+TEST(IntervalNumber, LimitSet_OnePowInfinity)
+{
+    // 1^∞ = [0, +inf].  Witnesses (Lean: `Lpow_one_top_eq`), with m = n + 1:
+    //   a_n = 1 + 1/√m,     b_n = m²  -> +inf   (a_n^b_n >= 1 + m, Bernoulli)
+    //   a_n = 1 - 1/√m,     b_n = m²  -> 0      (a_n^b_n <= exp(-m))
+    //   a_n = 1 + log(c)/m, b_n = m   -> c      (c > 0, compound interest)
+    // a_n -> 1 in each case.
+    const IntervalNumber assigned = IntervalNumber(1.0).pow(IntervalNumber(INF));
+    ASSERT_EQ(assigned, IntervalNumber(0.0, INF));
+
+    const auto witness = [](double m, double c) {
+        return std::array<double, 3>{{std::pow(1.0 + 1.0 / std::sqrt(m), m * m),
+                                      std::pow(1.0 - 1.0 / std::sqrt(m), m * m),
+                                      std::pow(1.0 + std::log(c) / m, m)}};
+    };
+
+    const double m = kPowerOfTwo;
+    for (const double c : {0.25, 1.0, 2.5, 1000.0})
+    {
+        const double value = witness(m, c)[2];
+        EXPECT_NEAR(value, c, c * 1.0e-6);
+        EXPECT_TRUE(liesIn(assigned, value));
+    }
+
+    // At a moderate index both endpoint witnesses are finite: for m = 64,
+    // (1 + 1/8)^4096 >= 1 + 4096/8 by Bernoulli's inequality, and
+    // (1 - 1/8)^4096 <= exp(-64).
+    const auto near = witness(64.0, 1.0);
+    EXPECT_GT(near[0], 513.0);
+    EXPECT_LT(near[1], std::exp(-64.0));
+    EXPECT_GT(near[1], 0.0);
+
+    // They diverge to +inf and converge to 0.
+    const auto far = witness(225.0, 1.0);
+    EXPECT_GT(far[0], near[0]);
+    EXPECT_LT(far[1], near[1]);
+    const auto huge = witness(m, 1.0);
+    EXPECT_EQ(huge[0], INF);
+    EXPECT_EQ(huge[1], 0.0);
+    EXPECT_TRUE(liesIn(assigned, huge[0]));
+    EXPECT_TRUE(liesIn(assigned, huge[1]));
+}
+
+TEST(IntervalNumber, LimitSet_OnePowNegativeInfinity)
+{
+    // 1^(-∞) = [0, +inf]: the witnesses of 1^∞ with the exponent negated
+    // (Lean: `Lpow_one_neg_top_eq`), with m = n + 1:
+    //   a_n = 1 - 1/√m,     b_n = -m²  -> +inf
+    //   a_n = 1 + 1/√m,     b_n = -m²  -> 0
+    //   a_n = 1 + log(c)/m, b_n = -m   -> 1/c   (c > 0)
+    const IntervalNumber assigned = IntervalNumber(1.0).pow(IntervalNumber(-INF));
+    ASSERT_EQ(assigned, IntervalNumber(0.0, INF));
+
+    const auto witness = [](double m, double c) {
+        return std::array<double, 3>{{std::pow(1.0 - 1.0 / std::sqrt(m), -(m * m)),
+                                      std::pow(1.0 + 1.0 / std::sqrt(m), -(m * m)),
+                                      std::pow(1.0 + std::log(c) / m, -m)}};
+    };
+
+    const double m = kPowerOfTwo;
+    for (const double c : {0.25, 1.0, 2.5, 1000.0})
+    {
+        const double value = witness(m, c)[2];
+        EXPECT_NEAR(value, 1.0 / c, (1.0 / c) * 1.0e-6);
+        EXPECT_TRUE(liesIn(assigned, value));
+    }
+
+    // The endpoint witnesses are the reciprocals of those of 1^∞: for m = 64,
+    // (1 - 1/8)^(-4096) >= exp(64) and (1 + 1/8)^(-4096) <= 1/513.
+    const auto near = witness(64.0, 1.0);
+    const auto far = witness(225.0, 1.0);
+    EXPECT_GT(near[0], std::exp(64.0));
+    EXPECT_LT(near[1], 1.0 / 513.0);
+    EXPECT_GT(near[1], 0.0);
+    EXPECT_GT(far[0], near[0]);
+    EXPECT_LT(far[1], near[1]);
+    const auto huge = witness(m, 1.0);
+    EXPECT_EQ(huge[0], INF);
+    EXPECT_EQ(huge[1], 0.0);
+    EXPECT_TRUE(liesIn(assigned, huge[0]));
+    EXPECT_TRUE(liesIn(assigned, huge[1]));
 }
 
 int main(int argc, char** argv)
