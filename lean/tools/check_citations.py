@@ -55,7 +55,8 @@ OUTSIDE = {"propext", "Classical.choice", "Quot.sound", "lake", "sorry", "none",
 ## The comment lexer of Lean, as far as the checks need it.
 
 def _identifier_char(c: str) -> bool:
-    return c.isalnum() or c in "_."
+    """A character of a Lean identifier: a letter or digit, `_`, `'`, `?` or `!`."""
+    return c.isalnum() or c in "_'?!"
 
 
 def _skip_string(text: str, i: int) -> int:
@@ -125,8 +126,9 @@ def docstrings(text: str) -> str:
 
     These are the docstrings ``/-- ... -/`` and the module docstrings ``/-! ... -/``.
     A small lexer skips line comments, plain block comments, string literals, raw
-    string literals and character literals, so that their contents do not count;
-    block comments nest as in Lean.
+    string literals, character literals and quoted names ``«...»``, so that their
+    contents do not count; block comments nest as in Lean. The lexer knows the
+    constructs listed in ``selftest``; it is not a complete Lean parser.
     """
     parts = []
     i = 0
@@ -143,13 +145,16 @@ def docstrings(text: str) -> str:
             i = len(text) if newline < 0 else newline + 1
         elif c == '"':
             i = _skip_string(text, i)
-        elif c == "r" and text.startswith('r"', i) or c == "r" and text.startswith("r#", i):
+        elif c == "«":  # a quoted name; anything may stand between the guillemets
+            end = text.find("»", i + 1)
+            i = len(text) if end < 0 else end + 1
+        elif c == "r" and (text.startswith('r"', i) or text.startswith("r#", i)):
             if i > 0 and _identifier_char(text[i - 1]):
                 i += 1  # the `r` belongs to an identifier
             else:
                 i = _skip_raw_string(text, i)
         elif c == "'" and not (i > 0 and _identifier_char(text[i - 1])):
-            i = _skip_char(text, i)  # a character literal; `x'` is an identifier
+            i = _skip_char(text, i)  # a character literal; `x'`, `x?'` are identifiers
         else:
             i += 1
     return "\n".join(parts)
@@ -181,7 +186,33 @@ def selftest() -> int:
         ('def c := \'"\'\n/-- Proposition 5.11 -/\n', True, "a quote inside a character literal"),
         ("theorem h' : True := trivial\n/-- Proposition 5.11 -/\n", True,
          "a prime in an identifier is not a character literal"),
+        ("def h? : True := trivial\n/-- Proposition 5.11 -/\n", True,
+         "a question mark in an identifier"),
+        ("def h!' : True := trivial\n/-- Proposition 5.11 -/\n", True,
+         "a prime after an exclamation mark in an identifier"),
+        ("theorem h?'' : True := trivial\n/-- Proposition 5.11 -/\n", True,
+         "primes after a question mark in an identifier"),
         ("let r# := 1\n/-- Proposition 5.11 -/\n", True, "letter r followed by a hash"),
+        # quoted names «...» are skipped like literals
+        ("def «/-- Proposition 5.11 -/» : True := trivial\n", False,
+         "docstring marker inside a quoted name"),
+        ("def «/-! Proposition 5.11 -/» : True := trivial\n", False,
+         "module marker inside a quoted name"),
+        ('def «"» : True := trivial\n/-- Proposition 5.11 -/\n', True,
+         "a quote inside a quoted name"),
+        ("def «'» : True := trivial\n/-- Proposition 5.11 -/\n", True,
+         "a prime inside a quoted name"),
+        # further controls on strings and comments
+        ('def raw := r##"/-- Proposition 5.11 -/"##\n', False,
+         "docstring marker in a raw string with two hashes"),
+        ('def s := "/- not a comment"\n/-- Proposition 5.11 -/\n', True,
+         "block-comment opener inside a string"),
+        ('def s := "escaped \\" quote"\n/-- Proposition 5.11 -/\n', True,
+         "an escaped quote inside a string"),
+        ("/- -- Proposition 5.11\n-/\n", False,
+         "line-comment marker inside a plain block comment"),
+        ("/- text\n/-- Proposition 5.11\n", False, "unterminated plain block comment"),
+        ("/-- Proposition 5.11\n", True, "unterminated docstring at the end of a file"),
     ]
     failures = []
     for text, expected, name in cases:

@@ -92,8 +92,9 @@ exits with `0` and prints `OK` when everything agrees.
 
 Only the documentation comments of Lean count for the first check, the
 docstrings `/-- ... -/` and the module docstrings `/-! ... -/`; line comments,
-plain block comments and string literals do not. The script reads the Lean
-sources with a small lexer for these, which is tested on its own:
+plain block comments, string literals and quoted names do not. The script
+reads the Lean sources with a small lexer for exactly these constructs; it is
+not a complete Lean parser, and its self-test lists the cases it handles:
 
 ```sh
 python lean/tools/check_citations.py --selftest
