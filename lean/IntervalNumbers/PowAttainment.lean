@@ -941,8 +941,8 @@ theorem bracketed {I E : IntervalNumber} (h : Admissible I E) {x y c : EReal}
   exact ⟨⟨d₁, mem_candPow_iff.mpr ⟨x₁, hx₁, y₁, hy₁, hd₁⟩, hle1.trans hle1'⟩,
     ⟨d₂, mem_candPow_iff.mpr ⟨x₂, hx₂, y₂, hy₂, hd₂⟩, hle2'.trans hle2⟩⟩
 
-/-- **Paper Def. 4.7 (attainment and corner formula)**: on the admissible domain, `I ^ E` is the
-hull of the values of `𝒱̂` at the critical pairs. -/
+/-- **Paper Proposition 4.8 (corner formula and attainment)**: on the admissible domain, `I ^ E`
+is the hull of the values of `𝒱̂` at the critical pairs. -/
 theorem pow_eq_hullSet_candPow {I E : IntervalNumber} (h : Admissible I E) :
     pow I E = hullSet (candPow I E) := by
   have hne : (imageWith Vhat I E).Nonempty := imageWith_pow_nonempty h
@@ -976,7 +976,8 @@ theorem pow_eq_hullSet_candPow {I E : IntervalNumber} (h : Admissible I E) :
     (fun d hd => by rw [hsup]; exact Finset.le_sup (f := id) (Finset.mem_coe.mp hd))
   rw [h2]
 
-/-- The endpoints of `I ^ E` are values of `𝒱̂` at critical pairs: they are attained. -/
+/-- **Paper Proposition 4.8 (attainment)**: the endpoints of `I ^ E` are values of `𝒱̂` at
+critical pairs. -/
 theorem pow_endpoints_mem {I E : IntervalNumber} (h : Admissible I E) {R : IntervalNumber}
     (hR : pow I E = some R) :
     ∃ x₁ ∈ xcand I, ∃ y₁ ∈ ycand E, R.lo ∈ Vhat x₁ y₁ ∧

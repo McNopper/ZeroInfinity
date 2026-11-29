@@ -184,7 +184,8 @@ theorem bot_mem_Lneg : (⊥ : EReal) ∈ Lneg := by
 
 /-! ### Proposition 3.5 -/
 
-/-- **Proposition 3.5**, for Rule I: `L⁺` is exactly the foundation interval `Ω = I[0, ∞]`. -/
+/-- **Proposition 3.5**, for Rule I: `L⁺` is exactly the foundation interval `Ω = I[0, ∞]`
+(paper Def. 3.4). -/
 theorem Lpos_eq : Lpos = Set.Icc 0 ⊤ := by
   refine subset_antisymm Lpos_subset ?_
   rintro c hc
@@ -193,7 +194,8 @@ theorem Lpos_eq : Lpos = Set.Icc 0 ⊤ := by
   · lift c to ℝ using ⟨hct, ne_of_gt (lt_of_lt_of_le (EReal.bot_lt_coe 0) hc.1)⟩
     exact coe_mem_Lpos (EReal.coe_nonneg.mp hc.1)
 
-/-- **Proposition 3.5**, for Rule II: `L⁻` is exactly the foundation interval `-Ω = I[-∞, 0]`. -/
+/-- **Proposition 3.5**, for Rule II: `L⁻` is exactly the foundation interval `-Ω = I[-∞, 0]`
+(paper Def. 3.4). -/
 theorem Lneg_eq : Lneg = Set.Icc ⊥ 0 := by
   refine subset_antisymm Lneg_subset ?_
   rintro c hc

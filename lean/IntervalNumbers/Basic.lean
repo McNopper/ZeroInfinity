@@ -13,7 +13,7 @@ public import Mathlib.Data.Set.Insert
 
 An *interval number* is a closed interval `[x₀, x₁]` of the extended real line `EReal`, given by
 its endpoints with `x₀ ≤ x₁` (paper Def. 3.2). This file defines interval numbers, the point
-intervals (Def. 3.2) and the interval hull of a set of extended reals (paper §3.1).
+intervals (Def. 3.3) and the interval hull of a set of extended reals (paper §3.1).
 
 ## Main declarations
 
@@ -60,10 +60,10 @@ theorem ofPair_eq {x₀ x₁ : EReal} (h : x₀ ≤ x₁) : I[x₀, x₁] = ⟨x
   rw [ofPair]
   exact IntervalNumber.ext (min_eq_left h) (max_eq_right h)
 
-/-- The point interval `[r, r]` (paper Def. 3.2). -/
+/-- The point interval `[r, r]` (paper Def. 3.3). -/
 def point (r : EReal) : IntervalNumber := ⟨r, r, le_rfl⟩
 
-/-- Point intervals are identified with the extended real number they contain (paper Def. 3.2). -/
+/-- Point intervals are identified with the extended real number they contain (paper Def. 3.3). -/
 instance : Coe EReal IntervalNumber := ⟨point⟩
 
 @[simp] theorem point_lo (r : EReal) : (point r).lo = r := rfl
