@@ -1161,6 +1161,405 @@ TEST(IntervalNumber, PowerAdmissible_NonNegativeBase_NonNegativeExponentInterval
     EXPECT_EQ(result.getX1(), 8.0);
 }
 
+// =====================================================================
+// Regression tests for results established by the Lean formalization
+// (lean/). The exhaustive tests enumerate all 28 interval numbers whose
+// endpoints lie in a finite grid. They are conformance checks of the
+// implementation against laws proved in Lean, not proofs themselves.
+// =====================================================================
+
+namespace
+{
+
+constexpr std::array<double, 7u> kGrid{{-INF, -2.0, -1.0, 0.0, 1.0, 2.0, INF}};
+
+// All 28 interval numbers with endpoints in kGrid.
+const std::vector<IntervalNumber>& gridIntervals()
+{
+    static const std::vector<IntervalNumber> intervals = [] {
+        std::vector<IntervalNumber> result;
+        for (double x0 : kGrid)
+        {
+            for (double x1 : kGrid)
+            {
+                if (x0 <= x1)
+                {
+                    result.emplace_back(x0, x1);
+                }
+            }
+        }
+        return result;
+    }();
+    return intervals;
+}
+
+// Equality that treats two NaN intervals as equal.
+bool sameInterval(const IntervalNumber& a, const IntervalNumber& b)
+{
+    if (a.isNaN() || b.isNaN())
+    {
+        return a.isNaN() && b.isNaN();
+    }
+    return a == b;
+}
+
+// Inclusion of intervals, as sets.
+bool isSubset(const IntervalNumber& a, const IntervalNumber& b)
+{
+    return b.getX0() <= a.getX0() && a.getX1() <= b.getX1();
+}
+
+} // namespace
+
+// ---------------------------------------------------------------------
+// Findings about the definitions (documented limitations).
+// ---------------------------------------------------------------------
+
+TEST(IntervalNumber, Formalization_SignReflectedQuotients)
+{
+    // The reciprocal of a negative point is an unsigned zero, so the
+    // directional rule cannot tell 0^- * inf from 0^+ * inf. Consequently
+    // (+inf)/(-inf) = [0, +inf] although n/(-n) -> -1, and
+    // (-inf)/(-inf) = [-inf, 0] although (-n)/(-n) -> 1.
+    const IntervalNumber pos_inf{INF};
+    const IntervalNumber neg_inf{-INF};
+
+    EXPECT_EQ(pos_inf / pos_inf, IntervalNumber(0.0, INF));
+    EXPECT_EQ(pos_inf / neg_inf, IntervalNumber(0.0, INF));
+    EXPECT_EQ(neg_inf / neg_inf, IntervalNumber(-INF, 0.0));
+    EXPECT_EQ(neg_inf / pos_inf, IntervalNumber(-INF, 0.0));
+}
+
+TEST(IntervalNumber, Formalization_OmegaIsIdempotentNegOmegaIsNot)
+{
+    // Omega * Omega = Omega, but (-Omega) * (-Omega) = [-inf, +inf]: the
+    // corner (-inf, 0) is indeterminate and Rule II supplies -inf.
+    const IntervalNumber omega{0.0, INF};
+    const IntervalNumber neg_omega{-INF, 0.0};
+    const IntervalNumber full{-INF, INF};
+
+    EXPECT_EQ(omega * omega, omega);
+    EXPECT_EQ(neg_omega * neg_omega, full);
+}
+
+// ---------------------------------------------------------------------
+// Algebraic laws proved in lean/IntervalNumbers/Algebra.lean.
+// ---------------------------------------------------------------------
+
+TEST(IntervalNumber, Formalization_MultiplicationIsCommutative)
+{
+    for (const auto& a : gridIntervals())
+    {
+        for (const auto& b : gridIntervals())
+        {
+            EXPECT_EQ(a * b, b * a) << a.toString() << " * " << b.toString();
+        }
+    }
+}
+
+TEST(IntervalNumber, Formalization_AdditionIsCommutative)
+{
+    for (const auto& a : gridIntervals())
+    {
+        for (const auto& b : gridIntervals())
+        {
+            EXPECT_EQ(a + b, b + a) << a.toString() << " + " << b.toString();
+        }
+    }
+}
+
+TEST(IntervalNumber, Formalization_AdditionIsAssociative)
+{
+    for (const auto& a : gridIntervals())
+    {
+        for (const auto& b : gridIntervals())
+        {
+            for (const auto& c : gridIntervals())
+            {
+                EXPECT_EQ((a + b) + c, a + (b + c))
+                    << a.toString() << " + " << b.toString() << " + " << c.toString();
+            }
+        }
+    }
+}
+
+TEST(IntervalNumber, Formalization_ZeroIsAdditiveIdentity)
+{
+    const IntervalNumber zero{0.0};
+
+    for (const auto& a : gridIntervals())
+    {
+        EXPECT_EQ(a + zero, a);
+        EXPECT_EQ(zero + a, a);
+    }
+}
+
+TEST(IntervalNumber, Formalization_SubtractionIsAdditionOfNegation)
+{
+    for (const auto& a : gridIntervals())
+    {
+        for (const auto& b : gridIntervals())
+        {
+            EXPECT_EQ(a - b, a + (-b)) << a.toString() << " - " << b.toString();
+        }
+    }
+}
+
+TEST(IntervalNumber, Formalization_SubDistributivity)
+{
+    for (const auto& a : gridIntervals())
+    {
+        for (const auto& b : gridIntervals())
+        {
+            for (const auto& c : gridIntervals())
+            {
+                EXPECT_TRUE(isSubset(a * (b + c), a * b + a * c))
+                    << a.toString() << " * (" << b.toString() << " + " << c.toString() << ")";
+                EXPECT_TRUE(isSubset((a + b) * c, a * c + b * c))
+                    << "(" << a.toString() << " + " << b.toString() << ") * " << c.toString();
+            }
+        }
+    }
+}
+
+TEST(IntervalNumber, Formalization_DistributivityFails)
+{
+    const IntervalNumber neg_inf{-INF, -INF};
+    const IntervalNumber neg_omega{-INF, 0.0};
+
+    // (-inf) + [-inf, 0] = [-inf, -inf], and (-inf) * (-inf) = (+inf)...
+    EXPECT_EQ(neg_inf * (neg_inf + neg_omega), IntervalNumber(INF, INF));
+    // ...but (-inf) * (-inf) + (-inf) * [-inf, 0] = (+inf) + [-inf, +inf].
+    EXPECT_EQ(neg_inf * neg_inf + neg_inf * neg_omega, IntervalNumber(-INF, INF));
+}
+
+TEST(IntervalNumber, Formalization_FloatingPointHoldsSubDistributivityOnlyUpToRounding)
+{
+    // Sub-distributivity (and the other inclusion laws) are statements about the
+    // extended reals, proved in lean/. In floating point, a * (b + c) and
+    // a * b + a * c round along different paths, so their endpoints may differ
+    // by a few ulps: here 68.376516 against 68.37651600000001. The
+    // implementation does not round outward, so on this input the law holds
+    // only up to rounding, not as an exact inclusion.
+    const IntervalNumber a{-5.244, 0.0};
+    const IntervalNumber b{-8.864, 6.837};
+    const IntervalNumber c{-4.175, 8.795};
+    const IntervalNumber lhs = a * (b + c);
+    const IntervalNumber rhs = a * b + a * c;
+
+    // The endpoints differ, but by rounding only.
+    EXPECT_NE(lhs, rhs);
+
+    const double tolerance = 8.0 * std::numeric_limits<double>::epsilon() * 128.0;
+    EXPECT_LE(rhs.getX0() - lhs.getX0(), tolerance);
+    EXPECT_GE(rhs.getX0() - lhs.getX0(), -tolerance);
+    EXPECT_LE(lhs.getX1() - rhs.getX1(), tolerance);
+    EXPECT_GE(lhs.getX1() - rhs.getX1(), -tolerance);
+
+    // With exactly representable endpoints the law holds exactly.
+    const IntervalNumber e{-5.25, 0.0};
+    const IntervalNumber f{-8.875, 6.875};
+    const IntervalNumber g{-4.125, 8.75};
+    EXPECT_EQ(e * (f + g), e * f + e * g);
+}
+
+// ---------------------------------------------------------------------
+// Inclusion monotonicity (paper Prop. 5.3, Remark 5.4).
+// ---------------------------------------------------------------------
+
+TEST(IntervalNumber, Formalization_OperationsAreInclusionMonotone)
+{
+    for (const auto& a : gridIntervals())
+    {
+        for (const auto& b : gridIntervals())
+        {
+            if (!isSubset(a, b))
+            {
+                continue;
+            }
+
+            EXPECT_TRUE(isSubset(abs(a), abs(b)));
+
+            for (const auto& c : gridIntervals())
+            {
+                for (const auto& d : gridIntervals())
+                {
+                    if (isSubset(c, d))
+                    {
+                        EXPECT_TRUE(isSubset(a + c, b + d));
+                        EXPECT_TRUE(isSubset(a - c, b - d));
+                        EXPECT_TRUE(isSubset(a * c, b * d));
+                    }
+                }
+            }
+        }
+    }
+}
+
+TEST(IntervalNumber, Formalization_ReciprocalAndDivisionMonotoneAwayFromPointZero)
+{
+    const IntervalNumber one{1.0};
+    const IntervalNumber point_zero{0.0};
+
+    for (const auto& a : gridIntervals())
+    {
+        for (const auto& b : gridIntervals())
+        {
+            if (isSubset(a, b) && !(a == point_zero))
+            {
+                EXPECT_TRUE(isSubset(one / a, one / b));
+
+                for (const auto& c : gridIntervals())
+                {
+                    EXPECT_TRUE(isSubset(c / a, c / b));
+                }
+            }
+        }
+    }
+}
+
+TEST(IntervalNumber, Formalization_PointEmbedding)
+{
+    const IntervalNumber full{-INF, INF};
+
+    for (double r : kGrid)
+    {
+        for (double s : kGrid)
+        {
+            const IntervalNumber a{r};
+            const IntervalNumber b{s};
+
+            // Multiplication: the product, or the foundation interval.
+            IntervalNumber expected_product{r * s};
+            if (r == 0.0 && std::isinf(s))
+            {
+                expected_product = (s > 0.0) ? IntervalNumber(0.0, INF) : IntervalNumber(-INF, 0.0);
+            }
+            if (s == 0.0 && std::isinf(r))
+            {
+                expected_product = (r > 0.0) ? IntervalNumber(0.0, INF) : IntervalNumber(-INF, 0.0);
+            }
+            EXPECT_EQ(a * b, expected_product) << r << " * " << s;
+
+            // Addition: the sum, or the full range at inf + (-inf).
+            const IntervalNumber expected_sum =
+                (std::isinf(r) && std::isinf(s) && r != s) ? full : IntervalNumber(r + s);
+            EXPECT_EQ(a + b, expected_sum) << r << " + " << s;
+
+            // Subtraction: the difference, or the full range at inf - inf.
+            const IntervalNumber expected_difference =
+                (r == s && std::isinf(r)) ? full : IntervalNumber(r - s);
+            EXPECT_EQ(a - b, expected_difference) << r << " - " << s;
+        }
+    }
+}
+
+// ---------------------------------------------------------------------
+// Negation, join and meet.
+// ---------------------------------------------------------------------
+
+TEST(IntervalNumber, Negation_IsInvolutionAndScalarMultiplicationByMinusOne)
+{
+    for (const auto& a : gridIntervals())
+    {
+        EXPECT_EQ(-(-a), a);
+        EXPECT_EQ(-a, -1.0 * a);
+    }
+
+    EXPECT_TRUE((-IntervalNumber(QUIET_NAN)).isNaN());
+}
+
+TEST(IntervalNumber, Join_ContainsBothOperandsAndIsAbsorbedByFullRange)
+{
+    const IntervalNumber full{-INF, INF};
+
+    for (const auto& a : gridIntervals())
+    {
+        for (const auto& b : gridIntervals())
+        {
+            EXPECT_TRUE(isSubset(a, join(a, b)));
+            EXPECT_TRUE(isSubset(b, join(a, b)));
+            EXPECT_EQ(join(a, full), full);
+            EXPECT_EQ(join(a, b), IntervalNumber(std::min(a.getX0(), b.getX0()),
+                std::max(a.getX1(), b.getX1())));
+        }
+    }
+
+    EXPECT_TRUE(join(IntervalNumber(QUIET_NAN), full).isNaN());
+}
+
+TEST(IntervalNumber, Join_IsCommutativeAssociativeIdempotent)
+{
+    for (const auto& a : gridIntervals())
+    {
+        EXPECT_EQ(join(a, a), a);
+
+        for (const auto& b : gridIntervals())
+        {
+            EXPECT_EQ(join(a, b), join(b, a));
+
+            for (const auto& c : gridIntervals())
+            {
+                EXPECT_EQ(join(join(a, b), c), join(a, join(b, c)));
+            }
+        }
+    }
+}
+
+TEST(IntervalNumber, Meet_IsCommutativeAssociativeIdempotent)
+{
+    for (const auto& a : gridIntervals())
+    {
+        EXPECT_EQ(meet(a, a), a);
+
+        for (const auto& b : gridIntervals())
+        {
+            EXPECT_TRUE(sameInterval(meet(a, b), meet(b, a)));
+
+            for (const auto& c : gridIntervals())
+            {
+                EXPECT_TRUE(sameInterval(meet(meet(a, b), c), meet(a, meet(b, c))));
+            }
+        }
+    }
+}
+
+TEST(IntervalNumber, Meet_EmptyIntersectionIsNaN)
+{
+    const IntervalNumber nan(QUIET_NAN);
+
+    // Disjoint intervals have no meet.
+    EXPECT_TRUE(meet(IntervalNumber(1.0, 2.0), IntervalNumber(3.0, 4.0)).isNaN());
+
+    // Touching intervals meet in the common point.
+    EXPECT_EQ(meet(IntervalNumber(1.0, 2.0), IntervalNumber(2.0, 3.0)), IntervalNumber(2.0));
+
+    // Unbounded intervals.
+    EXPECT_EQ(meet(IntervalNumber(-INF, 0.0), IntervalNumber(0.0, INF)), IntervalNumber(0.0));
+    EXPECT_EQ(meet(IntervalNumber(-INF, INF), IntervalNumber(1.0)), IntervalNumber(1.0));
+
+    // NaN propagates.
+    EXPECT_TRUE(meet(nan, IntervalNumber(1.0)).isNaN());
+    EXPECT_TRUE(meet(IntervalNumber(1.0), nan).isNaN());
+}
+
+TEST(IntervalNumber, MeetAndJoin_SatisfyAbsorption)
+{
+    for (const auto& a : gridIntervals())
+    {
+        for (const auto& b : gridIntervals())
+        {
+            EXPECT_EQ(meet(a, join(a, b)), a);
+
+            const IntervalNumber joined = join(a, meet(a, b));
+            if (!joined.isNaN())
+            {
+                EXPECT_EQ(joined, a);
+            }
+        }
+    }
+}
+
 int main(int argc, char** argv)
 {
     testing::InitGoogleTest(&argc, argv);

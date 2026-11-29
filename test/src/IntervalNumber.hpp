@@ -417,6 +417,66 @@ public:
     }
 
     /**
+     * Negation: -[x0, x1]in = [-x1, -x0]in, that is, (-1) * [x0, x1]in.
+     * Negation is an involution: -(-I) = I.
+     */
+    IntervalNumber operator-() const noexcept
+    {
+        if (std::isnan(m_interval[0u]))
+        {
+            return IntervalNumber(QUIET_NAN);
+        }
+
+        return IntervalNumber(-m_interval[1u], -m_interval[0u]);
+    }
+
+    /**
+     * Join: the smallest interval number containing both operands,
+     * [min(x0, y0), max(x1, y1)]in. Join is commutative, associative and
+     * idempotent; I[-inf, +inf]in is absorbing. NaN propagates.
+     */
+    IntervalNumber join(const IntervalNumber& other) const noexcept
+    {
+        if (std::isnan(m_interval[0u]) || std::isnan(other.m_interval[0u]))
+        {
+            return IntervalNumber(QUIET_NAN);
+        }
+
+        return IntervalNumber(std::min(getX0(), other.getX0()), std::max(getX1(), other.getX1()));
+    }
+
+    /**
+     * Meet: the intersection [max(x0, y0), min(x1, y1)]in of two interval numbers.
+     * Meet is commutative, associative and idempotent where defined; it returns NaN
+     * when the two intervals are disjoint. NaN propagates.
+     */
+    IntervalNumber meet(const IntervalNumber& other) const noexcept
+    {
+        if (std::isnan(m_interval[0u]) || std::isnan(other.m_interval[0u]))
+        {
+            return IntervalNumber(QUIET_NAN);
+        }
+
+        const double lo = std::max(getX0(), other.getX0());
+        const double hi = std::min(getX1(), other.getX1());
+
+        if (lo > hi)
+        {
+            return IntervalNumber(QUIET_NAN);
+        }
+
+        return IntervalNumber(lo, hi);
+    }
+
+    /**
+     * True if this interval number is NaN (undefined).
+     */
+    bool isNaN() const noexcept
+    {
+        return std::isnan(m_interval[0u]);
+    }
+
+    /**
      * Power operation: [x0,x1]in ^ [y0,y1]in
      * 
      * Computes interval raised to an interval power.
@@ -589,6 +649,30 @@ IntervalNumber operator/(double x, const IntervalNumber& other) noexcept
 IntervalNumber abs(const IntervalNumber& other) noexcept
 {
     return other.abs();
+}
+
+/**
+ * Global join (convex hull) of two interval numbers.
+ *
+ * @param a First interval
+ * @param b Second interval
+ * @return Smallest interval number containing both
+ */
+IntervalNumber join(const IntervalNumber& a, const IntervalNumber& b) noexcept
+{
+    return a.join(b);
+}
+
+/**
+ * Global meet (intersection) of two interval numbers.
+ *
+ * @param a First interval
+ * @param b Second interval
+ * @return Intersection, or NaN if the intervals are disjoint
+ */
+IntervalNumber meet(const IntervalNumber& a, const IntervalNumber& b) noexcept
+{
+    return a.meet(b);
 }
 
 /**
