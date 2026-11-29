@@ -35,8 +35,11 @@ $(-\infty)/(-\infty)$, and the signed power variants $1^{-\infty}$ and
 $(-\infty)^0$), the assigned interval is exactly the set of limits
 of the sequences fitting the form. The reduction formulas for integer
 exponents and the admissible domain of exponentiation are proved in Lean
-as well. A C++ reference implementation with a
-Google Test suite (133 tests) is provided as a conformance artefact.
+as well, and so are the soundness of every composite expression, the
+corner formula of the power, and associativity of multiplication on the
+interval numbers that do not contain $0$: every numbered result of the
+paper is machine-checked. A C++ reference implementation (C++23) with a
+Google Test suite (137 tests) is provided as a conformance artefact.
 
 ## The paper
 
@@ -75,7 +78,20 @@ addition,
   the reduction formulas for point integer exponents (the paper's §4.7);
 - `Pow.lean` proves that the admissible domain of the paper's Def. 4.7
   consists exactly of the pairs $(I, E)$ on which every point of
-  $I \times E$ has a power, and that $I^{E}$ is undefined exactly off it.
+  $I \times E$ has a power, and that $I^{E}$ is undefined exactly off it;
+- `PowAttainment.lean` proves the corner formula of the paper's Prop. 4.8:
+  $I^{E}$ is the hull of the values of its value map at the critical
+  pairs, so the endpoints are attained;
+- `Soundness.lean` proves the paper's Theorem 6.2: for every expression
+  built from interval numbers with $+$, $-$, $\cdot$, $\div$, $|\cdot|$ and
+  an admissible power, the interval value contains the real value of the
+  expression, for every choice of real numbers in its leaves;
+- `Assoc.lean` proves the paper's Proposition 5.11: multiplication is
+  associative on interval numbers none of which contains $0$, which form
+  a commutative monoid;
+- `ComplexForm.lean` proves the reason the paper gives for not extending
+  the framework to the complex numbers: every complex number is a limit
+  of $z_n w_n$ with $z_n \to 0$ and $w_n \to +\infty$.
 
 The build has no gaps (`lake build` reports no `sorry`), and every theorem
 depends only on the standard axioms of Lean.
@@ -87,13 +103,22 @@ lake build
 lake lint --linters .unusedVariables,.deprecated   # lint pass; no warning
 ```
 
+The correspondence between the paper and the formalization is checked by
+a script: every numbered item of the paper is named in a Lean docstring,
+every Lean file, declaration and test the paper cites exists, and the
+number of tests the paper states is the number of tests in the suite.
+
+```sh
+python lean/tools/check_citations.py
+```
+
 See [`lean/README.md`](lean/README.md) for the coverage table and the
 findings that changed the paper.
 
 ## Reference implementation
 
 The C++ reference implementation lives in [`test/`](test/) and provides an
-`IntervalNumber` class plus 133 Google Test unit tests verifying the
+`IntervalNumber` class plus 137 Google Test unit tests verifying the
 operations and identities stated in the paper.
 
 ```bash

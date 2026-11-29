@@ -32,11 +32,11 @@ lake env lean /tmp/Axioms.lean \
   | sed -E 's/.*depends on axioms: //' | sort | uniq -c
 ```
 
-At the time of writing, the output is one line per theorem, 481 in total:
+At the time of writing, the output is one line per theorem, 593 in total:
 
 ```text
-   480 [propext, Classical.choice, Quot.sound]
-     1 [propext, Quot.sound]
+    592 [propext, Classical.choice, Quot.sound]
+      1 [propext, Quot.sound]
 ```
 
 Every theorem depends only on `propext`, `Classical.choice` and
@@ -48,12 +48,14 @@ and lists two of them).
 | Paper item | Status | Where |
 | --- | --- | --- |
 | Def. 3.2, 3.3 (interval numbers, point intervals), §3.1 hull | defined | `Basic.lean` |
+| Def. 3.4 (foundation intervals `Ω = I[0, ∞]`, `-Ω = I[-∞, 0]`) | the intervals are `I[0, ∞]` and `I[-∞, 0]` | `Limits.lean`, `ClassicalForms.lean` |
 | Def. 4.1–4.6 (·, +, −, reciprocal, ÷ with its signed zero `div_neg_top`, \|·\|) | defined | `Mul.lean` … `Abs.lean` |
 | Def. 4.7 (power) and its table of defined powers | defined; the table is proved for real bases (`epow_of_real`, `epow_coe_int`, `epow_coe_nat`) | `Pow.lean`, `PowReduction.lean` |
 | Def. 4.7 (admissible domain) | proved: `(I, E)` is admissible exactly when every point of `I × E` has a power (`admissible_iff`), and `I ^ E` is `none` exactly off the domain (`pow_eq_none_iff`) | `Pow.lean` |
 | §4.7 reduction formulas for point integer exponents (`pow_zero_exponent`, `pow_mono_nonneg`, `pow_odd`, `pow_even_nonpos`, `pow_even_span`, `pow_zneg_pos`, `pow_zneg_neg_odd`, `pow_zneg_neg_even`), for endpoints in `ℝ ∪ {±∞}` | proved | `PowReduction.lean` |
 | Prop. 3.1 (hull well defined) | proved | `Embedding.lean` |
 | Prop. 3.5 (tightness of the foundation intervals: `L⁺ = [0, ∞]`, `L⁻ = [-∞, 0]`) | proved | `Limits.lean` |
+| Prop. 4.8 (corner formula and attainment: `I ^ E` is the hull of the values of the value map at the critical pairs) | proved (`pow_eq_hullSet_candPow`, `pow_endpoints_mem`) | `PowAttainment.lean` |
 | Prop. 5.2 (embedding of the extended reals) | proved | `Embedding.lean` |
 | Thm. 5.1 (commutative unital magma: closure, commutativity, identity, uniqueness) | proved | `Mul.lean`, `Algebra.lean` |
 | Prop. 5.3 (inclusion monotonicity), for ·, +, −, ^, \|·\|, with its corner lemma | proved | `Monotone.lean` |
@@ -64,21 +66,34 @@ and lists two of them).
 | Prop. 5.8 (join-semilattice: join laws, a meet whenever two intervals intersect, absorption) | proved | `Algebra.lean` |
 | Thm. 5.9 (**sub-distributivity**: `I · (J + K) ⊆ I · J + I · K`) | proved | `Distrib.lean` |
 | Prop. 5.10 (distributivity fails) | proved | `Distrib.lean` |
-| §6.1 sign-reflection identity, §6.3 table of classical forms | proved | `ClassicalForms.lean` |
+| Prop. 5.11 (**associativity away from zero**: `(P · Q) · K = P · (Q · K)` when no factor contains `0`; the interval numbers not containing `0` form a `CommMonoid`) | proved (`mul_assoc_of_notMem_zero`, `WithoutZero`) | `Assoc.lean` |
 | Thm. 6.1 (limit sets of the classical forms: `L(0/0) = [-∞, ∞]`, `L(∞/∞) = L((-∞)/(-∞)) = [0, ∞]`, `L(∞/(-∞)) = L((-∞)/∞) = [-∞, 0]`, `L(0⁰) = L(1^±∞) = L(∞⁰) = [0, ∞]`, `L((-∞)⁰) = {1}`) | proved | `ClassicalLimits.lean` |
+| Thm. 6.2 (**soundness of composite expressions**: the interval value of an expression over `+, -, ·, ÷, \|·\|` and an admissible power contains its real value, and the limits of the real values) | proved (`Expr`, `ival`, `rval`, `sound`, `sound_of_tendsto`) | `Soundness.lean` |
+| §6.1 sign-reflection identity, §6.3 table of classical forms | proved | `ClassicalForms.lean` |
 | §4.1 reduction to the classical formula, scalar multiplication | proved | `Examples.lean` |
 | Examples 6.1, 6.2 | proved | `Examples.lean` |
+| §7.3, complex numbers: every complex number is a limit of `zₙ wₙ` with `zₙ → 0` and the real `wₙ → +∞` | proved (`tendsto_zero_mul_infty`) | `ComplexForm.lean` |
+
+No item of the paper is left unproved. The paper's inline numerical examples
+and the worked limits of its §6.4 are illustrations of the results above.
+
+The correspondence between the paper and the formalization is checked by a
+script (from the repository root):
+
+```sh
+python lean/tools/check_citations.py
+```
+
+It checks that every numbered item of the paper (read from `paper.aux`, so
+build the paper first) is named in a Lean docstring with its kind, that every
+Lean file, Lean declaration and test the paper cites exists, and that the
+number of tests the paper states is the number of tests in the suite. It
+exits with `0` and prints `OK` when everything agrees.
 
 These results were obtained while proving the paper's content: the earlier
 version characterized `(ℐ, ·)` as a unital magma and left distributivity
 open. Asking the proof assistant which laws *do* hold produced
 `Algebra.lean` and `Distrib.lean`, now Section 5.3 of the paper.
-
-## Not yet proved
-
-- The claim of Def. 4.7 that the hull endpoints of a power are attained for a
-  general exponent interval (for point integer exponents it follows from the
-  reduction formulas in `PowReduction.lean`).
 
 ## Findings that changed the paper
 
@@ -114,7 +129,23 @@ open. Asking the proof assistant which laws *do* hold produced
   the domain consists exactly of the pairs on which every point has a power
   (`admissible_iff`) and guards `pow` with it (`pow_eq_none_iff`), as the C++
   implementation already did; a C++ test pins the agreement.
+- Proving that the hull endpoints of a power are attained gave more than the
+  paper asked for: the corner formula of Prop. 4.8, which reduces `I ^ E` to
+  the values of the value map at at most nine pairs. The paper states it as
+  a proposition, and a C++ test compares the implementation with it.
+- The earlier version of the paper left associativity of multiplication on
+  intervals bounded away from zero as future work. `Assoc.lean` proves it,
+  and a little more: the interval numbers not containing `0` form a
+  commutative monoid (Prop. 5.11).
+- Stating the soundness of composite expressions as a theorem about a syntax
+  of expressions (`Soundness.lean`, Thm. 6.2) replaced the paper's informal
+  statement that the operations are sound one by one.
 - In floating point, `a * (b + c)` and `a * b + a * c` round along different
   paths and can differ by a few ulps; the inclusion laws hold exactly only
   in `ℝ ∪ {±∞}`. The paper documents this, and a C++ test pins the
   example.
+- The paper is confined to the real numbers. An earlier version discussed
+  an extension to the complex plane informally; `ComplexForm.lean` proves
+  the reason why none is offered: every complex number is a limit of
+  `zₙ wₙ` with `zₙ → 0` in `ℂ` and `wₙ → +∞`, so no proper interval can be
+  the set of limits of the form `0 · ∞`.
