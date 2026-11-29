@@ -34,6 +34,15 @@ theorem le_iff {I J : IntervalNumber} : I ≤ J ↔ J.lo ≤ I.lo ∧ I.hi ≤ J
   simp only [LE.le, toSet]
   exact Set.Icc_subset_Icc_iff I.lo_le_hi
 
+/-- Inclusion is reflexive. -/
+theorem incl_refl (I : IntervalNumber) : I ≤ I := le_iff.mpr ⟨le_rfl, le_rfl⟩
+
+/-- Inclusion is transitive. -/
+theorem incl_trans {I J K : IntervalNumber} (h1 : I ≤ J) (h2 : J ≤ K) : I ≤ K := by
+  obtain ⟨a, b⟩ := le_iff.mp h1
+  obtain ⟨a', b'⟩ := le_iff.mp h2
+  exact le_iff.mpr ⟨a'.trans a, b.trans b'⟩
+
 theorem lo_mem_toSet (I : IntervalNumber) : I.lo ∈ I.toSet :=
   Set.mem_Icc.mpr ⟨le_rfl, I.lo_le_hi⟩
 

@@ -35,14 +35,35 @@ theorem zero_mul_neg_top : point 0 * point (-∞) = I[-∞, 0] := by simp [mul_d
 
 /-- `0 / 0 = I[-∞, ∞]`. -/
 theorem zero_div_zero : point 0 / point 0 = I[-∞, ∞] := by
-  simp [div_eq, mul_def, recip, cand, V, ofPair]
+  rw [div_point_zero]
+  simp [mul_def, recip, cand, V, ofPair]
 
 /-- `∞ - ∞ = I[-∞, ∞]`. -/
 theorem top_sub_top : point ∞ - point ∞ = I[-∞, ∞] := by simp [sub_def, candSub, Vsub, ofPair]
 
 /-- `∞ / ∞ = I[0, ∞]`. -/
 theorem top_div_top : point ∞ / point ∞ = I[0, ∞] := by
-  simp [div_eq, mul_def, recip, cand, V, ofPair]
+  rw [div_point_top]
+  simp [mul_def, cand, V, ofPair]
+
+theorem point_neg_top_eq_pair_neg_top : (point (-∞) : IntervalNumber) = I[-∞, -∞] :=
+  IntervalNumber.ext (by simp) (by simp)
+
+/-- `∞ / (-∞) = I[-∞, 0]`: the divisor's reciprocal is the signed zero `0⁻` of Rule II, so the
+result is `-Ω`, not `Ω`. -/
+theorem top_div_neg_top : point ∞ / point (-∞) = I[-∞, 0] := by
+  rw [point_top_eq_pair_top, point_neg_top_eq_pair_neg_top, div_neg_top]
+  simp [mul_def, cand, V, ofPair]
+
+/-- `(-∞) / ∞ = I[-∞, 0]`. -/
+theorem neg_top_div_top : point (-∞) / point ∞ = I[-∞, 0] := by
+  rw [div_point_top]
+  simp [mul_def, cand, V, ofPair]
+
+/-- `(-∞) / (-∞) = I[0, ∞]`: again the signed zero `0⁻` of Rule II. -/
+theorem neg_top_div_neg_top : point (-∞) / point (-∞) = I[0, ∞] := by
+  rw [point_neg_top_eq_pair_neg_top, div_neg_top]
+  simp [mul_def, cand, V, ofPair]
 
 /-- `0 ^ 0 = I[0, ∞]`. -/
 theorem zero_pow_zero : pow (point 0) (point 0) = some I[0, ∞] := by

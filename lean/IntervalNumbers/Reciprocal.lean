@@ -242,16 +242,40 @@ theorem not_mono_recip : I[0, 0] ≤ I[0, 2] ∧ ¬ recip I[0, 0] ≤ recip I[0,
   have hinv : (0 : EReal) < (2 : EReal)⁻¹ := EReal.inv_pos_of_pos_ne_top hpos two_ne_top
   exact absurd (lt_trans hinv (h1.trans_lt EReal.bot_lt_zero)) (lt_irrefl 0)
 
-/-- **Remark 5.4 for division**: away from the divisor `I[0, 0]`, division is monotone. -/
-theorem div_mono {I I' J J' : IntervalNumber} (hI : I ≤ I') (hJ : J ≤ J')
-    (h0 : ¬ (J.lo = 0 ∧ J.hi = 0)) : I / J ≤ I' / J' :=
-  mul_mono hI (recip_mono hJ h0)
+/-- Only the point `I[-∞, -∞]` lies below it. -/
+theorem le_pair_neg_top_iff {J : IntervalNumber} : J ≤ I[-∞, -∞] ↔ J = I[-∞, -∞] := by
+  constructor
+  · intro h
+    obtain ⟨-, h2⟩ := le_iff.mp h
+    have hhi : (I[-∞, -∞] : IntervalNumber).hi = ⊥ := by simp
+    rw [hhi] at h2
+    exact eq_pair_neg_top_iff.mpr ⟨le_bot_iff.mp (J.lo_le_hi.trans h2), le_bot_iff.mp h2⟩
+  · intro h
+    rw [h, le_iff]
+    exact ⟨le_rfl, le_rfl⟩
 
 /-- **Remark 5.4 for division**: `I[0, 0] ⊆ I[0, 2]`, yet `1 / I[0, 0]` is not contained in
 `1 / I[0, 2]`. -/
 theorem not_mono_div : ¬ (point 1 / I[0, 0] ≤ point 1 / I[0, 2]) := by
-  simp only [div_eq, one_mul]
+  have hne : ¬ (I[0, 2] : IntervalNumber) = I[-∞, -∞] := by
+    intro h
+    have h2 := congrArg (fun K : IntervalNumber => K.lo) h
+    simp at h2
+  have hne0 : ¬ (I[0, 0] : IntervalNumber) = I[-∞, -∞] := by
+    intro h
+    have h2 := congrArg (fun K : IntervalNumber => K.lo) h
+    simp at h2
+  rw [div_eq_of_ne hne0, div_eq_of_ne hne]
+  simp only [one_mul]
   exact fun h => not_mono_recip.2 h
+
+/-- **Remark 5.4 for division**, first part: away from the degenerate divisor `I[0, 0]`, division
+by a divisor other than the point `I[-∞, -∞]` is monotone. The point `I[-∞, -∞]` is treated in
+`IntervalNumber.div_mono` (`Algebra.lean`), which needs negation. -/
+theorem div_mono_of_ne {I I' J J' : IntervalNumber} (hI : I ≤ I') (hJ : J ≤ J')
+    (h0 : ¬ (J.lo = 0 ∧ J.hi = 0)) (hne : ¬ J = I[-∞, -∞]) : I / J ≤ I' / J' := by
+  rw [div_eq_of_ne hne, div_eq_of_ne (fun h' => hne (le_pair_neg_top_iff.mp (h' ▸ hJ)))]
+  exact mul_mono hI (recip_mono hJ h0)
 
 end IntervalNumber
 

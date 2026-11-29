@@ -472,6 +472,166 @@ theorem toSet_meet {I J R : IntervalNumber} (h : meet I J = some R) :
   obtain ⟨h1, h2⟩ := lo_meet h
   rw [toSet, toSet, toSet, h1, h2, Set.Icc_inter_Icc]
 
+/-! ### The signed zero of division -/
+
+/-- The product of two nonpositive extended reals is nonnegative. -/
+theorem mul_nonneg_of_nonpos {a b : EReal} (ha : a ≤ 0) (hb : b ≤ 0) : 0 ≤ a * b :=
+  EReal.mul_nonneg_iff.mpr (Or.inr ⟨ha, hb⟩)
+
+/-- The product of a nonnegative and a nonpositive extended real is nonpositive. -/
+theorem mul_nonpos_of_nonneg_of_nonpos {a b : EReal} (ha : 0 ≤ a) (hb : b ≤ 0) : a * b ≤ 0 := by
+  by_contra h
+  rcases EReal.mul_pos_iff.mp (lt_of_not_ge h) with ⟨-, h2⟩ | ⟨h1, -⟩
+  · exact absurd h2 (not_lt_of_ge hb)
+  · exact absurd h1 (not_lt_of_ge ha)
+
+theorem mul_nonpos_of_nonpos_of_nonneg {a b : EReal} (ha : a ≤ 0) (hb : 0 ≤ b) : a * b ≤ 0 := by
+  rw [EReal.mul_comm]
+  exact mul_nonpos_of_nonneg_of_nonpos hb ha
+
+/-- When `K` reaches `0` and below, some corner of `I * K` has a value at most `0`. -/
+theorem exists_nonpos_corner (I K : IntervalNumber) (hK0 : 0 ≤ K.hi) (hK : K.lo < 0) :
+    ∃ c ∈ cand I K, c ≤ (0 : EReal) := by
+  by_cases h : (0 : EReal) ≤ I.hi
+  · exact ⟨I.hi * K.lo, mem_cand_of_mem_V (Or.inr rfl) (Or.inl rfl) (mul_mem_V _ _),
+    mul_nonpos_of_nonneg_of_nonpos h hK.le⟩
+  · push Not at h
+    exact ⟨I.hi * K.hi, mem_cand_of_mem_V (Or.inr rfl) (Or.inr rfl) (mul_mem_V _ _),
+      mul_nonpos_of_nonpos_of_nonneg h.le hK0⟩
+
+/-- When `K` reaches `0`, some corner of `I * K` has a value at least `0`. -/
+theorem exists_nonneg_corner (I K : IntervalNumber) (hK0 : 0 ≤ K.hi) (hK : K.lo < 0) :
+    ∃ c ∈ cand I K, (0 : EReal) ≤ c := by
+  by_cases h : (0 : EReal) ≤ I.lo
+  · exact ⟨I.lo * K.hi, mem_cand_of_mem_V (Or.inl rfl) (Or.inr rfl) (mul_mem_V _ _),
+      EReal.mul_nonneg h hK0⟩
+  · push Not at h
+    exact ⟨I.lo * K.lo, mem_cand_of_mem_V (Or.inl rfl) (Or.inl rfl) (mul_mem_V _ _),
+      mul_nonneg_of_nonpos h.le hK.le⟩
+
+theorem lo_mul_le_zero (I K : IntervalNumber) (hK0 : 0 ≤ K.hi) (hK : K.lo < 0) :
+    (I * K).lo ≤ (0 : EReal) := by
+  rw [mul_lo]
+  obtain ⟨c, hc, h0⟩ := exists_nonpos_corner I K hK0 hK
+  exact (Finset.inf_le hc).trans h0
+
+theorem zero_le_hi_mul (I K : IntervalNumber) (hK0 : 0 ≤ K.hi) (hK : K.lo < 0) :
+    (0 : EReal) ≤ (I * K).hi := by
+  rw [mul_hi]
+  obtain ⟨c, hc, h0⟩ := exists_nonneg_corner I K hK0 hK
+  exact le_trans h0 (Finset.le_sup (f := id) hc)
+
+theorem lo_mul_eq_bot_of_hi_top {I K : IntervalNumber} (hI : I.hi = ⊤) (hK : K.lo < 0) :
+    (I * K).lo = ⊥ := by
+  rw [mul_lo]
+  have hc : (⊤ * K.lo : EReal) ∈ cand I K :=
+    mem_cand_of_mem_V (hI ▸ Or.inr rfl) (Or.inl rfl) (mul_mem_V _ _)
+  rw [EReal.top_mul_of_neg hK] at hc
+  exact le_antisymm (Finset.inf_le hc) bot_le
+
+theorem hi_mul_eq_top_of_lo_bot {I K : IntervalNumber} (hI : I.lo = ⊥) (hK : K.lo < 0) :
+    (I * K).hi = ⊤ := by
+  rw [mul_hi]
+  have hc : (⊥ * K.lo : EReal) ∈ cand I K :=
+    mem_cand_of_mem_V (hI ▸ Or.inl rfl) (Or.inl rfl) (mul_mem_V _ _)
+  rw [EReal.bot_mul_of_neg hK] at hc
+  exact le_antisymm le_top (Finset.le_sup (f := id) hc)
+
+/-- **The signed zero**: if `K` reaches `0` from below, then the product of `I` with the zero of
+Rule I, taken with the opposite sign, is contained in `I · K`. -/
+theorem neg_mul_point_zero_le_mul {I K : IntervalNumber} (hK0 : 0 ≤ K.hi) (hK : K.lo < 0) :
+    (-I) * point 0 ≤ I * K := by
+  have h1 : (I * K).lo ≤ (0 : EReal) := lo_mul_le_zero I K hK0 hK
+  have h2 : (0 : EReal) ≤ (I * K).hi := zero_le_hi_mul I K hK0 hK
+  rw [le_iff, mul_comm (-I) (point 0), zero_mul_eq (-I)]
+  simp only [neg_lo, neg_hi, EReal.neg_eq_bot_iff, EReal.neg_eq_top_iff]
+  by_cases htop : I.hi = ⊤
+  · by_cases hbot : I.lo = ⊥
+    · rw [ite_eq_left ⟨htop, hbot⟩, ofPair_eq le_top]
+      refine ⟨?_, ?_⟩
+      · simp [lo_mul_eq_bot_of_hi_top htop hK]
+      · simp [hi_mul_eq_top_of_lo_bot hbot hK]
+    · rw [ite_eq_right (fun h => hbot h.2), ite_eq_left htop, lo_mul_eq_bot_of_hi_top htop hK]
+      refine ⟨bot_le, ?_⟩
+      rw [ofPair_hi]
+      simpa using h2
+  · by_cases hbot : I.lo = ⊥
+    · rw [ite_eq_right (fun h => htop h.1), ite_eq_right htop, ite_eq_left hbot, ofPair_eq le_top]
+      exact ⟨h1, by rw [hi_mul_eq_top_of_lo_bot hbot hK]⟩
+    · rw [ite_eq_right (fun h => htop h.1), ite_eq_right htop, ite_eq_right hbot]
+      simp only [ofPair_lo, ofPair_hi, min_self, max_self]
+      exact ⟨h1, h2⟩
+
+/-- Negation is monotone. -/
+theorem neg_mono {I I' : IntervalNumber} (h : I ≤ I') : -I ≤ -I' := by
+  obtain ⟨h1, h2⟩ := le_iff.mp h
+  rw [le_iff]
+  simp only [neg_lo, neg_hi, EReal.neg_le_neg_iff]
+  exact ⟨h2, h1⟩
+
+/-- The reciprocal of a divisor reaching `-∞` has a negative lower endpoint, unless the divisor
+is the point `I[-∞, -∞]` itself. -/
+theorem recip_lo_lt_zero_of_lo_bot {J : IntervalNumber} (hlo : J.lo = ⊥)
+    (h : ¬ J = I[-∞, -∞]) : (recip J).lo < 0 := by
+  have hbot : J.lo < 0 := hlo ▸ EReal.bot_lt_coe 0
+  have hinvneg : ∀ {x : EReal}, x < 0 → x ≠ ⊥ → x⁻¹ < 0 := by
+    intro x hx hxb
+    have h1 : x⁻¹ = -((-x : EReal)⁻¹) := by
+      rw [EReal.inv_neg x, _root_.neg_neg]
+    rw [h1]
+    exact EReal.neg_lt_zero.mpr (EReal.inv_pos_of_pos_ne_top (EReal.neg_pos.mpr hx)
+      (fun ht => hxb (EReal.neg_eq_top_iff.mp ht)))
+  rcases divisor_cases J with hc | hc | hc | ⟨-, hc2⟩
+  · rcases hc with hc | hc
+    · rw [hlo] at hc
+      exact absurd hc (by simp)
+    · rw [recip_eq_of_neg hc]
+      exact hinvneg hc (fun hb => h (eq_pair_neg_top_iff.mpr ⟨hlo, hb⟩))
+  · rw [hlo] at hc
+    exact absurd hc (by simp)
+  · simp only [recip_eq_of_hi_zero hc hbot]
+    exact EReal.bot_lt_coe 0
+  · simp only [recip_eq_of_straddle hbot hc2]
+    exact EReal.bot_lt_coe 0
+
+/-- The reciprocal of a divisor reaching `-∞` has a nonnegative upper endpoint. -/
+theorem zero_le_recip_hi_of_lo_bot {J : IntervalNumber} (hlo : J.lo = ⊥) :
+    (0 : EReal) ≤ (recip J).hi := by
+  have hbot : J.lo < 0 := hlo ▸ EReal.bot_lt_coe 0
+  rcases divisor_cases J with hc | hc | hc | ⟨-, hc2⟩
+  · rcases hc with hc | hc
+    · rw [hlo] at hc
+      exact absurd hc (by simp)
+    · rw [recip_eq_of_neg hc]
+      simp [hlo, EReal.inv_bot]
+  · rw [hlo] at hc
+    exact absurd hc (by simp)
+  · rw [recip_eq_of_hi_zero hc hbot]
+    simp [hlo, EReal.inv_bot]
+  · rw [recip_eq_of_straddle hbot hc2]
+    exact le_top
+
+/-- **Remark 5.4 for division**: away from the degenerate divisor `I[0, 0]`, division is monotone
+in both arguments, the point divisor `I[-∞, -∞]` included. -/
+theorem div_mono {I I' J J' : IntervalNumber} (hI : I ≤ I') (hJ : J ≤ J')
+    (h0 : ¬ (J.lo = 0 ∧ J.hi = 0)) : I / J ≤ I' / J' := by
+  by_cases hJbot : J = I[-∞, -∞]
+  · subst hJbot
+    have hJ'lo : J'.lo = ⊥ := by
+      obtain ⟨h1, -⟩ := le_iff.mp hJ
+      have hlo : (I[-∞, -∞] : IntervalNumber).lo = ⊥ := by simp
+      rw [hlo] at h1
+      exact le_bot_iff.mp h1
+    by_cases hJ' : J' = I[-∞, -∞]
+    · rw [hJ', div_neg_top, div_neg_top]
+      exact mul_mono (neg_mono hI) (incl_refl (point 0))
+    · rw [div_neg_top, div_eq_of_ne hJ']
+      refine incl_trans (mul_mono (neg_mono hI) (incl_refl (point 0))) ?_
+      exact neg_mul_point_zero_le_mul (zero_le_recip_hi_of_lo_bot hJ'lo)
+        (recip_lo_lt_zero_of_lo_bot hJ'lo hJ')
+  · rw [div_eq_of_ne hJbot, div_eq_of_ne (fun h' => hJbot (le_pair_neg_top_iff.mp (h' ▸ hJ)))]
+    exact mul_mono hI (recip_mono hJ h0)
+
 end IntervalNumber
 
 end

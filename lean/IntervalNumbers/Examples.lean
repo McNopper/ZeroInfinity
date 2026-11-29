@@ -110,7 +110,8 @@ theorem abs_omega : abs I[0, ∞] = I[0, ∞] := by simp [abs, ofPair]
 
 /-- `|0 / 0| = I[0, ∞]`. -/
 theorem abs_zero_div_zero : abs (point 0 / point 0) = I[0, ∞] := by
-  simp [div_eq, mul_def, cand, V, recip, abs, point, ofPair]
+  rw [div_point_zero]
+  simp [mul_def, cand, V, recip, abs, point, ofPair]
 
 /-- **Example 6.1**: `|0 / 0| + ∞ = ∞`. -/
 theorem example_6_1 : abs (point 0 / point 0) + point ∞ = point ∞ := by
