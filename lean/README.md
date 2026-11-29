@@ -101,9 +101,9 @@ open. Asking the proof assistant which laws *do* hold produced
   that the value `I[0, ∞]`, which an earlier version of the paper
   assigned to it by symmetry with `(+∞) ^ 0`, is not the set of limits
   of the form: a real power of a negative base has an integer exponent,
-  integer exponents tending to `0` are `0` eventually, and `x ^ 0 = 1`.
-  The paper now assigns `(-∞) ^ 0 = I[1, 1]` (`ClassicalLimits.lean`,
-  `LpowInt_bot_zero_eq`).
+  integer exponents tending to `0` are `0` eventually, and `x ^ 0 = 1` for
+  real `x`. The paper now assigns `(-∞) ^ 0 = I[1, 1]`
+  (`ClassicalLimits.lean`, `LpowInt_bot_zero_eq`).
 - Formalizing the reduction formulas of §4.7 (`PowReduction.lean`) showed
   that they hold for arbitrary endpoints in `ℝ ∪ {±∞}` once `(-∞) ^ k` is
   read from the table of defined powers; the paper now says so.
