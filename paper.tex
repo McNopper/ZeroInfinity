@@ -242,7 +242,7 @@ The main contributions of this work are:
     (Proposition~\ref{prop:corner}), and associativity of multiplication
     away from zero (Proposition~\ref{prop:assoc}).
   \item A functional C++ reference implementation accompanied by a unit
-    test suite of 143 tests.
+    test suite of 144 tests.
 \end{enumerate}
 
 \paragraph{Scope and main results.} To distinguish what is
@@ -361,9 +361,10 @@ results or the empty set~\cite{HansenWalster2004}; in the definition of
 Ratz~\cite{Ratz1996} the quotient is $[-\infty, +\infty]$ when both
 operands contain $0$, and empty when the dividend does not contain $0$
 and the divisor is $\inI{0, 0}$; Ratz proves this division inclusion
-isotone. In the set-based arithmetic of the IEEE standard the quotient
-by $\inI{0, 0}$ is likewise the whole line or the empty
-set~\cite{IEEE1788}. The algebraic construction of \emph{wheels}~\cite{Carlstroem2004} adds
+isotone. The set-based arithmetic of the IEEE standard gives
+$\inI{1,2} \div \inI{0,0} = \emptyset$ and
+$\inI{0,2} \div \inI{0,0} = \Rext$~\cite{IEEE1788}, as does the
+definition of Ratz. The algebraic construction of \emph{wheels}~\cite{Carlstroem2004} adds
 a totalized reciprocal at the cost of weakening the field axioms, and
 the related construction of \emph{meadows}~\cite{BergstraTucker2007}
 provides a totalized inverse in a field-like setting. The present
@@ -1191,6 +1192,19 @@ $\tfrac{\infty}{-\infty}$ and $\tfrac{-\infty}{-\infty}$ are the
 exception of Definition~\ref{def:division}; they are evaluated in
 Section~\ref{sec:classical-forms}.
 
+\paragraph{The reciprocal as an inverse.} For a divisor $J$ that
+contains no $0$ and is neither $\inI{\infty, \infty}$ nor
+$\inI{-\infty, -\infty}$, taking the reciprocal twice returns $J$, and
+dividing by $J$ and then multiplying by $J$ loses nothing:
+\[
+1 / (1 / J) = J, \qquad I \subseteq (I \div J) \cdot J.
+\]
+The two infinite points are exceptions because their reciprocal is
+$\inI{0, 0}$, whose reciprocal is the full range
+(Definition~\ref{def:reciprocal}). Both statements are machine-checked
+(\texttt{lean/\ab IntervalNumbers/\ab Reciprocal.lean}, \texttt{recip\_\ab recip} and
+\texttt{le\_\ab div\_\ab mul}).
+
 \subsection{Absolute Value}\label{sec:absolute-value}
 
 \begin{definition}[Absolute Value]\label{def:abs}
@@ -1215,6 +1229,8 @@ $\lvert \inI{0, \infty} \rvert = \inI{0, \infty}$.
 
 \subsection{Exponentiation}\label{sec:exponentiation}
 
+% The heading, its introductory sentence and the table stay on one page.
+\begin{samepage}
 \paragraph{Defined powers.}
 The value map of Definition~\ref{def:power} refers to powers $b^{e}$
 that are \emph{defined} in $\Rext$. The §\ref{sec:interval-numbers}
@@ -1238,6 +1254,7 @@ $b = -\infty$ & $e = n \in \mathbb{Z}$, $n < 0$ & $0$ \\
 \bottomrule
 \end{tabular}
 \end{center}
+\end{samepage}
 Every other pair is undefined. In particular, the indeterminate-form
 points $(0,0)$, $(1, \pm\infty)$ and $(+\infty, 0)$ are undefined, as
 are $0^{e}$ for $e \le 0$ (with $e = 0$ among the indeterminate points)
@@ -2761,7 +2778,7 @@ limits of the sequences fitting the form
 (Theorem~\ref{thm:soundness}). Every numbered result is
 machine-checked in Lean~4 with Mathlib
 (Section~\ref{sec:formalization}). A C++ reference implementation
-accompanied by a unit test suite of 143 tests exercises the framework
+accompanied by a unit test suite of 144 tests exercises the framework
 computationally on representative cases.
 
 \subsection{Limitations and Open Questions}\label{sec:open-questions}
