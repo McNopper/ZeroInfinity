@@ -1,5 +1,6 @@
 module
 
+public import IntervalNumbers.AbsoluteValue
 public import IntervalNumbers.Abs
 public import IntervalNumbers.Add
 public import IntervalNumbers.Algebra
