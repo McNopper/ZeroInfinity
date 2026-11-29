@@ -130,6 +130,7 @@ artefact.
 \noindent\textbf{Keywords:} indeterminate forms, interval arithmetic,
 extended real numbers, algebraic structure, interval algebra.
 
+\clearpage
 \tableofcontents
 \bigskip
 
@@ -202,7 +203,7 @@ The main contributions of this work are:
     founded on a \emph{directional} rule
     $0 \cdot \infty = \inI{0, \infty}$ that strictly refines the
     two-sided assignment $[-\infty, \infty]$ of containment-set
-    arithmetic~\cite{Walster1998,PryceCorliss2006}
+    arithmetic~\cite{HansenWalster2004,PryceCorliss2006}
     (Section~\ref{sec:related-work}).
   \item A complete specification of the basic arithmetic operations
     (total on $\Iset$) and an exponentiation operation on a stated
@@ -216,7 +217,9 @@ The main contributions of this work are:
     commutative monoid under multiplication; addition makes $\Iset$ a
     commutative monoid; and multiplication is sub-distributive over
     addition, while full distributivity fails by a concrete
-    counterexample (Section~\ref{sec:further-structure}).
+    counterexample; negation commutes with multiplication under a
+    stated hypothesis and not in general (Sections~\ref{sec:further-structure}
+    and~\ref{sec:limitations}).
   \item A machine-checked formalization in Lean~4 with Mathlib
     (directory \texttt{lean/}, Section~\ref{sec:formalization}) of
     every numbered result of this paper. The formalization also
@@ -239,7 +242,7 @@ The main contributions of this work are:
     (Proposition~\ref{prop:corner}), and associativity of multiplication
     away from zero (Proposition~\ref{prop:assoc}).
   \item A functional C++ reference implementation accompanied by a unit
-    test suite of 137 tests.
+    test suite of 143 tests.
 \end{enumerate}
 
 \paragraph{Scope and main results.} To distinguish what is
@@ -276,7 +279,9 @@ positions:
     composite expression (Theorem~\ref{thm:soundness}); the corner
     formula for the power (Proposition~\ref{prop:corner}); and
     associativity of multiplication on the interval numbers not
-    containing $0$ (Proposition~\ref{prop:assoc}).
+    containing $0$ (Proposition~\ref{prop:assoc}), with the law of
+    negation and multiplication and its counterexample
+    (Proposition~\ref{prop:neg-mul}).
   \item \textbf{Limit witnesses}
     (Sections~\ref{sec:rule-justification}
     and~\ref{sec:classical-forms}): explicit and parametric directional
@@ -286,9 +291,14 @@ positions:
     Proposition~\ref{prop:foundation-tight} and
     Theorem~\ref{thm:limit-sets}.
   \item \textbf{Implementation conformance}: the C++ reference
-    implementation matches the stated definitions on the cases
-    exercised by the unit tests; it is a conformance artefact, not
-    independent evidence for the mathematical claims.
+    implementation matches the stated definitions on the cases exercised
+    by the unit tests: every triple of interval numbers with endpoints in
+    the grid $\{-\infty, -2, -1, 0, 1, 2, +\infty\}$ for the laws, and, for
+    each family of laws, 20000 random interval numbers with a fixed seed,
+    drawn from endpoints $\pm m 2^{e}$ on which the binary floating-point
+    arithmetic of the implementation is exact. It is a conformance artefact, not
+    independent evidence for the mathematical claims: a finite set of
+    tests cannot stand for a proof.
   \item \textbf{Not claimed}: a global tightness theorem for composite
     expressions (their soundness is Theorem~\ref{thm:soundness});
     closure of exponentiation outside its admissible domain; and an
@@ -320,9 +330,12 @@ theory of indeterminate forms.
 
 \subsection{Interval Arithmetic}
 
-Classical interval arithmetic, formalized by Moore~\cite{Moore1966}
-and surveyed in modern references~\cite{Moore2009,Neumaier1990}
-including the IEEE 1788-2015 standard~\cite{IEEE1788}, provides
+Classical interval arithmetic was established by Moore's dissertation
+and monograph~\cite{Moore1966}; earlier, independent formulations are
+recalled in the historical notes of Moore, Kearfott and
+Cloud~\cite{Moore2009}. The subject is presented in modern
+references~\cite{Moore2009,Neumaier1990} and in the IEEE 1788-2015
+standard~\cite{IEEE1788}. It provides
 methods for computing with sets of real numbers represented as closed
 intervals. The fundamental motivation---controlling rounding error in
 numerical computation---differs from the focus of the present work on
@@ -334,18 +347,23 @@ is required (Section~\ref{sec:exponentiation}) because endpoint-only
 formulas fail when the base interval crosses zero with an even-integer
 exponent.
 
-Standard interval arithmetic does not address indeterminate forms
-directly; it avoids division by zero, for example, by requiring
-intervals to not contain zero. The present work extends this framework
-to actively address cases in which standard arithmetic fails.
+The classical rules do not address indeterminate forms: division by an
+interval containing zero is excluded~\cite{Moore1966,Ratz1996}. The
+present work keeps such cases in the arithmetic.
 
 Several extensions of classical interval arithmetic relax this
 restriction. \emph{Kaucher (modal) interval
 arithmetic}~\cite{Kaucher1980} admits improper intervals $[a, b]$ with
-$a > b$ and yields a group structure under addition; \emph{generalized
-/ extended interval arithmetic}~\cite{HansenWalster2004} allows
-division by zero-containing intervals via unbounded or split results;
-the algebraic construction of \emph{wheels}~\cite{Carlstroem2004} adds
+$a > b$ and yields a group structure under addition. \emph{Extended
+interval arithmetic}, first discussed in 1968, allows division by
+zero-containing intervals and returns unbounded intervals, split
+results or the empty set~\cite{HansenWalster2004}; in the definition of
+Ratz~\cite{Ratz1996} the quotient is $[-\infty, +\infty]$ when both
+operands contain $0$, and empty when the dividend does not contain $0$
+and the divisor is $\inI{0, 0}$; Ratz proves this division inclusion
+isotone. In the set-based arithmetic of the IEEE standard the quotient
+by $\inI{0, 0}$ is likewise the whole line or the empty
+set~\cite{IEEE1788}. The algebraic construction of \emph{wheels}~\cite{Carlstroem2004} adds
 a totalized reciprocal at the cost of weakening the field axioms, and
 the related construction of \emph{meadows}~\cite{BergstraTucker2007}
 provides a totalized inverse in a field-like setting. The present
@@ -356,14 +374,19 @@ algebraic representation of classical indeterminate forms, not the
 totalization of division per se.
 
 Closest to the present work is \emph{containment-set (cset)
-arithmetic}, introduced by Walster~\cite{Walster1998} and developed
-by Pryce and Corliss~\cite{PryceCorliss2006}, which evaluates
+arithmetic}. The idea is due to Walster and Hansen, and the theory
+mainly to Pryce~\cite{PryceCorliss2006} (see
+also~\cite{Walster1998,HansenWalster2004}); it evaluates
 expressions over the extended reals by assigning to each operation at
 each point the set of \emph{all} attainable limits. Indeterminate
-forms thereby receive set values: the cset of $x \cdot y$ at
-$(0, +\infty)$ is the full extended line $[-\infty, +\infty]$,
-because two-sided sequences $x_n \to 0$ realize every extended-real
-limit. The present framework departs from cset arithmetic in three
+forms thereby receive set values~\cite{HansenWalster2004}: in the
+cset tables for the extended reals, the cset of $x \cdot y$ at
+$(0, +\infty)$ and at $(0, -\infty)$ is the full extended line
+$[-\infty, +\infty]$, because two-sided sequences $x_n \to 0$ realize
+every extended-real limit; the same cset is assigned to
+$\infty - \infty$ and to $0/0$, while $\infty/\infty$ has the cset
+$[0, +\infty]$ and $\infty/(-\infty)$ the cset $[-\infty, 0]$.
+The present framework departs from cset arithmetic in three
 substantive respects.
 \begin{enumerate}[label=(\roman*),leftmargin=2.5em]
   \item \emph{Directional foundation rule.} Rule~I assigns
@@ -376,8 +399,13 @@ substantive respects.
     (Section~\ref{sec:algebraic-consistency}), which collapses to a
     tautology under the two-sided assignment.
   \item \emph{Algebraic characterization.} Cset arithmetic was
-    designed for rigorous numerical enclosure; the algebraic
-    structure it induces on intervals was not analysed. Here the
+    developed to define models of interval arithmetic that handle
+    division by zero and related operations consistently, and to
+    justify rearranging interval expressions~\cite{PryceCorliss2006};
+    its stated subjects are division by zero, evaluation modes,
+    performance and semantics. An analysis of the algebraic structure
+    it induces on intervals is not among them, and the author is not
+    aware of one. Here the
     multiplicative structure is characterized exactly: closure,
     commutativity and a two-sided identity hold
     (Theorem~\ref{thm:closure}) while associativity fails by explicit
@@ -387,20 +415,30 @@ substantive respects.
     monoid, inclusion makes $\Iset$ a join-semilattice whose meet exists
     whenever two intervals intersect, and multiplication is
     sub-distributive over addition
-    (Section~\ref{sec:further-structure}).
-  \item \emph{Structural results.} Inclusion monotonicity is proved
-    for all basic operations together with its exact obstruction---the
-    single degenerate divisor $\inI{0,0}$
-    (Proposition~\ref{prop:monotone},
-    Remark~\ref{rem:recip-nonmono})---a statement that has no
-    counterpart in the cset literature.
+    (Section~\ref{sec:further-structure}). Associativity holds once no
+    factor contains $0$ (Proposition~\ref{prop:assoc}), and negation
+    commutes with multiplication when no endpoint of the first factor
+    is $0$ or the second factor is bounded, and not in general
+    (Proposition~\ref{prop:neg-mul}).
+  \item \emph{Structural results.} Inclusion monotonicity has been
+    studied for extended interval division with zero-containing
+    divisors: Ratz~\cite{Ratz1996} observes that the point divisor
+    $\inI{0,0}$, with the value $[-\infty, +\infty]$, destroys the
+    inclusion isotonicity of earlier definitions, and gives a
+    definition for which he proves it. In the present framework the
+    indeterminate quotients are values of the arithmetic, since they
+    are limit hulls (Theorem~\ref{thm:limit-sets}), so this case can
+    be neither excluded nor redefined.
+    Proposition~\ref{prop:monotone} proves inclusion monotonicity for
+    all basic operations, together with its exact obstruction, the
+    single divisor $\inI{0,0}$
+    (Remark~\ref{rem:recip-nonmono}).
 \end{enumerate}
 
 \subsection{Extended Real Numbers}
 
-The extended real line $\Rext = \mathbb{R} \cup \{-\infty, +\infty\}$,
-originating in the work of Riemann and formalized by Hausdorff and
-others~\cite{Folland1999,RockafellarWets1998}, adjoins $\pm\infty$ to
+The extended real line $\Rext = \mathbb{R} \cup \{-\infty, +\infty\}$
+\cite{Folland1999,RockafellarWets1998} adjoins $\pm\infty$ to
 $\mathbb{R}$. While $\Rext$ provides a topological completion,
 algebraic operations remain partially undefined: $0 \cdot \infty$,
 $\infty - \infty$, and similar expressions lack standard
@@ -428,8 +466,9 @@ are first-class algebraic objects. The individual ingredients---
 extended-real endpoints, set-valued treatment of indeterminate
 points, hull-based closure---are each present in the works cited
 above, most completely in cset
-arithmetic~\cite{Walster1998,PryceCorliss2006}. What is new here is,
-first, the \emph{directional} foundation rule
+arithmetic~\cite{HansenWalster2004,PryceCorliss2006}. What is new
+here, to the author's knowledge, is, first, the \emph{directional}
+foundation rule
 $0 \cdot \infty = \inI{0, \infty}$, which refines the two-sided cset
 assignment $[-\infty, +\infty]$ and is the precise choice under which
 the sign-reflection identity $\Omega = -1 \cdot (-\Omega)$ carries
@@ -437,15 +476,11 @@ algebraic content; and second, the resulting \emph{algebraic-structure
 analysis}---the commutative-unital-magma theorem, the
 non-associativity counterexample, the embedding of $\Rext$, the
 inclusion-monotonicity result with its exact obstruction, the
-commutative-monoid structure of addition, and sub-distributivity---none
-of which is developed in the enclosure-oriented cset literature.
+commutative-monoid structure of addition, and sub-distributivity.
 Third, the algebraic part of the theory and the identification of each
 classical indeterminate form with its limit set
 (Theorem~\ref{thm:limit-sets}) are machine-checked in Lean~4
-with Mathlib (Section~\ref{sec:formalization}). To the author's
-knowledge, this directional convention and the algebraic
-characterization built on it have not previously been treated as a
-self-contained framework.
+with Mathlib (Section~\ref{sec:formalization}).
 
 %====================================================================
 \section{Interval Numbers: Formal Definition}\label{sec:interval-numbers}
@@ -644,7 +679,7 @@ derivation above. Without this directional restriction, the products
 $a_n b_n$ with two-sided $a_n \to 0$ would attain every value in
 $[-\infty, \infty]$---precisely the containment set assigned to
 $0 \cdot \infty$ by cset
-arithmetic~\cite{Walster1998,PryceCorliss2006}---and the algebraic
+arithmetic~\cite{HansenWalster2004,PryceCorliss2006}---and the algebraic
 identity that motivates the framework would collapse: with
 $0 \cdot \infty = 0 \cdot (-\infty) = \inI{-\infty, \infty}$, the
 identity $\Omega = -1 \cdot (-\Omega)$ degenerates to the tautology
@@ -671,7 +706,7 @@ that produces it. Together they cover $\Rext$, they intersect exactly
 at the origin, $\Omega \cap -\Omega = \inI{0,0}$, and their union is
 the full range $\widetilde{\Omega} = \inI{-\infty, \infty}$, which is
 also the two-sided value that cset
-arithmetic~\cite{Walster1998,PryceCorliss2006} assigns to
+arithmetic~\cite{HansenWalster2004,PryceCorliss2006} assigns to
 $0 \cdot \infty$.
 
 \begin{figure}[htbp]
@@ -1855,6 +1890,13 @@ the candidate set $\V_{+}(x_0, -y_1) \cup \V_{+}(x_1, -y_0)$ of
 $I + (-J)$. Finally, $-I = (-1) \cdot I$ is the case $r < 0$ of
 scalar multiplication in Section~\ref{sec:multiplication}.
 \end{proof}
+The fourth law has no counterpart for a general factor: negation does
+not commute with multiplication, and Proposition~\ref{prop:negation}
+states no such law. Since $-I = (-1) \cdot I$, the law
+$(-I) \cdot J = -(I \cdot J)$ is the associativity of the factors
+$(-1)$, $I$ and $J$, so it fails with Proposition~\ref{prop:non-assoc}.
+Proposition~\ref{prop:neg-mul} in Section~\ref{sec:limitations} states
+the hypotheses under which it does hold, with a counterexample.
 
 \paragraph{Join and meet.}
 \begin{proposition}[Join-semilattice with partial meet]\label{prop:lattice}
@@ -2026,6 +2068,9 @@ Distributivity over $+$ & fails
   & Proposition~\ref{prop:non-distrib}; sub-distributivity holds
     (Theorem~\ref{thm:subdistrib}), as in classical interval
     arithmetic~\cite{Moore1966} \\
+Negation and $\cdot$ & fails
+  & Proposition~\ref{prop:neg-mul}; it holds when no endpoint of $I$
+    is $0$ or no endpoint of $J$ is infinite \\
 \bottomrule
 \end{tabular}
 \end{center}
@@ -2038,7 +2083,9 @@ Section~\ref{sec:further-structure}: a commutative monoid under $+$,
 a join-semilattice under inclusion, with a meet whenever two intervals
 intersect, and sub-distributivity of $\cdot$ over
 $+$. Associativity itself holds on the interval numbers that do not
-contain $0$.
+contain $0$, and negation commutes with multiplication as soon as no
+endpoint of the first factor is $0$ or the second factor is bounded
+(Propositions~\ref{prop:assoc} and~\ref{prop:neg-mul}).
 
 \begin{proposition}[Associativity away from zero]\label{prop:assoc}
 Let $P$, $Q$ and $K$ be interval numbers, none of which contains $0$.
@@ -2086,6 +2133,62 @@ $12^{3} = 1728$ triples of grid intervals none of which contains $0$
 by the test
 \texttt{Formalization\_\ab Multiplication\ab Is\ab Associative\ab When\ab No\ab
 Factor\ab Contains\ab Zero}.
+
+\begin{proposition}[Negation and multiplication]\label{prop:neg-mul}
+Let $I$ and $J$ be interval numbers. If no endpoint of $I$ is $0$, or
+no endpoint of $J$ is infinite, then
+\[
+(-I) \cdot J \;=\; -(I \cdot J).
+\]
+The hypotheses are needed for a general statement: for
+$I = \inI{0, 2}$ and $J = \inI{-\infty, -1}$, an endpoint of $I$ is $0$
+and an endpoint of $J$ is infinite, and
+\[
+(-I) \cdot J = \inI{-\infty, +\infty}, \qquad -(I \cdot J) = \inI{0, +\infty}.
+\]
+\end{proposition}
+
+\begin{proof}
+Write $I = \inI{x_0, x_1}$ and $J = \inI{y_0, y_1}$. Let $a$ be an
+endpoint of $I$ and $b$ an endpoint of $J$ with $a \ne 0$ or $b$
+finite. Then $\V(-a, b) = -\V(a, b)$. The products correspond, since
+$(-a) \cdot b = -(a \cdot b)$ in $\Rext$. Rules~I and~II add a second
+value at $(a, b)$ in two cases only. If $b = 0$ and $a = \pm\infty$,
+the value map returns $\{0, a\}$ at $(a, b)$ and $\{0, -a\}$ at
+$(-a, b)$, so the values correspond. If $a = 0$ and $b = \pm\infty$,
+they do not, since $(0, b)$ is fixed when its first argument is
+negated; this case is excluded by $a \ne 0$ or $b$ finite.
+
+The endpoints of $-I$ are $-x_1$ and $-x_0$, so the candidate set of
+$(-I) \cdot J$ is $\{-c : c \in \Cand(I, J)\}$. By
+Definition~\ref{def:multiplication} the set $\Cand(I, J)$ is finite
+and not empty; let $m$ and $M$ be its least and its greatest element.
+Then $-M$ and $-m$ lie in the candidate set of $(-I) \cdot J$, and so
+does no value below $-M$ or above $-m$. Hence
+$(-I) \cdot J = \inI{-M, -m} = -(I \cdot J)$.
+
+For the counterexample, $-I = \inI{-2, 0}$, and the candidate set of
+$(-I) \cdot J$ is $\{+\infty, 2, 0, -\infty\}$ while that of
+$I \cdot J$ is $\{0, -\infty, -\infty, -2\}$. Both contain the value
+$\{0, -\infty\}$ that Rule~II assigns to the corner $(0, -\infty)$,
+which the two products share: the corner is fixed when $I$ is negated,
+and its value is not symmetric. For the point intervals
+$I = \inI{0, 0}$ and $J = \inI{-\infty, -\infty}$ the two sides are
+$-\Omega$ and $\Omega$: by the fourth law of
+Proposition~\ref{prop:negation}, $(a \cdot b) \cdot c$ in the
+counterexample of Proposition~\ref{prop:non-assoc} is $(-I) \cdot J$,
+and $a \cdot (b \cdot c)$ is $-(I \cdot J)$. The proposition is
+machine-checked (\texttt{lean/\ab IntervalNumbers/\ab Assoc.lean},
+\texttt{neg\_\ab mul\_\ab eq}, \texttt{neg\_\ab mul\_\ab ne} and
+\texttt{neg\_\ab mul\_\ab ne\_\ab point}).
+\end{proof}
+
+Proposition~\ref{prop:neg-mul} is exercised on all $693$ pairs of grid
+interval numbers that satisfy its hypotheses by the test
+\texttt{Formalization\_\ab Negation\ab Commutes\ab With\ab Multiplication\ab
+Under\ab Its\ab Hypothesis}, and its counterexample by
+\texttt{Formalization\_\ab Negation\ab Does\ab Not\ab Commute\ab With\ab
+Multiplication}.
 
 Figure~\ref{fig:hierarchy} locates the structure in the hierarchy of
 structures with one binary operation.
@@ -2157,7 +2260,8 @@ consequences.
 \subsection{Machine-Checked Formalization}\label{sec:formalization}
 
 The theory is formalized in the proof assistant Lean~4~\cite{Moura2021Lean4}
-with the mathematical library Mathlib~\cite{mathlib2020}; the sources are
+with the mathematical library Mathlib~\cite{mathlib2020}, version
+v4.36.0; the sources are
 in the directory \texttt{lean/} accompanying this paper. An interval
 number is a structure with two extended-real endpoints and a proof that
 they are ordered, and the value maps, candidate sets, hulls and
@@ -2176,8 +2280,8 @@ Section~\ref{sec:classical-forms} (\texttt{ClassicalForms.lean});
 Propositions~\ref{prop:add-monoid}, \ref{prop:negation}
 and~\ref{prop:lattice} (\texttt{Algebra.lean});
 Theorem~\ref{thm:subdistrib} and Proposition~\ref{prop:non-distrib}
-(\texttt{Distrib.lean}); Proposition~\ref{prop:assoc}
-(\texttt{Assoc.lean}); Definition~\ref{def:power} with the
+(\texttt{Distrib.lean}); Propositions~\ref{prop:assoc}
+and~\ref{prop:neg-mul} (\texttt{Assoc.lean}); Definition~\ref{def:power} with the
 characterization of its admissible domain (\texttt{Pow.lean}), the
 reduction formulas for point integer exponents (\texttt{PowReduction.lean})
 and Proposition~\ref{prop:corner} (\texttt{PowAttainment.lean});
@@ -2245,16 +2349,21 @@ places:
     corner formula, which reduces $I^{E}$ to at most nine values of
     $\Vhat$ and is what the reference implementation evaluates.
 \end{enumerate}
-Two further statements are proved because they delimit the framework:
+Two further results are proved because they delimit the framework:
 the soundness of every composite expression
 (Theorem~\ref{thm:soundness}), and associativity of multiplication away
 from zero (Proposition~\ref{prop:assoc}), which answers a question the
-earlier version left open. The reason given in Section~\ref{sec:future}
-for confining the framework to the real numbers is proved as well
-(\texttt{ComplexForm.lean}). The counterexamples of
-Propositions~\ref{prop:non-assoc} and~\ref{prop:non-distrib}, the
-identity of Section~\ref{sec:algebraic-consistency}, the corner formula
-and Proposition~\ref{prop:assoc} are regression tests in the C++ suite.
+earlier version left open. Proposition~\ref{prop:neg-mul} was added
+when the randomized conformance tests of the reference implementation,
+written under the assumption that negation commutes with
+multiplication, refuted that assumption. The reason given in
+Section~\ref{sec:future} for confining the framework to the real
+numbers is proved as well (\texttt{ComplexForm.lean}). The
+counterexamples of Propositions~\ref{prop:non-assoc},
+\ref{prop:non-distrib} and~\ref{prop:neg-mul}, the identity of
+Section~\ref{sec:algebraic-consistency}, the corner formula and
+Propositions~\ref{prop:assoc} and~\ref{prop:neg-mul} are regression
+tests in the C++ suite.
 
 %====================================================================
 \section{Worked Examples and Classical Forms}\label{sec:applications}
@@ -2519,6 +2628,8 @@ The interval values and the
 witnesses are exercised by the C++ tests whose names begin with
 \texttt{SignedZero\_\ab} and \texttt{LimitSet\_\ab}.
 
+\subsection{Soundness of Composite Expressions}\label{sec:soundness}
+
 Theorem~\ref{thm:limit-sets} is a statement about single forms. For
 composite expressions the following holds.
 
@@ -2650,7 +2761,7 @@ limits of the sequences fitting the form
 (Theorem~\ref{thm:soundness}). Every numbered result is
 machine-checked in Lean~4 with Mathlib
 (Section~\ref{sec:formalization}). A C++ reference implementation
-accompanied by a unit test suite of 137 tests exercises the framework
+accompanied by a unit test suite of 143 tests exercises the framework
 computationally on representative cases.
 
 \subsection{Limitations and Open Questions}\label{sec:open-questions}
@@ -2665,6 +2776,11 @@ framework are stated explicitly:
     enjoys commutative unital-magma structure---not semigroup, monoid,
     or group structure---on $\Iset$ as a whole. Associativity holds
     once no factor contains $0$ (Proposition~\ref{prop:assoc}).
+    Negation does not commute with multiplication in general either:
+    since $-I = (-1) \cdot I$, the law $(-I) \cdot J = -(I \cdot J)$
+    is the associativity of the factors $(-1)$, $I$ and $J$; it holds
+    when no endpoint of $I$ is $0$ or no endpoint of $J$ is infinite
+    (Proposition~\ref{prop:neg-mul}).
     Addition and the interaction of the two operations are better
     behaved (Section~\ref{sec:further-structure}).
 
@@ -2796,6 +2912,7 @@ which further algebraic, computational, and applied investigations
 can be built.
 
 %====================================================================
+\clearpage
 \begin{thebibliography}{99}
 \addcontentsline{toc}{section}{References}
 
@@ -2864,7 +2981,14 @@ revised and expanded.
 \bibitem{Walster1998}
 G.~W. Walster.
 \newblock The extended real interval system.
-\newblock Technical report, Sun Microsystems Laboratories, 1998.
+\newblock Technical report, 1998.
+\bibitem{Ratz1996}
+D.~Ratz.
+\newblock Inclusion isotone extended interval arithmetic---a toolbox
+update.
+\newblock Bericht 5/1996, Institut f\"ur Angewandte Mathematik,
+Universit\"at Karlsruhe (TH), 1996.
+\newblock \href{https://doi.org/10.5445/IR/67997}{doi:10.5445/IR/67997}.
 
 \bibitem{PryceCorliss2006}
 J.~D. Pryce and G.~F. Corliss.
@@ -2893,12 +3017,12 @@ Computer Science 12699, pp. 625--635. Springer, 2021.
 \newblock \href{https://doi.org/10.1007/978-3-030-79876-5_37}{doi:10.1007/978-3-030-79876-5\_37}.
 
 \bibitem{mathlib2020}
-The Mathlib Contributors.
-\newblock The Lean mathematical library (\texttt{mathlib4}), version
-v4.36.0.
-\newblock
-\href{https://github.com/leanprover-community/mathlib4}{github.com/leanprover-community/mathlib4},
-2020--.
+The mathlib Community.
+\newblock The Lean mathematical library.
+\newblock In \emph{Proceedings of the 9th ACM SIGPLAN International
+Conference on Certified Programs and Proofs (CPP 2020)}, pp. 367--381.
+ACM, New York, 2020.
+\newblock \href{https://doi.org/10.1145/3372885.3373824}{doi:10.1145/3372885.3373824}.
 
 \end{thebibliography}
 

@@ -10,7 +10,7 @@ public import Mathlib.Topology.Algebra.GroupWithZero
 @[expose] public section
 
 /-!
-# The classical indeterminate forms as limit sets (paper §4.7, §6.3, §6.4)
+# The classical indeterminate forms as limit sets (paper §4.7, §6.3, §6.5)
 
 For each classical indeterminate form, this file defines the set of limits of the sequences that
 fit the form and proves that this set is exactly the interval the paper assigns to it (paper
