@@ -1,8 +1,10 @@
-cmake_minimum_required(VERSION 3.14)
+cmake_minimum_required(VERSION 3.20)
 project(ZeroInfinity_Tests)
 
-set(CMAKE_CXX_STANDARD 17)
+# C++23.
+set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
 
 include(FetchContent)
 FetchContent_Declare(
@@ -17,6 +19,7 @@ enable_testing()
 add_executable(
   interval_test
   src/main.cpp
+  src/IntervalNumber.hpp
 )
 
 target_include_directories(interval_test PRIVATE src)

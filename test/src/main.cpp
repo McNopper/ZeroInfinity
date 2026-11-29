@@ -1,3 +1,4 @@
+#include <cstdint>
 #include <cstdio>
 #include <limits>
 
@@ -1684,38 +1685,51 @@ bool pointPowerDefined(double x, double y)
     return std::isfinite(y) && (std::floor(y) == y);
 }
 
+// Samples for the exponent. The half-integers make sure that every grid
+// interval of exponents that is not a point contributes a non-integer
+// exponent.
+constexpr std::array<double, 11u> kExponentSamples{{-INF,
+                                                    -2.0,
+                                                    -1.5,
+                                                    -1.0,
+                                                    -0.5,
+                                                    0.0,
+                                                    0.5,
+                                                    1.0,
+                                                    1.5,
+                                                    2.0,
+                                                    INF}};
+
+// True exactly when no sampled point of base x exponent has an undefined
+// power.
+bool sampledPairAdmissible(const IntervalNumber& base, const IntervalNumber& exponent)
+{
+    for (double x : kGrid)
+    {
+        for (double y : kExponentSamples)
+        {
+            if (base.getX0() <= x && x <= base.getX1() && exponent.getX0() <= y &&
+                y <= exponent.getX1() && !pointPowerDefined(x, y))
+            {
+                return false;
+            }
+        }
+    }
+    return true;
+}
+
 } // namespace
 
 TEST(IntervalNumber, PowerAdmissible_ExactlyThePairsOnWhichEveryPointHasAValue)
 {
-    // Sample points for the base and the exponent. The exponent samples
-    // include the half-integers, so that every grid interval of exponents
-    // that is not a point contributes a non-integer exponent.
-    const std::array<double, 11u> exponentSamples{{-INF, -2.0, -1.5, -1.0, -0.5, 0.0,
-                                                   0.5, 1.0, 1.5, 2.0, INF}};
-
     std::size_t admissiblePairs = 0u;
     for (const auto& base : gridIntervals())
     {
         for (const auto& exponent : gridIntervals())
         {
-            bool undefinedPoint = false;
-            for (double x : kGrid)
-            {
-                for (double y : exponentSamples)
-                {
-                    if (base.getX0() <= x && x <= base.getX1() &&
-                        exponent.getX0() <= y && y <= exponent.getX1() &&
-                        !pointPowerDefined(x, y))
-                    {
-                        undefinedPoint = true;
-                    }
-                }
-            }
-
             // A value exactly when no sampled point of I x E is undefined.
             const bool hasValue = !base.pow(exponent).isNaN();
-            EXPECT_EQ(hasValue, !undefinedPoint)
+            EXPECT_EQ(hasValue, sampledPairAdmissible(base, exponent))
                 << base.toString() << " ^ " << exponent.toString();
             admissiblePairs += hasValue ? 1u : 0u;
         }
@@ -2071,6 +2085,366 @@ TEST(IntervalNumber, LimitSet_OnePowNegativeInfinity)
     EXPECT_EQ(huge[1], 0.0);
     EXPECT_TRUE(liesIn(assigned, huge[0]));
     EXPECT_TRUE(liesIn(assigned, huge[1]));
+}
+
+// =====================================================================
+// Soundness (paper Theorem 6.2; lean/IntervalNumbers/Soundness.lean). Lean
+// proves that for every expression over interval numbers the real value
+// of a real choice in the leaves lies in the interval value, whenever both
+// are defined, and that a limit of such real values lies in it too. The
+// tests below check the implementation against that statement: the
+// operations exhaustively on the grid, and composite expressions on
+// deterministic random trees. They are finite conformance checks, not
+// proofs.
+// =====================================================================
+
+namespace
+{
+
+struct Node
+{
+    enum Op { LEAF, ADD, SUB, MUL, DIV, ABS, POW };
+    Op op{LEAF};
+    IntervalNumber leaf{};   // the leaf interval (LEAF)
+    double point{0.0};       // a real point of the leaf (LEAF)
+    std::size_t left{0u};    // index of the left operand
+    std::size_t right{0u};   // index of the right operand
+};
+
+// A linear congruential generator: the trees below are random, and repeatable.
+std::uint32_t nextRandom(std::uint32_t& state)
+{
+    state = state * 1664525u + 1013904223u;
+    return state;
+}
+
+// Appends a random expression tree of depth at most `depth` to `nodes`; returns its index.
+std::size_t buildTree(std::vector<Node>& nodes, std::uint32_t& state, int depth)
+{
+    Node node;
+    node.op = static_cast<Node::Op>(depth <= 0 ? 0u : nextRandom(state) % 7u);
+    if (node.op == Node::LEAF)
+    {
+        const std::vector<IntervalNumber>& intervals = gridIntervals();
+        std::vector<double> points;
+        do
+        {
+            node.leaf = intervals[nextRandom(state) % intervals.size()];
+            for (double x : kGrid)
+            {
+                if (std::isfinite(x) && node.leaf.getX0() <= x && x <= node.leaf.getX1())
+                {
+                    points.push_back(x);
+                }
+            }
+        } while (points.empty());
+        node.point = points[nextRandom(state) % points.size()];
+    }
+    else if (node.op == Node::ABS)
+    {
+        node.left = buildTree(nodes, state, depth - 1);
+    }
+    else
+    {
+        node.left = buildTree(nodes, state, depth - 1);
+        node.right = buildTree(nodes, state, depth - 1);
+    }
+    nodes.push_back(node);
+    return nodes.size() - 1u;
+}
+
+// The interval evaluation: NaN exactly when a power lies outside the admissible domain.
+IntervalNumber evalInterval(const std::vector<Node>& nodes, std::size_t i)
+{
+    const Node& n = nodes[i];
+    switch (n.op)
+    {
+        case Node::LEAF: return n.leaf;
+        case Node::ADD: return evalInterval(nodes, n.left) + evalInterval(nodes, n.right);
+        case Node::SUB: return evalInterval(nodes, n.left) - evalInterval(nodes, n.right);
+        case Node::MUL: return evalInterval(nodes, n.left) * evalInterval(nodes, n.right);
+        case Node::DIV: return evalInterval(nodes, n.left) / evalInterval(nodes, n.right);
+        case Node::ABS: return abs(evalInterval(nodes, n.left));
+        case Node::POW: return evalInterval(nodes, n.left).pow(evalInterval(nodes, n.right));
+    }
+    return IntervalNumber(QUIET_NAN);
+}
+
+// The real evaluation: false on a division by 0, on an undefined power (the table of defined
+// powers at real points) and when a value is not finite.
+bool evalReal(const std::vector<Node>& nodes, std::size_t i, double& value)
+{
+    const Node& n = nodes[i];
+    double a = 0.0;
+    double b = 0.0;
+    switch (n.op)
+    {
+        case Node::LEAF:
+            value = n.point;
+            return true;
+        case Node::ADD:
+            return evalReal(nodes, n.left, a) && evalReal(nodes, n.right, b) &&
+                   std::isfinite(value = a + b);
+        case Node::SUB:
+            return evalReal(nodes, n.left, a) && evalReal(nodes, n.right, b) &&
+                   std::isfinite(value = a - b);
+        case Node::MUL:
+            return evalReal(nodes, n.left, a) && evalReal(nodes, n.right, b) &&
+                   std::isfinite(value = a * b);
+        case Node::DIV:
+            return evalReal(nodes, n.left, a) && evalReal(nodes, n.right, b) && b != 0.0 &&
+                   std::isfinite(value = a / b);
+        case Node::ABS:
+            return evalReal(nodes, n.left, a) && std::isfinite(value = std::abs(a));
+        case Node::POW:
+            return evalReal(nodes, n.left, a) && evalReal(nodes, n.right, b) &&
+                   pointPowerDefined(a, b) && std::isfinite(value = std::pow(a, b));
+    }
+    return false;
+}
+
+} // namespace
+
+TEST(IntervalNumber, Soundness_OperationsContainTheRealResults)
+{
+    // For all 784 pairs of grid intervals and all finite grid points x of I and y of J:
+    // x + y in I + J, x - y in I - J, x * y in I * J, x / y in I / J for y != 0, and
+    // x ^ y in I ^ J wherever the power is defined; |x| in |I| for every finite grid point x.
+    // There are 70 finite grid points over all grid intervals, hence 70 * 70 = 4900 pairs (x, y).
+    std::size_t sums = 0u;
+    std::size_t quotients = 0u;
+    std::size_t powers = 0u;
+    std::size_t absoluteValues = 0u;
+    for (const auto& a : gridIntervals())
+    {
+        const IntervalNumber absA = abs(a);
+        for (double x : kGrid)
+        {
+            if (std::isfinite(x) && a.getX0() <= x && x <= a.getX1())
+            {
+                EXPECT_TRUE(liesIn(absA, std::abs(x))) << x << " in |" << a.toString() << "|";
+                ++absoluteValues;
+            }
+        }
+        for (const auto& b : gridIntervals())
+        {
+            const IntervalNumber quotient = a / b;
+            const IntervalNumber power = a.pow(b);
+            for (double x : kGrid)
+            {
+                if (!(std::isfinite(x) && a.getX0() <= x && x <= a.getX1()))
+                {
+                    continue;
+                }
+                for (double y : kGrid)
+                {
+                    if (!(std::isfinite(y) && b.getX0() <= y && y <= b.getX1()))
+                    {
+                        continue;
+                    }
+                    EXPECT_TRUE(liesIn(a + b, x + y)) << x << " + " << y;
+                    EXPECT_TRUE(liesIn(a - b, x - y)) << x << " - " << y;
+                    EXPECT_TRUE(liesIn(a * b, x * y)) << x << " * " << y;
+                    ++sums;
+                    if (y != 0.0)
+                    {
+                        EXPECT_TRUE(liesIn(quotient, x / y)) << x << " / " << y;
+                        ++quotients;
+                    }
+                    if (!power.isNaN() && pointPowerDefined(x, y))
+                    {
+                        EXPECT_TRUE(liesIn(power, std::pow(x, y))) << x << " ^ " << y;
+                        ++powers;
+                    }
+                }
+            }
+        }
+    }
+    EXPECT_EQ(sums, 4900u);
+    EXPECT_EQ(absoluteValues, 70u);
+    EXPECT_EQ(quotients, 3780u);   // y != 0: 70 * 54 finite nonzero grid points over all intervals
+    EXPECT_EQ(powers, 810u);       // admissible pair and defined point power
+}
+
+TEST(IntervalNumber, Soundness_RandomExpressionsContainTheirRealValues)
+{
+    // 4000 deterministic random expression trees of depth at most 4. Whenever the interval
+    // evaluation and the real evaluation are both defined, the real value lies in the interval
+    // value (paper Theorem 6.2).
+    std::uint32_t state = 20261129u;
+    std::size_t compared = 0u;
+    std::size_t undefinedInterval = 0u;
+    std::size_t undefinedReal = 0u;
+    for (int run = 0; run < 4000; ++run)
+    {
+        std::vector<Node> nodes;
+        const std::size_t root = buildTree(nodes, state, 4);
+        const IntervalNumber value = evalInterval(nodes, root);
+        double real = 0.0;
+        const bool defined = evalReal(nodes, root, real);
+        if (value.isNaN())
+        {
+            // A power outside its admissible domain: the interval value is undefined, and the
+            // theorem says nothing (the real evaluation may or may not be defined).
+            ++undefinedInterval;
+            continue;
+        }
+        if (!defined)
+        {
+            ++undefinedReal;
+            continue;
+        }
+        EXPECT_TRUE(liesIn(value, real)) << "run " << run << ": " << real << " in " << value.toString();
+        ++compared;
+    }
+    EXPECT_GT(compared, 1000u);
+    EXPECT_GT(undefinedInterval, 0u);
+}
+
+// =====================================================================
+// Corner formula of the power, and associativity away from zero
+// (lean/IntervalNumbers/PowAttainment.lean, lean/IntervalNumbers/Assoc.lean).
+// Lean proves that, on the admissible domain, I ^ E is the hull of the values
+// of the value map at the critical pairs (a critical base, an endpoint of I
+// or 0 when 0 lies in I, paired with a critical exponent), and that
+// multiplication is associative on every triple in which no factor contains
+// 0. The tests below compare the implementation with those statements on the
+// grid. They are finite conformance checks, not proofs.
+// =====================================================================
+
+namespace
+{
+
+// The value map of the power at a point pair (paper Def. 4.7), written out
+// independently of `IntervalNumber::pow`: the point interval of x^y, the
+// interval [0, inf] at an indeterminate-form point, and NaN where x^y is
+// undefined.
+IntervalNumber pointPowerValue(double x, double y)
+{
+    if (!pointPowerDefined(x, y))
+    {
+        return IntervalNumber(QUIET_NAN);
+    }
+    if ((x == 0.0 && y == 0.0) || (x == 1.0 && (y == INF || y == -INF)) ||
+        (x == INF && y == 0.0))
+    {
+        return IntervalNumber(0.0, INF);
+    }
+    return IntervalNumber(std::pow(x, y));
+}
+
+// True when 0 lies strictly inside the interval.
+bool containsZeroInside(const IntervalNumber& interval)
+{
+    return interval.getX0() < 0.0 && 0.0 < interval.getX1();
+}
+
+} // namespace
+
+TEST(IntervalNumber, Power_IsTheHullOfTheValuesAtTheCriticalPairs)
+{
+    std::size_t compared = 0u;
+    std::size_t withInteriorCriticalPoint = 0u;
+    std::size_t largerThanTheFourCorners = 0u;
+    for (const IntervalNumber& base : gridIntervals())
+    {
+        for (const IntervalNumber& exponent : gridIntervals())
+        {
+            const IntervalNumber value = base.pow(exponent);
+            if (!sampledPairAdmissible(base, exponent))
+            {
+                EXPECT_TRUE(value.isNaN()) << base.toString() << " ^ " << exponent.toString();
+                continue;
+            }
+
+            // The critical bases and exponents: the endpoints, and 0 when it
+            // lies in the interval.
+            std::vector<double> xs{base.getX0(), base.getX1()};
+            std::vector<double> ys{exponent.getX0(), exponent.getX1()};
+            if (base.getX0() <= 0.0 && 0.0 <= base.getX1())
+            {
+                xs.push_back(0.0);
+            }
+            if (exponent.getX0() <= 0.0 && 0.0 <= exponent.getX1())
+            {
+                ys.push_back(0.0);
+            }
+
+            // The hull of the values at all critical pairs, and the hull of
+            // the four corner values alone.
+            IntervalNumber expected;
+            IntervalNumber cornersOnly;
+            std::size_t seen = 0u;
+            for (double x : xs)
+            {
+                for (double y : ys)
+                {
+                    const IntervalNumber v = pointPowerValue(x, y);
+                    // On the admissible domain every point of I x E has a value.
+                    ASSERT_FALSE(v.isNaN()) << x << " ^ " << y;
+                    expected = (seen == 0u) ? v : expected.join(v);
+                    if (x != 0.0 || base.getX0() == 0.0 || base.getX1() == 0.0)
+                    {
+                        if (y != 0.0 || exponent.getX0() == 0.0 || exponent.getX1() == 0.0)
+                        {
+                            cornersOnly = (seen == 0u) ? v : cornersOnly.join(v);
+                        }
+                    }
+                    ++seen;
+                }
+            }
+            EXPECT_TRUE(sameInterval(value, expected))
+                << base.toString() << " ^ " << exponent.toString() << ": implementation "
+                << value.toString() << ", critical pairs " << expected.toString();
+            if (!sameInterval(expected, cornersOnly))
+            {
+                ++largerThanTheFourCorners;
+            }
+            if (containsZeroInside(base) || containsZeroInside(exponent))
+            {
+                ++withInteriorCriticalPoint;
+            }
+            ++compared;
+        }
+    }
+
+    // The 274 admissible pairs of the grid (see the test above).
+    EXPECT_EQ(compared, 274u);
+    // Pairs in which 0 is a critical point inside an interval, and pairs
+    // whose value is larger than the hull of the four corners: the critical
+    // points are needed.
+    EXPECT_GT(withInteriorCriticalPoint, 0u);
+    EXPECT_GT(largerThanTheFourCorners, 0u);
+}
+
+TEST(IntervalNumber, Formalization_MultiplicationIsAssociativeWhenNoFactorContainsZero)
+{
+    const auto avoidsZero = [](const IntervalNumber& interval) {
+        return interval.getX1() < 0.0 || 0.0 < interval.getX0();
+    };
+
+    std::size_t triples = 0u;
+    for (const IntervalNumber& a : gridIntervals())
+    {
+        for (const IntervalNumber& b : gridIntervals())
+        {
+            for (const IntervalNumber& c : gridIntervals())
+            {
+                if (!avoidsZero(a) || !avoidsZero(b) || !avoidsZero(c))
+                {
+                    continue;
+                }
+                EXPECT_TRUE(sameInterval((a * b) * c, a * (b * c)))
+                    << "(" << a.toString() << " * " << b.toString() << ") * " << c.toString()
+                    << " versus " << a.toString() << " * (" << b.toString() << " * "
+                    << c.toString() << ")";
+                ++triples;
+            }
+        }
+    }
+
+    // 12 of the 28 grid intervals do not contain 0, and 12^3 = 1728.
+    EXPECT_EQ(triples, 1728u);
 }
 
 int main(int argc, char** argv)
