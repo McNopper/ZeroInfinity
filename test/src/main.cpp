@@ -2530,7 +2530,7 @@ TEST(IntervalNumber, Formalization_NegationCommutesWithMultiplicationUnderItsHyp
 
 // =====================================================================
 // Randomized conformance (the whole library: Mul.lean, Add.lean, Div.lean, Abs.lean,
-// Algebra.lean, Monotone.lean, Distrib.lean, PowAttainment.lean).
+// Algebra.lean, Monotone.lean, Distrib.lean, Assoc.lean, PowAttainment.lean).
 // The checks of the grid are repeated on random interval numbers whose endpoints are chosen
 // so that every sum, difference and product of this section is exact in `double`:
 // ±m·2^e with 1 ≤ m ≤ 15 and |e| ≤ 6, together with 0 and ±inf (for divisors: ±2^e, whose
