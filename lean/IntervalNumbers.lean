@@ -15,4 +15,5 @@ public import IntervalNumbers.Mul
 public import IntervalNumbers.Pow
 public import IntervalNumbers.Order
 public import IntervalNumbers.Monotone
+public import IntervalNumbers.PowReduction
 public import IntervalNumbers.Reciprocal

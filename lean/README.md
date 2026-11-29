@@ -22,7 +22,9 @@ in `lakefile.toml`). `#print axioms` shows that every theorem depends only on
 | Paper item | Status | Where |
 | --- | --- | --- |
 | Def. 3.2, 3.3 (interval numbers, point intervals), §3.1 hull | defined | `Basic.lean` |
-| Def. 4.1–4.6 (·, +, −, reciprocal, ÷ with its signed zero `div_neg_top`, \|·\|), Def. 4.7 (power) and its table of defined powers | defined | `Mul.lean` … `Pow.lean` |
+| Def. 4.1–4.6 (·, +, −, reciprocal, ÷ with its signed zero `div_neg_top`, \|·\|) | defined | `Mul.lean` … `Abs.lean` |
+| Def. 4.7 (power) and its table of defined powers | defined; the table is proved for real bases (`epow_of_real`, `epow_coe_int`, `epow_coe_nat`) | `Pow.lean`, `PowReduction.lean` |
+| §4.7 reduction formulas for point integer exponents (`pow_zero_exponent`, `pow_mono_nonneg`, `pow_odd`, `pow_even_nonpos`, `pow_even_span`, `pow_zneg_pos`, `pow_zneg_neg_odd`, `pow_zneg_neg_even`), for endpoints in `ℝ ∪ {±∞}` | proved | `PowReduction.lean` |
 | Prop. 3.1 (hull well defined) | proved | `Embedding.lean` |
 | Prop. 3.5 (tightness of the foundation intervals: `L⁺ = [0, ∞]`, `L⁻ = [-∞, 0]`) | proved | `Limits.lean` |
 | Prop. 5.2 (embedding of the extended reals) | proved | `Embedding.lean` |
@@ -47,8 +49,10 @@ open. Asking the proof assistant which laws *do* hold produced
 
 ## Not yet proved
 
-- The claim of Def. 4.7 that the hull endpoints of a power are attained, the
-  admissible domain of Def. 4.7, and the reduction to corner formulas.
+- The claim of Def. 4.7 that the hull endpoints of a power are attained for a
+  general exponent interval (for point integer exponents it follows from the
+  reduction formulas in `PowReduction.lean`), and the admissible domain of
+  Def. 4.7.
 
 ## Findings that changed the paper
 
@@ -67,6 +71,9 @@ open. Asking the proof assistant which laws *do* hold produced
   `(-n) / (-n)`. `Div.lean` now implements the signed zero of Def. 4.5,
   `I ÷ I[-∞, -∞] := (-I) · I[0, 0]`, with which all four quotients of
   infinite point intervals are limit hulls (Thm. 6.1).
+- Formalizing the reduction formulas of §4.7 (`PowReduction.lean`) showed
+  that they hold for arbitrary endpoints in `ℝ ∪ {±∞}` once `(-∞) ^ k` is
+  read from the table of defined powers; the paper now says so.
 - In floating point, `a * (b + c)` and `a * b + a * c` round along different
   paths and can differ by a few ulps; the inclusion laws hold exactly only
   in `ℝ ∪ {±∞}`. The paper documents this, and a C++ test pins the

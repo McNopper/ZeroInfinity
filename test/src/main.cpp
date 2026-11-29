@@ -753,6 +753,44 @@ TEST(IntervalNumber, Power_NegativeExponent)
     EXPECT_DOUBLE_EQ(result.getX1(), 0.5);
 }
 
+TEST(IntervalNumber, Power_OddExponent_NegativeBase)
+{
+    // [-3, -2]^3 = [(-3)^3, (-2)^3] = [-27, -8]: for an odd exponent the power is
+    // increasing on the whole line, negative bases included (Lean: `pow_odd`).
+    IntervalNumber base{-3.0, -2.0};
+
+    auto result = base.pow(IntervalNumber(3.0));
+
+    EXPECT_EQ(result.getX0(), -27.0);
+    EXPECT_EQ(result.getX1(), -8.0);
+}
+
+TEST(IntervalNumber, Power_NegativeOddExponent_NegativeBase)
+{
+    // [-4, -2]^(-1) = [(-2)^(-1), (-4)^(-1)] = [-0.5, -0.25]: for a negative exponent
+    // n with odd -n the power is decreasing on the negative half line
+    // (Lean: `pow_zneg_neg_odd`).
+    IntervalNumber base{-4.0, -2.0};
+
+    auto result = base.pow(IntervalNumber(-1.0));
+
+    EXPECT_EQ(result.getX0(), -0.5);
+    EXPECT_EQ(result.getX1(), -0.25);
+}
+
+TEST(IntervalNumber, Power_NegativeEvenExponent_NegativeBase)
+{
+    // [-4, -2]^(-2) = [(-4)^(-2), (-2)^(-2)] = [0.0625, 0.25]: for a negative exponent
+    // n with even -n the power is increasing on the negative half line
+    // (Lean: `pow_zneg_neg_even`).
+    IntervalNumber base{-4.0, -2.0};
+
+    auto result = base.pow(IntervalNumber(-2.0));
+
+    EXPECT_EQ(result.getX0(), 0.0625);
+    EXPECT_EQ(result.getX1(), 0.25);
+}
+
 TEST(IntervalNumber, Power_ZeroExponent)
 {
     // [5, 10]^0 = [1, 1]

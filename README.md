@@ -32,8 +32,9 @@ The algebraic results are machine-checked in Lean 4 with Mathlib, and so
 is the paper's limit-set theorem: for every classical indeterminate form
 (including the sign-reflected quotients $\infty/(-\infty)$ and
 $(-\infty)/(-\infty)$), the assigned interval is exactly the set of limits
-of the sequences fitting the form. A C++ reference implementation with a
-Google Test suite (128 tests) is provided as a conformance artefact.
+of the sequences fitting the form. The reduction formulas for integer
+exponents are proved in Lean as well. A C++ reference implementation with a
+Google Test suite (131 tests) is provided as a conformance artefact.
 
 ## The paper
 
@@ -50,18 +51,27 @@ latexmk -pdf paper.tex
 
 ## Formal verification
 
-The directory [`lean/`](lean/) contains a Lean 4 (v4.36.0) formalization with
-Mathlib (v4.36.0). It proves the hull being well defined, the tightness of the
+The proofs are written in Lean 4 (v4.36.0) with Mathlib (v4.36.0), in the
+directory [`lean/`](lean/): each proved result of the paper has a Lean proof
+whose documentation names the paper item. This covers the hull being well
+defined, the tightness of the
 foundation intervals, the embedding of the extended reals, the unital-magma
 theorem with commutativity, inclusion
 monotonicity and its single obstruction, non-associativity, the classical
 indeterminate forms, the sign-reflection identity, the commutative-monoid
 structure of addition, negation, the lattice structure, sub-distributivity,
-and the failure of distributivity — with no gaps and only the standard
-axioms of Lean. `ClassicalLimits.lean` additionally proves that for every
-classical indeterminate form ($0/0$, $\infty-\infty$, the four quotients of
-infinite points, $0^0$, $1^{\pm\infty}$, $\infty^0$) the set of limits of
-the fitting sequences equals the interval the paper assigns to it.
+and the failure of distributivity. In addition,
+
+- `ClassicalLimits.lean` proves that for every classical indeterminate form
+  ($0/0$, $\infty-\infty$, the four quotients of
+  infinite points, $0^0$, $1^{\pm\infty}$, $\infty^0$) the set of limits of
+  the fitting sequences equals the interval the paper assigns to it (the
+  paper's Theorem 6.1);
+- `PowReduction.lean` proves the table of defined powers at real bases and
+  the reduction formulas for point integer exponents (the paper's §4.7).
+
+The build has no gaps (`lake build` reports no `sorry`), and every theorem
+depends only on the standard axioms of Lean.
 
 ```sh
 cd lean
@@ -76,7 +86,7 @@ findings that changed the paper.
 ## Reference implementation
 
 The C++ reference implementation lives in [`test/`](test/) and provides an
-`IntervalNumber` class plus 128 Google Test unit tests verifying the
+`IntervalNumber` class plus 131 Google Test unit tests verifying the
 operations and identities stated in the paper.
 
 ```bash

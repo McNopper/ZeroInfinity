@@ -227,7 +227,7 @@ The main contributions of this work are:
     the quotients of infinite point intervals, which is what forces a
     signed zero into the division (Definition~\ref{def:division}).
   \item A functional C++ reference implementation accompanied by a
-    unit test suite of 128 tests.
+    unit test suite of 131 tests.
 \end{enumerate}
 
 \paragraph{Scope and main results.} To distinguish what is
@@ -1282,6 +1282,15 @@ result is
 \qquad (n \in \mathbb{Z}_{<0},\ 0 \notin I).
 \]
 
+For a point integer exponent these three formulas are machine-checked
+(\texttt{lean/\ab IntervalNumbers/\ab PowReduction.lean}). They are proved for
+arbitrary endpoints $x_0, x_1 \in \Rext$, with $(-\infty)^{k}$ for a
+positive integer $k$ read from the table of defined powers; for
+instance $\inI{-\infty, x_1}^{\{k\}} = \inI{0, \infty}$ for even $k > 0$
+and $x_1 > 0$. The first formula in particular contains the case of an
+even exponent over a base interval that strictly contains $0$, where
+the lower endpoint is attained in the interior.
+
 For strictly positive finite base intervals $I \subseteq (0, +\infty)$,
 write $x^{y} = \exp(y \log x)$. The image $y \log x$ over
 $\log I \times E$ is determined by the standard interval-product hull
@@ -2032,7 +2041,10 @@ the sign-reflection identity of Section~\ref{sec:algebraic-consistency},
 the interval representations of Section~\ref{sec:classical-forms} and
 Theorem~\ref{thm:limit-sets}, where the limit sets are defined as sets
 of extended reals and proved equal to the assigned intervals (file
-\texttt{ClassicalLimits.lean}); the reduction to the classical
+\texttt{ClassicalLimits.lean}); the table of defined powers at real
+bases and the reduction formulas for point integer exponents of
+Section~\ref{sec:exponentiation} (file \texttt{PowReduction.lean}); the
+reduction to the classical
 corner formula and the cases of scalar multiplication of
 Section~\ref{sec:multiplication}; and Examples~6.1 and~6.2. The build
 (\texttt{lake build}) reports no gaps (no \texttt{sorry}),
@@ -2067,7 +2079,10 @@ sign-reflected quotients $\infty/(-\infty)$ and $(-\infty)/(-\infty)$
 were not limit hulls, which led to the signed zero of
 Definition~\ref{def:division}. Not formalized are the claim of
 Definition~\ref{def:power} that the hull endpoints of a power are
-attained, and the reduction formulas for powers that follow it.
+attained for a general exponent interval (for point integer exponents
+it follows from the reduction formulas), and that the admissible domain
+consists exactly of the pairs on which every point of $I \times E$ lies
+in the domain of $\Vhat$.
 
 %====================================================================
 \section{Worked Examples and Classical Forms}\label{sec:applications}
@@ -2380,7 +2395,7 @@ form this reading is exact: the assigned interval is the set of all
 limits of the sequences fitting the form
 (Theorem~\ref{thm:limit-sets}). The algebraic results and these
 limit-set identifications are machine-checked in Lean~4 with Mathlib.
-A C++ reference implementation accompanied by a unit test suite of 128
+A C++ reference implementation accompanied by a unit test suite of 131
 tests exercises the framework computationally on representative cases.
 
 \subsection{Limitations and Open Questions}\label{sec:open-questions}
@@ -2505,13 +2520,14 @@ investigation:
     (fuzzy sets, rough sets, interval-valued probabilities).
 
   \item \textbf{Completing the formalization.} The algebraic core of
-    the theory, Proposition~\ref{prop:foundation-tight} and
-    Theorem~\ref{thm:limit-sets} are machine-checked in Lean~4 with
-    Mathlib (Section~\ref{sec:formalization}). Remaining is the
-    analysis of exponentiation in Definition~\ref{def:power}
-    (attainment of the hull endpoints, reduction formulas), which
-    needs a formal treatment of the continuity of $x \mapsto x^{y}$
-    on the admissible domain.
+    the theory, Proposition~\ref{prop:foundation-tight},
+    Theorem~\ref{thm:limit-sets} and the reduction formulas for point
+    integer exponents are machine-checked in Lean~4 with Mathlib
+    (Section~\ref{sec:formalization}). Remaining is the analysis of
+    exponentiation in Definition~\ref{def:power} for general exponent
+    intervals (attainment of the hull endpoints, the admissible
+    domain), which needs a formal treatment of the continuity of
+    $x \mapsto x^{y}$.
 
   \item \textbf{Estimation of additional indeterminate intervals.}
     Other indeterminate forms---possibly arising in specific
