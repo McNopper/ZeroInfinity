@@ -518,7 +518,7 @@ public:
      * indeterminate-form corner (0,0), (1, +/- inf), (+inf, 0): whenever
      * such a corner lies in [x0,x1] x [y0,y1] the hull contains 0 and +inf.
      * The corner (-inf, 0) is not indeterminate: (-inf)^0 = 1, as for every
-     * other nonzero base (paper §4.7, Theorem 6.1).
+     * other finite, nonzero base (paper §4.7, Theorem 6.1).
      * 
      * General approach: compute base^exp for all combinations of interval endpoints.
      * Scalar exponents are automatically converted to single-point intervals.
