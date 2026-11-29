@@ -22,30 +22,26 @@ in `lakefile.toml`). `#print axioms` shows that every theorem depends only on
 | Paper item | Status | Where |
 | --- | --- | --- |
 | Def. 3.1, 3.2 (interval numbers, point intervals), §3.1 hull | defined | `Basic.lean` |
-| Def. 4.1–4.6 (·, +, −, reciprocal, ÷, \|·\|), Def. 4.7 (power) | defined | `Mul.lean` … `Pow.lean` |
+| Def. 4.1–4.6 (·, +, −, reciprocal, ÷, \|·\|), Def. 4.7 (power) and its table of defined powers | defined | `Mul.lean` … `Pow.lean` |
 | Prop. 3.1 (hull well defined) | proved | `Embedding.lean` |
 | Prop. 5.2 (embedding of the extended reals) | proved | `Embedding.lean` |
-| Thm. 5.1 (unital magma: closure, identity, uniqueness) | proved | `Mul.lean` |
-| Prop. 5.3 (inclusion monotonicity), for ·, +, −, ^, \|·\| | proved | `Monotone.lean` |
+| Thm. 5.1 (commutative unital magma: closure, commutativity, identity, uniqueness) | proved | `Mul.lean`, `Algebra.lean` |
+| Prop. 5.3 (inclusion monotonicity), for ·, +, −, ^, \|·\|, with its corner lemma | proved | `Monotone.lean` |
 | Remark 5.4 (reciprocal and division: only `[0,0]` breaks monotonicity) | proved, with a proof instead of the finite check | `Reciprocal.lean` |
 | Prop. 5.5 (not associative), the counterexample | proved | `ClassicalForms.lean` |
+| Prop. 5.6 (addition is a commutative monoid) | proved | `Algebra.lean` |
+| Prop. 5.7 (negation: `-(-I) = I`, `-(I + J) = -J + -I`, `I - J = I + (-J)`, `-I = (-1) · I`) | proved | `Algebra.lean` |
+| Prop. 5.8 (lattice: join and meet, absorption) | proved | `Algebra.lean` |
+| Thm. 5.9 (**sub-distributivity**: `I · (J + K) ⊆ I · J + I · K`) | proved | `Distrib.lean` |
+| Prop. 5.10 (distributivity fails) | proved | `Distrib.lean` |
 | §6.1 sign-reflection identity, §6.3 table of classical forms | proved | `ClassicalForms.lean` |
 | §4.1 reduction to the classical formula, scalar multiplication | proved | `Examples.lean` |
 | Examples 6.1, 6.2 | proved | `Examples.lean` |
 
-## Structure beyond the paper
-
-The paper characterizes `(ℐ, ·)` as a unital magma and leaves distributivity
-open. The formalization establishes the complete picture.
-
-| Result | Status | Where |
-| --- | --- | --- |
-| Multiplication is commutative: `(ℐ, ·, I[1, 1])` is a *commutative* unital magma | proved | `Algebra.lean` |
-| Addition is associative and commutative with identity `I[0, 0]`: a commutative monoid | proved (`AddCommMonoid` instance) | `Algebra.lean` |
-| Negation: `-(-I) = I`, `-I = (-1) · I`, `-(I + J) = -J + -I`, `I - J = I + (-J)` | proved | `Algebra.lean` |
-| Join `I ⊔ J` and meet `I ⊓ J` are commutative, associative and idempotent, with absorption `I ⊓ (I ⊔ J) = I`; the join is the hull of the union, the meet the intersection | proved | `Algebra.lean` |
-| **Sub-distributivity**: `I · (J + K) ⊆ I · J + I · K` and `(I + J) · K ⊆ I · K + J · K` | proved | `Distrib.lean` |
-| Distributivity fails: `(-∞) · ((-∞) + [-∞, 0]) = [∞, ∞]`, but `(-∞) · (-∞) + (-∞) · [-∞, 0] = [-∞, ∞]` | proved | `Distrib.lean` |
+These results were obtained while proving the paper's content: the earlier
+version characterized `(ℐ, ·)` as a unital magma and left distributivity
+open. Asking the proof assistant which laws *do* hold produced
+`Algebra.lean` and `Distrib.lean`, now Section 5.3 of the paper.
 
 ## Not yet proved
 
@@ -53,16 +49,21 @@ open. The formalization establishes the complete picture.
   about sequences.
 - The admissible domain of Def. 4.7 and the reduction to corner formulas.
 
-## Findings that affect the paper
+## Findings that changed the paper
 
-- The proof of Prop. 5.3 uses a lemma the paper does not state
-  (`IntervalNumber.exists_corner_of_mem_V`).
-- Remark 5.4 is supported by a finite grid check; `Reciprocal.lean` gives a proof.
-- Def. 4.7 uses "`b ^ e` defined in the extended reals" without defining it;
-  `Pow.lean` supplies the table.
-- The limitation "no proven distributivity" can be replaced by the
-  sub-distributivity theorem of `Distrib.lean`, together with the counterexample
-  to distributivity.
+- The proof of Prop. 5.3 uses a lemma the paper did not state
+  (`IntervalNumber.exists_corner_of_mem_V`); the paper now states it as the
+  corner lemma.
+- Remark 5.4 was supported by a finite grid check; `Reciprocal.lean` gives a
+  proof, and the paper now gives it too.
+- Def. 4.7 used "`b ^ e` defined in the extended reals" without defining it;
+  `Pow.lean` supplies the table, now in the paper.
+- The limitation "no proven distributivity" is replaced by
+  `Distrib.lean`: sub-distributivity holds, distributivity fails.
 - The sign-reflected quotients `(+∞) / (-∞) = I[0, ∞]` and
   `(-∞) / (-∞) = I[-∞, 0]` do not contain the limits of `n / (-n)` and
-  `(-n) / (-n)`.
+  `(-n) / (-n)`; the paper documents this as a limitation.
+- In floating point, `a * (b + c)` and `a * b + a * c` round along different
+  paths and can differ by a few ulps; the inclusion laws hold exactly only
+  in `ℝ ∪ {±∞}`. The paper documents this, and a C++ test pins the
+  example.

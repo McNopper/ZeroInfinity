@@ -35,6 +35,10 @@
 # CMake
 build/
 
+# Python bytecode
+__pycache__/
+*.pyc
+
 # LaTeX build artifacts
 *.aux
 *.bbl

@@ -1,6 +1,6 @@
 # Interval Numbers: A Formal Algebraic Framework for Indeterminate Forms
 
-*by Norbert Nopper*
+by Norbert Nopper
 
 ## Overview
 
@@ -14,10 +14,12 @@ defines closed intervals in the extended real line $\overline{\mathbb{R}}$ as
 *interval numbers*. On this basis the paper develops a complete arithmetic on
 the set $\mathcal{I}$ — addition, subtraction, multiplication, division,
 reciprocal, absolute value, and exponentiation — and proves that
-$(\mathcal{I}, \cdot)$ is a *unital magma* with identity $[1,1]_{\mathrm{in}}$:
-closed under multiplication, but neither associative (an explicit
-counterexample is given) nor monoidal. The framework recovers classical real
-arithmetic on degenerate intervals while assigning consistent algebraic
+$(\mathcal{I}, \cdot)$ is a *commutative* unital magma with identity
+$[1,1]_{\mathrm{in}}$: closed under multiplication, but neither associative
+(an explicit counterexample is given) nor monoidal. Addition makes
+$\mathcal{I}$ a commutative monoid, and multiplication is sub-distributive
+over addition; distributivity itself fails. The framework recovers classical
+real arithmetic on degenerate intervals while assigning consistent algebraic
 meaning to the seven classical indeterminate forms $0 \cdot \infty$,
 $\infty - \infty$, $\tfrac{0}{0}$, $\tfrac{\infty}{\infty}$, $0^0$,
 $1^\infty$, and $\infty^0$. The foundation rule is a *directional
@@ -26,7 +28,8 @@ Pryce & Corliss 2006), which assigns the two-sided hull
 $[-\infty, \infty]$ to $0 \cdot \infty$; the tighter one-sided
 intervals are what give the algebraic-structure analysis its content.
 
-A C++ reference implementation with a Google Test suite (99 tests) is
+The algebraic results are machine-checked in Lean 4 with Mathlib, and a
+C++ reference implementation with a Google Test suite (118 tests) is
 provided as a conformance artefact.
 
 ## The paper
@@ -40,10 +43,31 @@ Rebuild with any modern LaTeX engine:
 latexmk -pdf paper.tex
 ```
 
+## Formal verification
+
+The directory [`lean/`](lean/) contains a Lean 4 (v4.36.0) formalization with
+Mathlib (v4.36.0). It proves the hull being well defined, the embedding of
+the extended reals, the unital-magma theorem with commutativity, inclusion
+monotonicity and its single obstruction, non-associativity, the classical
+indeterminate forms, the sign-reflection identity, the commutative-monoid
+structure of addition, negation, the lattice structure, sub-distributivity,
+and the failure of distributivity — with no gaps and only the standard
+axioms of Lean.
+
+```sh
+cd lean
+lake exe cache get   # once: downloads the prebuilt Mathlib
+lake build
+lake lint
+```
+
+See [`lean/README.md`](lean/README.md) for the coverage table and the
+findings that changed the paper.
+
 ## Reference implementation
 
 The C++ reference implementation lives in [`test/`](test/) and provides an
-`IntervalNumber` class plus 99 Google Test unit tests verifying the
+`IntervalNumber` class plus 118 Google Test unit tests verifying the
 operations and identities stated in the paper.
 
 ```bash
