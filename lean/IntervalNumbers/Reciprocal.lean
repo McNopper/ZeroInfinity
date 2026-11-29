@@ -20,9 +20,9 @@ grid check of the paper.
 * `IntervalNumber.recip_recip`, `IntervalNumber.le_div_mul`: the reciprocal is an involution on
   the divisors that avoid `0` and are not infinite points, and `I ≤ (I ÷ J) · J` for them.
 
-The last two are not stated as results of the paper; the conformance tests of the C++
-implementation check them, and they are proved here so that those tests assert proved
-properties.
+The last two are stated in paper §4.5, in the paragraph on the reciprocal as an inverse. The
+conformance tests of the C++ implementation check them, and they are proved here so that those
+tests assert proved properties.
 -/
 
 open scoped IntervalNumber
@@ -132,8 +132,8 @@ theorem inv_mul_self {y : EReal} (hb : y ≠ ⊥) (ht : y ≠ ⊤) (h0 : y ≠ 0
 
 /-- **The reciprocal is an involution** on the divisors that avoid `0` and are not infinite points.
 The two infinite points are excluded because `1 / I[∞, ∞]` is the zero of Rule I and
-`1 / I[-∞, -∞]` the zero of Rule II, whose reciprocal is the full range. Not stated in the paper;
-the conformance tests of the implementation check it. -/
+`1 / I[-∞, -∞]` the zero of Rule II, whose reciprocal is the full range (paper §4.5, the paragraph
+on the reciprocal as an inverse; the conformance tests of the implementation check it). -/
 theorem recip_recip {J : IntervalNumber} (h0 : (0 : EReal) ∉ J.toSet) (ht : J ≠ point ∞)
     (hb : J ≠ point ⊥) : recip (recip J) = J := by
   have hlot : J.lo ≠ ⊤ := lo_ne_top_of_ne ht
@@ -222,8 +222,8 @@ theorem le_mul_mul_of_inv (I J K : IntervalNumber) {y k : EReal}
         _ ≤ (I * K * J).hi := hhi2
 
 /-- **Division undoes multiplication** by a divisor that avoids `0` and is not an infinite point:
-`I ≤ (I ÷ J) · J`. The inclusion cannot be an equality, since multiplication is not associative.
-Not stated in the paper; the conformance tests of the implementation check it. -/
+`I ≤ (I ÷ J) · J`. The inclusion need not be an equality in general (paper §4.5, the paragraph on
+the reciprocal as an inverse; the conformance tests of the implementation check it). -/
 theorem le_div_mul (I : IntervalNumber) {J : IntervalNumber} (h0 : (0 : EReal) ∉ J.toSet)
     (ht : J ≠ point ∞) (hb : J ≠ point ⊥) : I ≤ (I / J) * J := by
   rw [div_eq_of_ne (J := J) (fun h => hb (by rw [h]; exact IntervalNumber.ext (by simp) (by simp)))

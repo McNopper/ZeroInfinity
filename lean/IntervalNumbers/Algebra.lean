@@ -30,7 +30,10 @@ else. This file proves the laws that do hold on all of `ℐ`.
   `AddCommMonoid` instance they induce;
 * `IntervalNumber.neg`, `IntervalNumber.neg_add`, `IntervalNumber.sub_eq_add_neg`;
 * `IntervalNumber.join`, `IntervalNumber.meet` and their laws (join-semilattice, partial
-  meet, absorption).
+  meet, absorption);
+* `IntervalNumber.pair_lo_hi`, `IntervalNumber.abs_neg`: an interval number is the interval
+  between its own endpoints, and `|-I| = |I|` (not a paper item; the conformance tests of the
+  implementation check the second).
 -/
 
 open scoped IntervalNumber

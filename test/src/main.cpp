@@ -2561,7 +2561,7 @@ TEST(IntervalNumber, AbsoluteValue_IsMultiplicativeOnTheGrid)
 // ±m·2^e with 1 ≤ m ≤ 15 and |e| ≤ 6, together with 0 and ±inf (for divisors: ±2^e, whose
 // reciprocals are exact too). On such interval numbers the laws that Lean proves for the
 // arithmetic of the extended reals must hold exactly in the implementation, not only up to
-// rounding. Every law asserted below is proved in Lean and named where it is asserted, with
+// rounding. Every law asserted below is proved in Lean, and the comments say where, with
 // one exception, which is marked as such: |I · J| = |I| · |J|. A fixed seed makes every run
 // the same. The tests are finite conformance checks with a reproducible seed, not proofs.
 // =====================================================================
