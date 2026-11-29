@@ -1227,6 +1227,18 @@ $\lvert \inI{-5, 3} \rvert = \inI{0, 5}$.
 $\lvert \inI{-\infty, 0} \rvert = \inI{0, \infty}$.
 $\lvert \inI{0, \infty} \rvert = \inI{0, \infty}$.
 
+\paragraph{Multiplicativity.} The absolute value is multiplicative,
+\[
+\lvert I \cdot J \rvert = \lvert I \rvert \cdot \lvert J \rvert
+\qquad \text{for all } I, J \in \Iset.
+\]
+The sign of a factor cannot in general be moved out of a product
+(Proposition~\ref{prop:neg-mul}), so this is not a matter of reducing to
+nonnegative factors. It is machine-checked (\texttt{lean/\ab
+IntervalNumbers/\ab AbsoluteValue.lean}, \texttt{abs\_\ab mul}) and
+exercised on all pairs of grid interval numbers by the test
+\texttt{AbsoluteValue\_\ab Is\ab Multiplicative\ab On\ab The\ab Grid}.
+
 \subsection{Exponentiation}\label{sec:exponentiation}
 
 % The heading, its introductory sentence and the table stay on one page.
