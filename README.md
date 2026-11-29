@@ -40,7 +40,7 @@ corner formula of the power, associativity of multiplication on the
 interval numbers that do not contain $0$, and the extent to which
 negation commutes with multiplication: every numbered result of the
 paper is machine-checked. A C++ reference implementation (C++23) with a
-Google Test suite (143 tests) is provided as a conformance artefact.
+Google Test suite (144 tests) is provided as a conformance artefact.
 
 ## The paper
 
@@ -130,11 +130,13 @@ findings that changed the paper.
 ## Reference implementation
 
 The C++ reference implementation lives in [`test/`](test/) and provides an
-`IntervalNumber` class plus 143 Google Test unit tests verifying the
+`IntervalNumber` class plus 144 Google Test unit tests verifying the
 operations and identities stated in the paper: exhaustively on the 28
 interval numbers with endpoints in $\{-\infty, -2, -1, 0, 1, 2, +\infty\}$,
 and on 20000 random interval numbers per family of laws, drawn with a
 fixed seed from endpoints on which the arithmetic of `double` is exact.
+Every law the tests assert is proved in Lean, except one, which the tests
+mark as unproved: $|I \cdot J| = |I| \cdot |J|$.
 
 ```bash
 cd test

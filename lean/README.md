@@ -32,10 +32,10 @@ lake env lean /tmp/Axioms.lean \
   | sed -E 's/.*depends on axioms: //' | sort | uniq -c
 ```
 
-At the time of writing, the output is one line per theorem, 599 in total:
+At the time of writing, the output is one line per theorem, 608 in total:
 
 ```text
-    598 [propext, Classical.choice, Quot.sound]
+    607 [propext, Classical.choice, Quot.sound]
       1 [propext, Quot.sound]
 ```
 
@@ -68,6 +68,7 @@ and lists two of them).
 | Prop. 5.10 (distributivity fails) | proved | `Distrib.lean` |
 | Prop. 5.11 (**associativity away from zero**: `(P · Q) · K = P · (Q · K)` when no factor contains `0`; the interval numbers not containing `0` form a `CommMonoid`) | proved (`mul_assoc_of_notMem_zero`, `WithoutZero`) | `Assoc.lean` |
 | Prop. 5.12 (**negation and multiplication**: `(-I) · J = -(I · J)` when no endpoint of `I` is `0` or no endpoint of `J` is infinite; not in general: `I[0, 2] · I[-∞, -1]` is a counterexample, and at point intervals the failure is the counterexample of Prop. 5.5) | proved (`neg_mul_eq`, `neg_mul_ne`, `neg_mul_ne_point`) | `Monotone.lean`, `Assoc.lean` |
+| Not a numbered item. §4.5, "The reciprocal as an inverse": `1 / (1 / J) = J` and `I ≤ (I ÷ J) · J` for a divisor that avoids `0` and is not an infinite point; and `\|-I\| = \|I\|` | proved (`recip_recip`, `le_div_mul`; `abs_neg`) | `Reciprocal.lean`, `Algebra.lean` |
 | Thm. 6.1 (limit sets of the classical forms: `L(0/0) = [-∞, ∞]`, `L(∞/∞) = L((-∞)/(-∞)) = [0, ∞]`, `L(∞/(-∞)) = L((-∞)/∞) = [-∞, 0]`, `L(0⁰) = L(1^±∞) = L(∞⁰) = [0, ∞]`, `L((-∞)⁰) = {1}`) | proved | `ClassicalLimits.lean` |
 | Thm. 6.2 (**soundness of composite expressions**: the interval value of an expression over `+, -, ·, ÷, \|·\|` and an admissible power contains its real value, and the limits of the real values; the real value is chosen per occurrence of a leaf, so two occurrences of one interval number may carry different values) | proved (`Valuation`, `Expr`, `ival`, `rval`, `sound`, `sound_of_tendsto`) | `Soundness.lean` |
 | §6.1 sign-reflection identity, §6.3 table of classical forms | proved | `ClassicalForms.lean` |
@@ -77,6 +78,13 @@ and lists two of them).
 
 No item of the paper is left unproved. The paper's inline numerical examples
 and the worked limits of its §6.5 are illustrations of the results above.
+
+The tests of the implementation assert laws, and each law they assert is
+proved in this library, with one exception, which the tests say so:
+`|I · J| = |I| · |J|` (the tests `AbsoluteValue_IsMultiplicativeOnTheGrid`
+and `Conformance_RandomLaws`). It holds on all pairs of grid interval
+numbers and on the random pairs of the tests; the paper does not state
+it, and no theorem proves it.
 
 The correspondence between the paper and the formalization is checked by a
 script (from the repository root):
@@ -189,3 +197,8 @@ open. Asking the proof assistant which laws *do* hold produced
   the law is the associativity of `(-1)`, `I` and `J`, and at point
   intervals its failure is the counterexample of Prop. 5.5
   (`neg_mul_ne_point`). The paper states both as Proposition 5.12.
+- A review found that the randomized tests asserted three more laws that
+  no theorem proved: `1 / (1 / J) = J`, `I ≤ (I ÷ J) · J` and `|-I| = |I|`.
+  They are proved now (`Reciprocal.lean`, `Algebra.lean`), and the paper
+  states the first two in §4.5. A fourth, `|I · J| = |I| · |J|`, is left
+  unproved and marked as such in the tests.
