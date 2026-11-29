@@ -24,6 +24,7 @@ in `lakefile.toml`). `#print axioms` shows that every theorem depends only on
 | Def. 3.1, 3.2 (interval numbers, point intervals), §3.1 hull | defined | `Basic.lean` |
 | Def. 4.1–4.6 (·, +, −, reciprocal, ÷, \|·\|), Def. 4.7 (power) and its table of defined powers | defined | `Mul.lean` … `Pow.lean` |
 | Prop. 3.1 (hull well defined) | proved | `Embedding.lean` |
+| Prop. 3.2 (tightness of the foundation intervals: `L⁺ = [0, ∞]`, `L⁻ = [-∞, 0]`) | proved | `Limits.lean` |
 | Prop. 5.2 (embedding of the extended reals) | proved | `Embedding.lean` |
 | Thm. 5.1 (commutative unital magma: closure, commutativity, identity, uniqueness) | proved | `Mul.lean`, `Algebra.lean` |
 | Prop. 5.3 (inclusion monotonicity), for ·, +, −, ^, \|·\|, with its corner lemma | proved | `Monotone.lean` |
@@ -45,8 +46,9 @@ open. Asking the proof assistant which laws *do* hold produced
 
 ## Not yet proved
 
-- Prop. 3.2 and the limit witnesses (§3.7, §4.7, §6.4): these are statements
-  about sequences.
+- The limit witnesses of §4.7 and §6.3 for the remaining classical
+  indeterminate forms (limits of sequences involving `exp`, `log` and
+  general powers).
 - The admissible domain of Def. 4.7 and the reduction to corner formulas.
 
 ## Findings that changed the paper

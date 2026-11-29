@@ -9,6 +9,7 @@ public import IntervalNumbers.Distrib
 public import IntervalNumbers.Div
 public import IntervalNumbers.Embedding
 public import IntervalNumbers.Examples
+public import IntervalNumbers.Limits
 public import IntervalNumbers.Mul
 public import IntervalNumbers.Pow
 public import IntervalNumbers.Order

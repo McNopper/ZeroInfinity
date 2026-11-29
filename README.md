@@ -46,8 +46,9 @@ latexmk -pdf paper.tex
 ## Formal verification
 
 The directory [`lean/`](lean/) contains a Lean 4 (v4.36.0) formalization with
-Mathlib (v4.36.0). It proves the hull being well defined, the embedding of
-the extended reals, the unital-magma theorem with commutativity, inclusion
+Mathlib (v4.36.0). It proves the hull being well defined, the tightness of the
+foundation intervals, the embedding of the extended reals, the unital-magma
+theorem with commutativity, inclusion
 monotonicity and its single obstruction, non-associativity, the classical
 indeterminate forms, the sign-reflection identity, the commutative-monoid
 structure of addition, negation, the lattice structure, sub-distributivity,

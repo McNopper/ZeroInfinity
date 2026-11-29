@@ -643,7 +643,8 @@ addressed by the parametric witness below.
 \end{itemize}
 
 A parametric witness for any $c \in [0, \infty)$ is $a_n = c/n$,
-$b_n = n$, giving $a_n b_n = c$ for all $n$; together with Sequence C,
+$b_n = n$, giving $a_n b_n = c$ for all $n \ge 1$; together with
+Sequence C,
 this shows every value of $\inI{0, \infty}$ is attainable as a limit.
 
 \begin{figure}[H]
@@ -666,7 +667,7 @@ this shows every value of $\inI{0, \infty}$ is attainable as a limit.
 
 For any $c \in (-\infty, 0]$, the parametric sequences $a_n = -c/n$,
 $b_n = -n$ (with $a_n \ge 0$ since $c \le 0$) give $a_n b_n = c$ for
-all $n$, completing the witness for $\inI{-\infty, 0}$.
+all $n \ge 1$, completing the witness for $\inI{-\infty, 0}$.
 
 \begin{proposition}[Tightness of the foundation intervals]\label{prop:foundation-tight}
 Let
@@ -1695,7 +1696,8 @@ Mathlib~\cite{mathlib2020}; the sources are in the directory
 structure with two extended-real endpoints and a proof that they are
 ordered, and the value maps, candidate sets, hulls and operations of
 Section~\ref{sec:operations} are defined literally as in this paper.
-The following results are proved: Proposition~\ref{prop:hull};
+The following results are proved: Propositions~\ref{prop:hull}
+and~\ref{prop:foundation-tight};
 Theorem~\ref{thm:closure}; Propositions~\ref{prop:embedding},
 \ref{prop:monotone} and~\ref{prop:non-assoc};
 Remark~\ref{rem:recip-nonmono}; Propositions~\ref{prop:add-monoid},
@@ -1731,10 +1733,10 @@ obtained by asking the proof assistant for the laws that
 multiplication and addition do satisfy; and the counterexamples of
 Propositions~\ref{prop:non-assoc} and~\ref{prop:non-distrib} and the
 identity of Section~\ref{sec:algebraic-consistency} are regression
-tests in the C++ suite. Not formalized are
-Proposition~\ref{prop:foundation-tight} and the limit witnesses of
-Sections~\ref{sec:rule-justification} and~\ref{sec:classical-forms},
-which are statements about sequences, the claim of
+tests in the C++ suite. Not formalized are the limit witnesses of
+Sections~\ref{sec:rule-justification} and~\ref{sec:classical-forms}
+beyond Proposition~\ref{prop:foundation-tight}, which involve
+exponentials, logarithms and general powers, the claim of
 Definition~\ref{def:power} that the hull endpoints of a power are
 attained, and the reduction formulas for powers that follow it.
 
@@ -1891,7 +1893,7 @@ For $\dfrac{0}{0} = \inI{-\infty, \infty}$:
 \lim_{x \to 0^{-}}\frac{x}{x^{2}} = -\infty.
 \]
 For any finite $c \in \mathbb{R}$, the parametric sequences
-$a_n = c/n$, $b_n = 1/n$ satisfy $a_n/b_n = c$ for all $n$,
+$a_n = c/n$, $b_n = 1/n$ satisfy $a_n/b_n = c$ for all $n \ge 1$,
 demonstrating that every value of $\mathbb{R}$ is attainable.
 
 For $1^\infty = \inI{0, \infty}$, the endpoints are realized by
@@ -2070,14 +2072,16 @@ investigation:
     (fuzzy sets, rough sets, interval-valued probabilities).
 
   \item \textbf{Completing the formalization.} The algebraic core of
-    the theory is machine-checked in Lean~4 with Mathlib
-    (Section~\ref{sec:formalization}). Remaining are the statements
-    about limits---Proposition~\ref{prop:foundation-tight} and the
+    the theory, and Proposition~\ref{prop:foundation-tight}, are
+    machine-checked in Lean~4 with Mathlib
+    (Section~\ref{sec:formalization}). Remaining are the limit
     witnesses of Sections~\ref{sec:rule-justification}
-    and~\ref{sec:classical-forms}---and the analysis of
+    and~\ref{sec:classical-forms} beyond
+    Proposition~\ref{prop:foundation-tight}, and the analysis of
     exponentiation in Definition~\ref{def:power} (attainment of the
     hull endpoints, reduction formulas), which need a formal treatment
-    of convergence in $\Rext$ and of continuity of $x \mapsto x^{y}$.
+    of convergence in $\Rext$, of the elementary functions, and of
+    continuity of $x \mapsto x^{y}$.
 
   \item \textbf{Estimation of additional indeterminate intervals.}
     Other indeterminate forms---possibly arising in specific
