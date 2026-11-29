@@ -21,10 +21,10 @@ in `lakefile.toml`). `#print axioms` shows that every theorem depends only on
 
 | Paper item | Status | Where |
 | --- | --- | --- |
-| Def. 3.1, 3.2 (interval numbers, point intervals), §3.1 hull | defined | `Basic.lean` |
+| Def. 3.2, 3.3 (interval numbers, point intervals), §3.1 hull | defined | `Basic.lean` |
 | Def. 4.1–4.6 (·, +, −, reciprocal, ÷, \|·\|), Def. 4.7 (power) and its table of defined powers | defined | `Mul.lean` … `Pow.lean` |
 | Prop. 3.1 (hull well defined) | proved | `Embedding.lean` |
-| Prop. 3.2 (tightness of the foundation intervals: `L⁺ = [0, ∞]`, `L⁻ = [-∞, 0]`) | proved | `Limits.lean` |
+| Prop. 3.5 (tightness of the foundation intervals: `L⁺ = [0, ∞]`, `L⁻ = [-∞, 0]`) | proved | `Limits.lean` |
 | Prop. 5.2 (embedding of the extended reals) | proved | `Embedding.lean` |
 | Thm. 5.1 (commutative unital magma: closure, commutativity, identity, uniqueness) | proved | `Mul.lean`, `Algebra.lean` |
 | Prop. 5.3 (inclusion monotonicity), for ·, +, −, ^, \|·\|, with its corner lemma | proved | `Monotone.lean` |

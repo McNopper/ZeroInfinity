@@ -12,7 +12,7 @@ public import Mathlib.Data.Set.Insert
 # Interval numbers (paper §3)
 
 An *interval number* is a closed interval `[x₀, x₁]` of the extended real line `EReal`, given by
-its endpoints with `x₀ ≤ x₁` (paper Def. 3.1). This file defines interval numbers, the point
+its endpoints with `x₀ ≤ x₁` (paper Def. 3.2). This file defines interval numbers, the point
 intervals (Def. 3.2) and the interval hull of a set of extended reals (paper §3.1).
 
 ## Main declarations
@@ -27,7 +27,7 @@ In the extended real line, `∞` denotes `+∞` and `-∞` denotes `-∞`.
 -/
 
 /-- An **interval number** `[x₀, x₁]`: a closed interval in the extended real line, given by its
-endpoints with `x₀ ≤ x₁` (paper Def. 3.1). -/
+endpoints with `x₀ ≤ x₁` (paper Def. 3.2). -/
 @[ext]
 structure IntervalNumber where
   /-- The lower endpoint `x₀`. -/

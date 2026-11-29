@@ -8,11 +8,11 @@ public import Mathlib.Topology.Algebra.Order.Field
 @[expose] public section
 
 /-!
-# Tightness of the foundation intervals (paper §3.7, Proposition 3.2)
+# Tightness of the foundation intervals (paper §3.6, Proposition 3.5)
 
 Let `L⁺` be the set of limits, in the extended real line, of the products `a n * b n` over real
 sequences with `a n ≥ 0`, `a n → 0` and `b n → +∞`, and let `L⁻` be defined analogously with
-`b n → -∞`. This file proves **Proposition 3.2**: `L⁺ = [0, ∞]` and `L⁻ = [-∞, 0]`, so that the
+`b n → -∞`. This file proves **Proposition 3.5**: `L⁺ = [0, ∞]` and `L⁻ = [-∞, 0]`, so that the
 hulls of the two limit sets are exactly the foundation intervals `Ω = I[0, ∞]` and
 `-Ω = I[-∞, 0]`, and no smaller closed interval contains all the admissible limits.
 
@@ -20,7 +20,7 @@ hulls of the two limit sets are exactly the foundation intervals `Ω = I[0, ∞]
 
 * `IntervalNumber.Lpos`, `IntervalNumber.Lneg`: the limit sets `L⁺` and `L⁻`;
 * `IntervalNumber.Lpos_eq`, `IntervalNumber.Lneg_eq`: the two equalities with intervals;
-* `IntervalNumber.hullSet_Lpos`, `IntervalNumber.hullSet_Lneg`: Proposition 3.2.
+* `IntervalNumber.hullSet_Lpos`, `IntervalNumber.hullSet_Lneg`: Proposition 3.5.
 -/
 
 open Filter Topology
@@ -32,13 +32,13 @@ noncomputable section
 namespace IntervalNumber
 
 /-- The set `L⁺` of the limits of `a n * b n` over all real sequences `a`, `b` with `a n ≥ 0`,
-`a n → 0` and `b n → +∞` (paper Proposition 3.2). -/
+`a n → 0` and `b n → +∞` (paper Proposition 3.5). -/
 def Lpos : Set EReal :=
   {l | ∃ a b : ℕ → ℝ, (∀ n, 0 ≤ a n) ∧ Tendsto a atTop (𝓝 0) ∧ Tendsto b atTop atTop ∧
     Tendsto (fun n => ((a n * b n : ℝ) : EReal)) atTop (𝓝 l)}
 
 /-- The set `L⁻` of the limits of `a n * b n` over all real sequences `a`, `b` with `a n ≥ 0`,
-`a n → 0` and `b n → -∞` (paper Proposition 3.2). -/
+`a n → 0` and `b n → -∞` (paper Proposition 3.5). -/
 def Lneg : Set EReal :=
   {l | ∃ a b : ℕ → ℝ, (∀ n, 0 ≤ a n) ∧ Tendsto a atTop (𝓝 0) ∧ Tendsto b atTop atBot ∧
     Tendsto (fun n => ((a n * b n : ℝ) : EReal)) atTop (𝓝 l)}
@@ -182,9 +182,9 @@ theorem bot_mem_Lneg : (⊥ : EReal) ∈ Lneg := by
     (fun n => by positivity) tendsto_inv_add_one tendsto_neg_add_one_sq_atBot ?_
   exact Tendsto.congr' (Eventually.of_forall fun n => (hprod n).symm) tendsto_coe_neg_add_one_atBot
 
-/-! ### Proposition 3.2 -/
+/-! ### Proposition 3.5 -/
 
-/-- **Proposition 3.2**, for Rule I: `L⁺` is exactly the foundation interval `Ω = I[0, ∞]`. -/
+/-- **Proposition 3.5**, for Rule I: `L⁺` is exactly the foundation interval `Ω = I[0, ∞]`. -/
 theorem Lpos_eq : Lpos = Set.Icc 0 ⊤ := by
   refine subset_antisymm Lpos_subset ?_
   rintro c hc
@@ -193,7 +193,7 @@ theorem Lpos_eq : Lpos = Set.Icc 0 ⊤ := by
   · lift c to ℝ using ⟨hct, ne_of_gt (lt_of_lt_of_le (EReal.bot_lt_coe 0) hc.1)⟩
     exact coe_mem_Lpos (EReal.coe_nonneg.mp hc.1)
 
-/-- **Proposition 3.2**, for Rule II: `L⁻` is exactly the foundation interval `-Ω = I[-∞, 0]`. -/
+/-- **Proposition 3.5**, for Rule II: `L⁻` is exactly the foundation interval `-Ω = I[-∞, 0]`. -/
 theorem Lneg_eq : Lneg = Set.Icc ⊥ 0 := by
   refine subset_antisymm Lneg_subset ?_
   rintro c hc
@@ -202,13 +202,13 @@ theorem Lneg_eq : Lneg = Set.Icc ⊥ 0 := by
   · lift c to ℝ using ⟨ne_of_lt (lt_of_le_of_lt hc.2 (EReal.coe_lt_top 0)), hcb⟩
     exact coe_mem_Lneg (EReal.coe_nonpos.mp hc.2)
 
-/-- **Proposition 3.2 (tightness of the foundation intervals)**: the hull of `L⁺` is `Ω`. -/
+/-- **Proposition 3.5 (tightness of the foundation intervals)**: the hull of `L⁺` is `Ω`. -/
 theorem hullSet_Lpos : hullSet Lpos = some I[0, ∞] := by
   rw [ofPair_eq le_top]
   exact hullSet_eq ⟨0, coe_mem_Lpos le_rfl⟩ le_top (coe_mem_Lpos le_rfl) top_mem_Lpos
     (fun c hc => (Lpos_subset hc).1) (fun c hc => (Lpos_subset hc).2)
 
-/-- **Proposition 3.2 (tightness of the foundation intervals)**: the hull of `L⁻` is `-Ω`. -/
+/-- **Proposition 3.5 (tightness of the foundation intervals)**: the hull of `L⁻` is `-Ω`. -/
 theorem hullSet_Lneg : hullSet Lneg = some I[-∞, 0] := by
   rw [EReal.neg_top, ofPair_eq bot_le]
   exact hullSet_eq ⟨⊥, bot_mem_Lneg⟩ bot_le bot_mem_Lneg (coe_mem_Lneg le_rfl)
