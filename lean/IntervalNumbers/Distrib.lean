@@ -5,14 +5,15 @@ public import IntervalNumbers.Algebra
 @[expose] public section
 
 /-!
-# Sub-distributivity (paper §5)
+# Sub-distributivity (paper §5.3, Theorem 5.9 and Proposition 5.10)
 
-The paper records that "a precise statement of distributivity for `ℐ` is not given". This file
-supplies it. Multiplication is **sub-distributive** over addition in both arguments,
+Multiplication is **sub-distributive** over addition in both arguments,
 
 `I · (J + K) ≤ I · J + I · K` and `(I + J) · K ≤ I · K + J · K`,
 
-where `≤` is inclusion of intervals, while distributivity itself fails.
+where `≤` is inclusion of intervals, while distributivity itself fails
+(Proposition 5.10). An earlier version of the paper listed distributivity among its
+limitations; this file is the proof that settled the question.
 
 The product is the hull of the value map `𝒱` evaluated at the corners. Writing `Vlo i a` and
 `Vhi i a` for the least and the greatest element of `𝒱(i, a)`, everything reduces to four

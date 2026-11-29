@@ -18,11 +18,11 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 
 ## Note on `epow`
 
-Paper Def. 4.7 uses the value `{b ^ e}` "if `b ^ e` is defined in the extended real line" without
-tabulating when that is the case; the §3.1 table of defined operations covers only `+`, `-`, `·`
-and `/`. `epow` supplies the standard table: positive bases carry every exponent, `0 ^ e` is `0`
-for `e > 0` and undefined for `e < 0`, negative bases carry integer exponents only, and the
-indeterminate-form points `(0, 0)`, `(1, ±∞)` and `(±∞, 0)` are undefined.
+Paper Def. 4.7 uses the value `{b ^ e}` "if `b ^ e` is defined in the extended real line"; the
+table of defined powers is stated right before the definition, and `epow` is that table:
+positive bases carry every exponent, `0 ^ e` is
+`0` for `e > 0` (including `e = ∞`) and undefined otherwise, negative bases carry integer exponents
+only, and the indeterminate-form points `(0, 0)`, `(1, ±∞)` and `(±∞, 0)` are undefined.
 -/
 
 open scoped IntervalNumber
@@ -39,7 +39,7 @@ def epow : EReal → EReal → Option EReal
       else if b = 0 then if 0 < e then some 0 else none
       else if e = ⌊e⌋ then some ((b ^ ⌊e⌋ : ℝ) : EReal) else none
   | (b : ℝ), ⊤ => if 1 < b then some ⊤ else if b < 1 ∧ 0 ≤ b then some 0 else none
-  | (b : ℝ), ⊥ => if 1 < b then some 0 else if b < 1 ∧ 0 ≤ b then some ⊤ else none
+  | (b : ℝ), ⊥ => if 1 < b then some 0 else if 0 < b ∧ b < 1 then some ⊤ else none
   | ⊤, (e : ℝ) => if 0 < e then some ⊤ else if e < 0 then some 0 else none
   | ⊥, (e : ℝ) =>
       if e = ⌊e⌋ then

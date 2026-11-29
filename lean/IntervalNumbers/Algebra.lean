@@ -5,17 +5,20 @@ public import IntervalNumbers.Examples
 @[expose] public section
 
 /-!
-# Algebraic structure of the interval numbers (paper §5)
+# Algebraic structure of the interval numbers (paper §5.1, §5.3)
 
-The paper characterizes `(ℐ, ·)` as a unital magma and analyses nothing else. This file establishes
-the complete picture.
+The first version of the paper characterized `(ℐ, ·)` as a unital magma and analysed nothing
+else. This file proves the laws that do hold on all of `ℐ`.
 
-* Multiplication is **commutative**, so `(ℐ, ·, I[1, 1])` is a commutative unital magma.
+* Multiplication is **commutative** (Theorem 5.1), so `(ℐ, ·, I[1, 1])` is a commutative unital
+  magma.
 * Addition has the closed form `I + J = ⟨x₀ + y₀, H(x₁, y₁)⟩`, where `H` is the sum of the upper
   endpoints except at an indeterminate pair, where it is `∞`. Associativity of `+` therefore
   reduces to `H(H(a, b), c) = H(a, H(b, c))`, a statement about three extended reals. Hence
-  `(ℐ, +, I[0, 0])` is a **commutative monoid**.
-* Negation `I ↦ -I` is an involution with `-I = (-1) · I` and `I - J = I + (-J)`.
+  `(ℐ, +, I[0, 0])` is a **commutative monoid** (Proposition 5.6).
+* Negation `I ↦ -I` is an involution with `-I = (-1) · I`, `-(I + J) = -J + -I` and
+  `I - J = I + (-J)` (Proposition 5.7).
+* Join and meet make `ℐ` a lattice with absorption (Proposition 5.8).
 
 ## Main declarations
 
@@ -23,7 +26,8 @@ the complete picture.
 * `IntervalNumber.addHi`, `IntervalNumber.add_closed`: the closed form of addition;
 * `IntervalNumber.add_comm`, `IntervalNumber.add_assoc`, `IntervalNumber.add_zero`, and the
   `AddCommMonoid` instance they induce;
-* `IntervalNumber.neg`, `IntervalNumber.neg_add`, `IntervalNumber.sub_eq_add_neg`.
+* `IntervalNumber.neg`, `IntervalNumber.neg_add`, `IntervalNumber.sub_eq_add_neg`;
+* `IntervalNumber.join`, `IntervalNumber.meet` and their lattice laws.
 -/
 
 open scoped IntervalNumber
