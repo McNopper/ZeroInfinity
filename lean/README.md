@@ -9,10 +9,13 @@ using Lean 4 and Mathlib. Each theorem names the paper item it proves in its doc
 ```sh
 lake exe cache get   # once: downloads the prebuilt Mathlib
 lake build
+lake lint
 ```
 
 `lake build` exiting with `0` and no warning about `sorry` means that every
-theorem listed below is proved. `lake lint` runs the Mathlib style linters.
+theorem listed below is proved. `lake lint` runs the linters (`builtinLint = true`
+in `lakefile.toml`). `#print axioms` shows that every theorem depends only on
+`propext`, `Classical.choice` and `Quot.sound`, the standard axioms of Lean.
 
 ## What is proved
 
@@ -30,27 +33,36 @@ theorem listed below is proved. `lake lint` runs the Mathlib style linters.
 | §4.1 reduction to the classical formula, scalar multiplication | proved | `Examples.lean` |
 | Examples 6.1, 6.2 | proved | `Examples.lean` |
 
-Beyond the paper, `Algebra.lean` establishes structure the paper leaves open:
+## Structure beyond the paper
 
-| Result | Status |
-| --- | --- |
-| Multiplication is commutative (a *commutative* unital magma) | proved |
-| Addition is associative and commutative with identity `I[0, 0]`: a commutative monoid | proved (`AddCommMonoid` instance) |
-| Negation: `-(-I) = I`, `-I = (-1) · I`, `-(I + J) = -J + -I`, `I - J = I + (-J)` | proved |
+The paper characterizes `(ℐ, ·)` as a unital magma and leaves distributivity
+open. The formalization establishes the complete picture.
+
+| Result | Status | Where |
+| --- | --- | --- |
+| Multiplication is commutative: `(ℐ, ·, I[1, 1])` is a *commutative* unital magma | proved | `Algebra.lean` |
+| Addition is associative and commutative with identity `I[0, 0]`: a commutative monoid | proved (`AddCommMonoid` instance) | `Algebra.lean` |
+| Negation: `-(-I) = I`, `-I = (-1) · I`, `-(I + J) = -J + -I`, `I - J = I + (-J)` | proved | `Algebra.lean` |
+| Join `I ⊔ J` and meet `I ⊓ J` are commutative, associative and idempotent, with absorption `I ⊓ (I ⊔ J) = I`; the join is the hull of the union, the meet the intersection | proved | `Algebra.lean` |
+| **Sub-distributivity**: `I · (J + K) ⊆ I · J + I · K` and `(I + J) · K ⊆ I · K + J · K` | proved | `Distrib.lean` |
+| Distributivity fails: `(-∞) · ((-∞) + [-∞, 0]) = [∞, ∞]`, but `(-∞) · (-∞) + (-∞) · [-∞, 0] = [-∞, ∞]` | proved | `Distrib.lean` |
 
 ## Not yet proved
 
-- Prop. 3.2 and the limit witnesses (§3.7, §4.7, §6.4): these are statements about sequences.
+- Prop. 3.2 and the limit witnesses (§3.7, §4.7, §6.4): these are statements
+  about sequences.
 - The admissible domain of Def. 4.7 and the reduction to corner formulas.
-- Sub-distributivity `I · (J + K) ⊆ I · J + I · K`: it holds on the grid
-  `{-∞, -2, -1, 0, 1, 2, ∞}`, which is evidence, not a proof.
 
 ## Findings that affect the paper
 
 - The proof of Prop. 5.3 uses a lemma the paper does not state
   (`IntervalNumber.exists_corner_of_mem_V`).
 - Remark 5.4 is supported by a finite grid check; `Reciprocal.lean` gives a proof.
-- Def. 4.7 uses "`b ^ e` defined in the extended reals" without defining it; `Pow.lean`
-  supplies the table.
-- The sign-reflected quotients `(+∞) / (-∞) = I[0, ∞]` and `(-∞) / (-∞) = I[-∞, 0]` do not
-  contain the limits of `n / (-n)` and `(-n) / (-n)`.
+- Def. 4.7 uses "`b ^ e` defined in the extended reals" without defining it;
+  `Pow.lean` supplies the table.
+- The limitation "no proven distributivity" can be replaced by the
+  sub-distributivity theorem of `Distrib.lean`, together with the counterexample
+  to distributivity.
+- The sign-reflected quotients `(+∞) / (-∞) = I[0, ∞]` and
+  `(-∞) / (-∞) = I[-∞, 0]` do not contain the limits of `n / (-n)` and
+  `(-n) / (-n)`.

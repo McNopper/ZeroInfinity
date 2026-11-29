@@ -22,9 +22,9 @@ namespace IntervalNumber
 
 /-- The **reciprocal** `1 / J` of an interval number (paper Def. 4.4), by cases on the divisor.
 
-The point interval `I[0, 0]` is assigned the full range `I[-∞, ∞]` by convention, and so is a divisor
-that strictly contains zero, for which the exact reciprocal is the union of two unbounded branches
-of which the result is the convex hull. -/
+The point interval `I[0, 0]` is assigned the full range `I[-∞, ∞]` by convention, and so is a
+divisor that strictly contains zero, for which the exact reciprocal is the union of two unbounded
+branches of which the result is the convex hull. -/
 def recip (J : IntervalNumber) : IntervalNumber :=
   if J.lo = 0 ∧ J.hi = 0 then I[-∞, ∞]
   else if 0 < J.lo ∨ J.hi < 0 then I[J.hi⁻¹, J.lo⁻¹]

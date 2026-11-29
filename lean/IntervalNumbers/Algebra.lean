@@ -156,11 +156,13 @@ theorem add_closed (I J : IntervalNumber) :
   · by_cases hhi : AddIndet I.hi J.hi
     · simp only [addHi, hhi, ite_true]
       exact le_antisymm le_top
-        (Finset.le_sup (f := id) (mem_candAdd_iff (c := ⊤).mpr (Or.inr (Or.inr (Or.inr ⟨hhi, rfl⟩)))))
+        (Finset.le_sup (f := id)
+          (mem_candAdd_iff (c := ⊤).mpr (Or.inr (Or.inr (Or.inr ⟨hhi, rfl⟩)))))
     · simp only [addHi, hhi, ite_false]
       have hlo : I.lo + J.lo ≤ I.hi + J.hi := add_le_add' I.lo_le_hi J.lo_le_hi
       refine le_antisymm (Finset.sup_le ?_)
-        (Finset.le_sup (f := id) (mem_candAdd_iff (c := I.hi + J.hi).mpr (Or.inr (Or.inr (Or.inl rfl)))))
+        (Finset.le_sup (f := id)
+          (mem_candAdd_iff (c := I.hi + J.hi).mpr (Or.inr (Or.inr (Or.inl rfl)))))
       intro c hc
       rcases mem_candAdd_iff.mp hc with h | ⟨hl, h⟩ | h | ⟨hc, h⟩
       · rw [h]
@@ -190,12 +192,12 @@ theorem add_assoc (I J K : IntervalNumber) : I + J + K = I + (J + K) := by
 /-- `I[0, 0]` is a right identity of addition. -/
 theorem add_zero (I : IntervalNumber) : I + point 0 = I := by
   rw [add_closed]
-  simp [addHi_zero, point_lo, point_hi, add_zero]
+  simp [addHi_zero, point_lo, point_hi]
 
 /-- `I[0, 0]` is a left identity of addition. -/
 theorem zero_add (I : IntervalNumber) : point 0 + I = I := by
   rw [add_closed]
-  simp [zero_addHi, point_lo, point_hi, zero_add]
+  simp [zero_addHi, point_lo, point_hi]
 
 instance : Zero IntervalNumber := ⟨point 0⟩
 
@@ -238,8 +240,7 @@ theorem neg_eq_scalar (I : IntervalNumber) : -I = point ((-1 : ℝ) : EReal) * I
   have hle : -I.hi ≤ -I.lo := EReal.neg_le_neg_iff.mpr I.lo_le_hi
   rw [smul_eq_of_ne_zero (by norm_num) I]
   ext <;>
-    simp only [neg_lo, neg_hi, ofPair_lo, ofPair_hi, neg_one_mul, min_eq_right hle,
-      min_eq_left hle, max_eq_left hle, max_eq_right hle]
+    simp only [neg_lo, neg_hi, ofPair_lo, ofPair_hi, neg_one_mul, min_eq_right hle, max_eq_left hle]
 
 theorem top_add_bot : (⊤ : EReal) + ⊥ = ⊥ := EReal.add_eq_bot_iff.mpr (Or.inr rfl)
 
@@ -295,14 +296,14 @@ theorem Vsub_eq_Vadd_neg (a b : EReal) : Vsub a b = Vadd a (-b) := by
   rcases eq_or_ne a b with rfl | hab
   · by_cases ht : a = ⊤
     · subst ht
-      rw [if_pos ⟨rfl, Or.inl rfl⟩, if_pos (Or.inl ⟨rfl, EReal.neg_top⟩)]
+      rw [ite_eq_left ⟨rfl, Or.inl rfl⟩, ite_eq_left (Or.inl ⟨rfl, EReal.neg_top⟩)]
     · by_cases hb : a = ⊥
       · subst hb
-        rw [if_pos ⟨rfl, Or.inr rfl⟩, if_pos (Or.inr ⟨rfl, EReal.neg_bot⟩)]
-      · rw [if_neg (fun h => h.2.elim ht hb),
-          if_neg (fun h => h.elim (fun h1 => ht h1.1) (fun h1 => hb h1.1))]
-  · rw [if_neg (fun h => hab h.1),
-      if_neg (fun h => h.elim (fun h1 => hab (h1.1.trans (EReal.neg_eq_bot_iff.mp h1.2).symm))
+        rw [ite_eq_left ⟨rfl, Or.inr rfl⟩, ite_eq_left (Or.inr ⟨rfl, EReal.neg_bot⟩)]
+      · rw [ite_eq_right (fun h => h.2.elim ht hb),
+          ite_eq_right (fun h => h.elim (fun h1 => ht h1.1) (fun h1 => hb h1.1))]
+  · rw [ite_eq_right (fun h => hab h.1),
+      ite_eq_right (fun h => h.elim (fun h1 => hab (h1.1.trans (EReal.neg_eq_bot_iff.mp h1.2).symm))
         (fun h1 => hab (h1.1.trans (EReal.neg_eq_top_iff.mp h1.2).symm)))]
 
 /-- Subtraction is addition of the negation. -/
@@ -315,6 +316,158 @@ theorem sub_eq_add_neg (I J : IntervalNumber) : I - J = I + (-J) := by
     rw [h]
   · show (candSub I J).sup id = (candAdd I (-J)).sup id
     rw [h]
+
+/-! ### Join and meet -/
+
+/-- The **join** of two interval numbers: the least interval number containing both. -/
+def join (I J : IntervalNumber) : IntervalNumber :=
+  ⟨min I.lo J.lo, max I.hi J.hi,
+    le_trans (min_le_left I.lo J.lo) (le_trans I.lo_le_hi (le_max_left I.hi J.hi))⟩
+
+instance : Max IntervalNumber := ⟨join⟩
+
+/-- Two interval numbers contained in each other are equal. -/
+theorem eq_of_le_of_le {I J : IntervalNumber} (h1 : I ≤ J) (h2 : J ≤ I) : I = J := by
+  obtain ⟨a, b⟩ := le_iff.mp h1
+  obtain ⟨a', b'⟩ := le_iff.mp h2
+  exact IntervalNumber.ext (le_antisymm a' a) (le_antisymm b b')
+
+@[simp]
+theorem join_lo (I J : IntervalNumber) : (I ⊔ J).lo = min I.lo J.lo := rfl
+
+@[simp] theorem join_hi (I J : IntervalNumber) : (I ⊔ J).hi = max I.hi J.hi := rfl
+
+theorem le_join_left (I J : IntervalNumber) : I ≤ I ⊔ J := by
+  rw [le_iff, join_lo, join_hi]
+  exact ⟨min_le_left I.lo J.lo, le_max_left I.hi J.hi⟩
+
+theorem le_join_right (I J : IntervalNumber) : J ≤ I ⊔ J := by
+  rw [le_iff, join_lo, join_hi]
+  exact ⟨min_le_right I.lo J.lo, le_max_right I.hi J.hi⟩
+
+/-- The join is the least interval number containing both operands. -/
+theorem join_le {I J K : IntervalNumber} (hI : I ≤ K) (hJ : J ≤ K) : I ⊔ J ≤ K := by
+  obtain ⟨h1, h2⟩ := le_iff.mp hI
+  obtain ⟨h1', h2'⟩ := le_iff.mp hJ
+  rw [le_iff, join_lo, join_hi]
+  exact ⟨le_min h1 h1', max_le h2 h2'⟩
+
+/-- Join is commutative. -/
+theorem join_comm (I J : IntervalNumber) : I ⊔ J = J ⊔ I :=
+  IntervalNumber.ext (min_comm I.lo J.lo) (max_comm I.hi J.hi)
+
+/-- Join is associative. -/
+theorem join_assoc (I J K : IntervalNumber) : (I ⊔ J) ⊔ K = I ⊔ (J ⊔ K) :=
+  IntervalNumber.ext (min_assoc I.lo J.lo K.lo) (max_assoc I.hi J.hi K.hi)
+
+/-- Join is idempotent. -/
+theorem join_idem (I : IntervalNumber) : I ⊔ I = I :=
+  IntervalNumber.ext (min_self I.lo) (max_self I.hi)
+
+/-- The join is the convex hull of the union of the two intervals. -/
+theorem hullSet_union (I J : IntervalNumber) : hullSet (I.toSet ∪ J.toSet) = some (I ⊔ J) := by
+  refine hullSet_eq (S := I.toSet ∪ J.toSet) (a := min I.lo J.lo) (b := max I.hi J.hi)
+    ⟨I.lo, Set.mem_union_left _ (lo_mem_toSet I)⟩ (join I J).lo_le_hi ?_ ?_ ?_ ?_
+  · rcases le_total I.lo J.lo with h | h
+    · rw [min_eq_left h]
+      exact Set.mem_union_left _ (lo_mem_toSet I)
+    · rw [min_eq_right h]
+      exact Set.mem_union_right _ (lo_mem_toSet J)
+  · rcases le_total I.hi J.hi with h | h
+    · rw [max_eq_right h]
+      exact Set.mem_union_right _ (hi_mem_toSet J)
+    · rw [max_eq_left h]
+      exact Set.mem_union_left _ (hi_mem_toSet I)
+  · intro c hc
+    rcases hc with hc | hc
+    · exact le_trans (min_le_left I.lo J.lo) ((Set.mem_Icc.mp hc).1)
+    · exact le_trans (min_le_right I.lo J.lo) ((Set.mem_Icc.mp hc).1)
+  · intro c hc
+    rcases hc with hc | hc
+    · exact le_trans (Set.mem_Icc.mp hc).2 (le_max_left I.hi J.hi)
+    · exact le_trans (Set.mem_Icc.mp hc).2 (le_max_right I.hi J.hi)
+
+open Classical in
+/-- The **meet** of two interval numbers: the greatest interval number contained in both. It is
+`none` when the two intervals are disjoint. -/
+def meet (I J : IntervalNumber) : Option IntervalNumber :=
+  if h : max I.lo J.lo ≤ min I.hi J.hi then
+    some ⟨max I.lo J.lo, min I.hi J.hi, h⟩
+  else none
+
+theorem meet_of_le {I J : IntervalNumber} (h : max I.lo J.lo ≤ min I.hi J.hi) :
+    meet I J = some ⟨max I.lo J.lo, min I.hi J.hi, h⟩ := by
+  simp only [meet, dite_eq_left h]
+
+theorem lo_meet {I J R : IntervalNumber} (h : meet I J = some R) :
+    R.lo = max I.lo J.lo ∧ R.hi = min I.hi J.hi := by
+  by_cases hc : max I.lo J.lo ≤ min I.hi J.hi
+  · rw [meet_of_le hc, Option.some.injEq] at h
+    obtain ⟨h1, h2⟩ := IntervalNumber.ext_iff.mp h.symm
+    exact ⟨h1, h2⟩
+  · rw [meet, dite_eq_right hc] at h
+    exact absurd h (by simp)
+
+/-- The meet is contained in both operands. -/
+theorem meet_le {I J R : IntervalNumber} (h : meet I J = some R) : R ≤ I ∧ R ≤ J := by
+  obtain ⟨h1, h2⟩ := lo_meet h
+  rw [le_iff, le_iff, h1, h2]
+  exact ⟨⟨le_max_left I.lo J.lo, min_le_left I.hi J.hi⟩,
+    ⟨le_max_right I.lo J.lo, min_le_right I.hi J.hi⟩⟩
+
+/-- The meet is the greatest interval number contained in both operands. -/
+theorem le_meet {I J K : IntervalNumber} (hI : K ≤ I) (hJ : K ≤ J) :
+    ∃ R, meet I J = some R ∧ K ≤ R := by
+  obtain ⟨a, b⟩ := le_iff.mp hI
+  obtain ⟨a', b'⟩ := le_iff.mp hJ
+  have h : max I.lo J.lo ≤ min I.hi J.hi :=
+    le_trans (max_le a a') (le_trans K.lo_le_hi (le_min b b'))
+  refine ⟨⟨max I.lo J.lo, min I.hi J.hi, h⟩, meet_of_le h, ?_⟩
+  rw [le_iff]
+  exact ⟨max_le a a', le_min b b'⟩
+
+/-- Meet is commutative. -/
+theorem meet_comm (I J : IntervalNumber) : meet I J = meet J I := by
+  simp only [meet, max_comm, min_comm]
+
+/-- Meet is idempotent. -/
+theorem meet_idem (I : IntervalNumber) : meet I I = some I := by
+  rw [meet_of_le (I := I) (J := I) (by simpa using I.lo_le_hi)]
+  exact congrArg some (IntervalNumber.ext (max_self I.lo) (min_self I.hi))
+
+/-- Meet is associative: `I ⊓ (J ⊓ K)` and `(I ⊓ J) ⊓ K` coincide whenever all pairwise meets
+exist. -/
+theorem meet_assoc {I J K R S T S' : IntervalNumber} (hIJ : meet I J = some R)
+    (hRK : meet R K = some S) (hJK : meet J K = some T) (hIT : meet I T = some S') : S = S' := by
+  obtain ⟨h1, h2⟩ := lo_meet hRK
+  obtain ⟨h3, h4⟩ := lo_meet hIT
+  obtain ⟨h5, h6⟩ := lo_meet hIJ
+  obtain ⟨h7, h8⟩ := lo_meet hJK
+  refine IntervalNumber.ext ?_ ?_
+  · rw [h1, h5, h3, h7]
+    exact max_assoc I.lo J.lo K.lo
+  · rw [h2, h6, h4, h8]
+    exact min_assoc I.hi J.hi K.hi
+
+/-- Absorption: `I ⊓ (I ⊔ J) = I`. -/
+theorem meet_join_absorption (I J : IntervalNumber) : meet I (I ⊔ J) = some I := by
+  have h : max I.lo (min I.lo J.lo) ≤ min I.hi (max I.hi J.hi) := by
+    rw [max_eq_left (min_le_left I.lo J.lo), min_eq_left (le_max_left I.hi J.hi)]
+    exact I.lo_le_hi
+  rw [meet_of_le h]
+  exact congrArg some (IntervalNumber.ext (max_eq_left (min_le_left I.lo J.lo))
+    (min_eq_left (le_max_left I.hi J.hi)))
+
+/-- Absorption: `I ⊔ (I ⊓ J) = I` when the meet exists. -/
+theorem join_meet_absorption {I J R : IntervalNumber} (h : meet I J = some R) : I ⊔ R = I :=
+  eq_of_le_of_le (join_le (le_iff.mpr ⟨le_rfl, le_rfl⟩) (meet_le h).1) (le_join_left I R)
+
+/-- The meet of intersecting intervals is their intersection. -/
+theorem toSet_meet {I J R : IntervalNumber} (h : meet I J = some R) :
+    R.toSet = I.toSet ∩ J.toSet := by
+  obtain ⟨h1, h2⟩ := lo_meet h
+  rw [toSet, toSet, toSet, h1, h2, Set.Icc_inter_Icc]
+
 end IntervalNumber
 
 end

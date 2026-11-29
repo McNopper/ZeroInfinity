@@ -34,6 +34,7 @@ structure IntervalNumber where
   lo : EReal
   /-- The upper endpoint `x₁`. -/
   hi : EReal
+  /-- The endpoints are ordered, `x₀ ≤ x₁`. -/
   lo_le_hi : lo ≤ hi
 
 noncomputable section

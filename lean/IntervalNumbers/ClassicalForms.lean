@@ -75,12 +75,14 @@ theorem sign_reflection :
 
 /-! ### Proposition 5.5: multiplication is not associative -/
 
-/-- **Proposition 5.5**, left bracketing: for `a = -1`, `b = 0`, `c = -∞`, `a · (b · c) = I[0, ∞]`. -/
+/-- **Proposition 5.5**, left bracketing: for `a = -1`, `b = 0`, `c = -∞`,
+`a · (b · c) = I[0, ∞]`. -/
 theorem left_bracketing :
     point ((-1 : ℝ) : EReal) * (point 0 * point (-∞)) = I[0, ∞] := by
   rw [zero_mul_neg_top, neg_one_mul_neg_omega]
 
-/-- **Proposition 5.5**, right bracketing: for `a = -1`, `b = 0`, `c = -∞`, `(a · b) · c = I[-∞, 0]`. -/
+/-- **Proposition 5.5**, right bracketing: for `a = -1`, `b = 0`, `c = -∞`,
+`(a · b) · c = I[-∞, 0]`. -/
 theorem right_bracketing :
     (point ((-1 : ℝ) : EReal) * point 0) * point (-∞) = I[-∞, 0] := by
   simp [mul_def, cand, V, ofPair, one_ne_top, one_ne_bot]

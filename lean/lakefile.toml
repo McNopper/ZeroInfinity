@@ -1,5 +1,6 @@
 name = "IntervalNumbers"
 defaultTargets = ["IntervalNumbers"]
+builtinLint = true
 
 [[lean_lib]]
 name = "IntervalNumbers"

@@ -223,7 +223,8 @@ theorem top_mem_Vadd_top_bot : ⊤ ∈ Vadd ⊤ ⊥ := by simp [Vadd]
 
 theorem top_mem_Vadd_bot_top : ⊤ ∈ Vadd ⊥ ⊤ := by simp [Vadd]
 
-/-- `∞ + q` is `∞` for every `q`: by addition itself, unless `q = -∞`, where the value map says so. -/
+/-- `∞ + q` is `∞` for every `q`: by addition itself, unless `q = -∞`, where the value map says
+so. -/
 theorem top_mem_Vadd_top (q : EReal) : ⊤ ∈ Vadd ⊤ q := by
   rcases eq_or_ne q ⊥ with rfl | h
   · exact top_mem_Vadd_top_bot
@@ -231,7 +232,8 @@ theorem top_mem_Vadd_top (q : EReal) : ⊤ ∈ Vadd ⊤ q := by
       rw [EReal.top_add_of_ne_bot h]
       exact Finset.mem_singleton_self _)
 
-/-- `p + ∞` is `∞` for every `p`: by addition itself, unless `p = -∞`, where the value map says so. -/
+/-- `p + ∞` is `∞` for every `p`: by addition itself, unless `p = -∞`, where the value map says
+so. -/
 theorem top_mem_Vadd_of_top_right (p : EReal) : ⊤ ∈ Vadd p ⊤ := by
   rcases eq_or_ne p ⊥ with rfl | h
   · exact top_mem_Vadd_bot_top
