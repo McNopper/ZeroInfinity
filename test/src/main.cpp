@@ -2528,16 +2528,42 @@ TEST(IntervalNumber, Formalization_NegationCommutesWithMultiplicationUnderItsHyp
     EXPECT_EQ(outside, 91u);
 }
 
+// ---------------------------------------------------------------------
+// A property of the definitions that is not proved in Lean.
+// ---------------------------------------------------------------------
+
+TEST(IntervalNumber, AbsoluteValue_IsMultiplicativeOnTheGrid)
+{
+    // |a * b| = |a| * |b| for all 784 pairs of grid interval numbers, and in
+    // `Conformance_RandomLaws` on random ones. No theorem of lean/ proves it, and the paper does
+    // not state it. The test records that the implementation has the property; it does not
+    // prove that the definitions have it. The second assertion is proved in Lean (`abs_neg`).
+    std::size_t pairs = 0u;
+    for (const auto& a : gridIntervals())
+    {
+        EXPECT_EQ((-a).abs(), a.abs()) << "|(-" << a.toString() << ")|";
+        for (const auto& b : gridIntervals())
+        {
+            EXPECT_EQ((a * b).abs(), a.abs() * b.abs())
+                << "|(" << a.toString() << " * " << b.toString() << ")|";
+            ++pairs;
+        }
+    }
+    EXPECT_EQ(pairs, 784u);
+}
+
 // =====================================================================
 // Randomized conformance (the whole library: Mul.lean, Add.lean, Div.lean, Abs.lean,
-// Algebra.lean, Monotone.lean, Distrib.lean, Assoc.lean, PowAttainment.lean).
+// Algebra.lean, Monotone.lean, Distrib.lean, Assoc.lean, Reciprocal.lean,
+// PowAttainment.lean).
 // The checks of the grid are repeated on random interval numbers whose endpoints are chosen
 // so that every sum, difference and product of this section is exact in `double`:
 // ±m·2^e with 1 ≤ m ≤ 15 and |e| ≤ 6, together with 0 and ±inf (for divisors: ±2^e, whose
 // reciprocals are exact too). On such interval numbers the laws that Lean proves for the
 // arithmetic of the extended reals must hold exactly in the implementation, not only up to
-// rounding. A fixed seed makes every run the same. The tests are finite conformance checks
-// with a reproducible seed, not proofs.
+// rounding. Every law asserted below is proved in Lean and named where it is asserted, with
+// one exception, which is marked as such: |I · J| = |I| · |J|. A fixed seed makes every run
+// the same. The tests are finite conformance checks with a reproducible seed, not proofs.
 // =====================================================================
 
 namespace
@@ -2691,16 +2717,18 @@ TEST(IntervalNumber, Conformance_RandomSoundness)
         ++runs;
     }
     EXPECT_EQ(runs, 20000u);
-    // 1 of the 333 values is 0: about 60 of 20000 divisors are the point 0.
+    // 1 of the 393 values is 0: about 50 of the 20000 divisors are the point 0 (the exact
+    // number depends on the seed), so the division soundness is skipped for about 50 runs.
     EXPECT_GT(zeroDivisors, 20u);
 }
 
 TEST(IntervalNumber, Conformance_RandomLaws)
 {
     // The laws of the paper on random interval numbers: commutativity and associativity of +,
-    // commutativity of *, the identities, the laws of negation and of the absolute value, the
-    // join-semilattice laws, sub-distributivity, associativity of * away from 0, negation and
-    // multiplication (`neg_mul_eq`), and inclusion monotonicity.
+    // commutativity of *, the identities, the laws of negation and of the absolute value
+    // (`neg_neg`, `abs_neg`), the join-semilattice laws, sub-distributivity, associativity of *
+    // away from 0, negation and multiplication (`neg_mul_eq`), and inclusion monotonicity. One
+    // further law is asserted that is not proved in Lean: `|I · J| = |I| · |J|`.
     std::mt19937_64 rng(2u);
     std::size_t triples = 0u;
     std::size_t intersecting = 0u;
@@ -2722,6 +2750,7 @@ TEST(IntervalNumber, Conformance_RandomLaws)
         EXPECT_TRUE(sameInterval(i - j, i + (-j))) << run;
         EXPECT_TRUE(sameInterval(-i, -1.0 * i)) << run;
         EXPECT_TRUE(sameInterval(i.abs(), (-i).abs())) << run;
+        // Not proved in Lean: see AbsoluteValue_IsMultiplicativeOnTheGrid.
         EXPECT_TRUE(sameInterval((i * j).abs(), i.abs() * j.abs())) << run;
         EXPECT_TRUE(sameInterval(i.join(j), j.join(i))) << run;
         EXPECT_TRUE(sameInterval(i.join(j).join(k), i.join(j.join(k)))) << run;
@@ -2775,11 +2804,12 @@ TEST(IntervalNumber, Conformance_RandomLaws)
 
 TEST(IntervalNumber, Conformance_RandomDivision)
 {
-    // Division is `I · (1 / J)`, with the signed zero of Def. 4.5 for the divisor [-inf, -inf];
-    // a divisor that contains neither 0 nor an infinite point is inverted by taking its
-    // reciprocal again; and `I` is contained in `(I / J) · J` for such a divisor. The point
-    // +inf is excluded: `1 / [inf, inf]` is `[0, 0]`, whose reciprocal is the full range by the
-    // convention of Def. 4.4 (Limitation 3 of the paper).
+    // Division is `I · (1 / J)` (`div_eq_of_ne`), with the signed zero of Def. 4.5 for the
+    // divisor [-inf, -inf] (`div_neg_top`). A divisor that contains no 0 and is not a point
+    // interval at +inf or -inf is inverted by taking its reciprocal again (`recip_recip`), and
+    // `I` is contained in `(I / J) · J` for such a divisor (`le_div_mul`). The two infinite
+    // points are excluded because their reciprocal is [0, 0], whose reciprocal is the full
+    // range by the convention of Def. 4.4 (Limitation 3 of the paper).
     std::mt19937_64 rng(3u);
     std::size_t runs = 0u;
     std::size_t inverted = 0u;
