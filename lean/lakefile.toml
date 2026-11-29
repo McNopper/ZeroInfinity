@@ -5,6 +5,14 @@ builtinLint = true
 [[lean_lib]]
 name = "IntervalNumbers"
 
+# Not in the default targets, so `lake build` does not build it. It is the oracle of
+# tools/check_lexer.py: it parses Lean files with Lean's own parsers.
+#     lake build lean_docspans
+[[lean_exe]]
+name = "lean_docspans"
+root = "Tools.LeanDocspans"
+supportInterpreter = true
+
 [[require]]
 name = "mathlib"
 git = "https://github.com/leanprover-community/mathlib4.git"

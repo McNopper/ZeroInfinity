@@ -16,12 +16,13 @@ The exit status is 0 when every check passes and 1 otherwise. The checks are:
    docstrings ``/-! ... -/``. Line comments, plain block comments and the
    contents of string literals do not.
 2. Citations. Every Lean file and every Lean declaration that the paper cites in
-   ``\\texttt{...}`` exists in ``lean/IntervalNumbers``.
-3. Tests. Every test that the paper cites by name exists in
-   ``test/src/main.cpp``; a cited name ending in an underscore names the family
-   of tests with that prefix.
-4. Test count. Every number of tests that the paper states equals the number of
+   ``\\texttt{...}`` exists in ``lean/IntervalNumbers``; every test that the
+   paper cites by name exists in ``test/src/main.cpp`` (a cited name ending in
+   an underscore names the family of tests with that prefix).
+3. Test count. Every number of tests that the paper states equals the number of
    ``TEST(...)`` definitions.
+4. Bibliography. Every entry of the bibliography is cited, every citation has
+   an entry, and no entry appears twice.
 
 The comment lexer is tested on its own:
 
@@ -89,17 +90,44 @@ def _skip_raw_string(text: str, i: int) -> int:
     return j
 
 
-def _skip_char(text: str, i: int) -> int:
-    """Index just past the character literal whose opening quote is at `i`."""
+def _skip_char(text: str, i: int) -> int | None:
+    """Index just past the character literal whose opening quote is at `i`; `none` if this is not a
+    character literal. A literal is one character, or one escape, between quotes, on one line;
+    an apostrophe that does not begin one is an ordinary character (it may belong to a token
+    such as `∑'`)."""
     j = i + 1
-    while j < len(text):
-        if text[j] == "\\":
-            j += 2
-        elif text[j] == "'":
-            return j + 1
+    if j >= len(text):
+        return None
+    if text[j] == "\\":
+        j += 1
+        if j >= len(text):
+            return None
+        if text[j] == "x":  # \x41
+            k = j + 1
+            while k < len(text) and text[k] in "0123456789abcdefABCDEF":
+                k += 1
+            if k == j + 1:
+                return None
+            j = k
+        elif text[j] == "u":  # \u{1234}
+            k = j + 1
+            if k >= len(text) or text[k] != "{":
+                return None
+            k += 1
+            while k < len(text) and text[k] in "0123456789abcdefABCDEF":
+                k += 1
+            if k >= len(text) or text[k] != "}":
+                return None
+            j = k + 1
         else:
             j += 1
-    return j
+    elif text[j] in "'\n":
+        return None
+    else:
+        j += 1
+    if j < len(text) and text[j] == "'":
+        return j + 1
+    return None
 
 
 def _block_comment_end(text: str, i: int) -> int:
@@ -121,8 +149,8 @@ def _block_comment_end(text: str, i: int) -> int:
     return j
 
 
-def docstrings(text: str) -> str:
-    """The documentation comments of a Lean source, without code and other comments.
+def docstring_spans(text: str) -> list[tuple[int, int]]:
+    """The spans `(start, end)` in characters of the documentation comments of a Lean source.
 
     These are the docstrings ``/-- ... -/`` and the module docstrings ``/-! ... -/``.
     A small lexer skips line comments, plain block comments, string literals, raw
@@ -130,13 +158,13 @@ def docstrings(text: str) -> str:
     contents do not count; block comments nest as in Lean. The lexer knows the
     constructs listed in ``selftest``; it is not a complete Lean parser.
     """
-    parts = []
+    spans = []
     i = 0
     while i < len(text):
         c = text[i]
         if text.startswith("/--", i) or text.startswith("/-!", i):
             end = _block_comment_end(text, i)
-            parts.append(text[i:end])
+            spans.append((i, end))
             i = end
         elif text.startswith("/-", i):
             i = _block_comment_end(text, i)
@@ -154,10 +182,17 @@ def docstrings(text: str) -> str:
             else:
                 i = _skip_raw_string(text, i)
         elif c == "'" and not (i > 0 and _identifier_char(text[i - 1])):
-            i = _skip_char(text, i)  # a character literal; `x'`, `x?'` are identifiers
+            end = _skip_char(text, i)
+            # a character literal; `x'`, `x?'` are identifiers, and `∑'` is a token
+            i = end if end is not None else i + 1
         else:
             i += 1
-    return "\n".join(parts)
+    return spans
+
+
+def docstrings(text: str) -> str:
+    """The documentation comments of a Lean source, without code and other comments."""
+    return "\n".join(text[a:b] for a, b in docstring_spans(text))
 
 
 def selftest() -> int:
@@ -192,6 +227,13 @@ def selftest() -> int:
          "a prime after an exclamation mark in an identifier"),
         ("theorem h?'' : True := trivial\n/-- Proposition 5.11 -/\n", True,
          "primes after a question mark in an identifier"),
+        ("open BigOperators in\nexample (f : ℕ → ℝ) : ℝ := ∑' x, f x\n/-- Proposition 5.11 -/\n",
+         True, "a prime that belongs to a token: ∑'"),
+        ("example (d : ℕ) : ℕ := d⟦1⟧' + 0\n/-- Proposition 5.11 -/\n", True,
+         "a lone apostrophe after a symbol"),
+        ("def a : Char := '\\n'\ndef b : Char := '\\x41'\ndef c : Char := '\\u{41}'\n/-- Proposition 5.11 -/\n",
+         True, "escaped character literals"),
+        ("def a : Char := 'a'\n/-- Proposition 5.11 -/\n", True, "a plain character literal"),
         ("let r# := 1\n/-- Proposition 5.11 -/\n", True, "letter r followed by a hash"),
         # quoted names «...» are skipped like literals
         ("def «/-- Proposition 5.11 -/» : True := trivial\n", False,
@@ -297,6 +339,19 @@ def main() -> int:
     for n in stated:
         if n != len(tests):
             failures.append(f"the paper states {n} tests, the suite has {len(tests)}")
+
+    # 5. The bibliography: every entry is cited once at least, every citation has an entry.
+    entries = re.findall(r"\\bibitem\{([^}]+)\}", tex)
+    cited_keys = [k.strip() for group in re.findall(r"\\cite\{([^}]*)\}", tex)
+                  for k in group.split(",")]
+    duplicated = sorted({e for e in entries if entries.count(e) > 1})
+    never_cited = [e for e in entries if e not in cited_keys]
+    without_entry = sorted({k for k in cited_keys if k not in entries})
+    print(f"4. bibliography entries: {len(entries)}; cited: {len(entries) - len(never_cited)}; "
+          f"citation keys without an entry: {len(without_entry)}")
+    failures += [f"bibliography entry appears twice: {e}" for e in duplicated]
+    failures += [f"bibliography entry never cited: {e}" for e in never_cited]
+    failures += [f"cited, but there is no bibliography entry: {k}" for k in without_entry]
 
     for f in failures:
         print(f"FAIL  {f}")
