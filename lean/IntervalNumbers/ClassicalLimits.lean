@@ -835,7 +835,7 @@ theorem hullSet_Lpow_one_neg_top : hullSet (Lpow (𝓝 1) atBot) = pow (point 1)
 /-! ### The form `(-∞) ^ 0` -/
 
 /-- **Paper Theorem 6.1.** The limits of `(-∞) ^ 0` form the singleton `{1}`: an integer exponent that
-tends to `0` is `0` eventually, and `x ^ 0 = 1`. -/
+tends to `0` is `0` eventually, and `x ^ 0 = 1` for a real `x`. -/
 theorem LpowInt_bot_zero_eq : LpowInt atBot (𝓝 0) = {1} := by
   refine subset_antisymm ?_ ?_
   · rintro l ⟨a, m, ha, hm, hl⟩

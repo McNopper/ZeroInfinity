@@ -76,18 +76,18 @@ theorem epow_coe_nat {x : ℝ} {k : ℕ} (hk : 0 < k) :
 
 /-- The power `x ^ k` with natural exponent `k` on the extended real line (the table of defined
 powers): the real power on `ℝ`, `(+∞) ^ k = +∞`, and `(-∞) ^ k = +∞` for even `k > 0`, `-∞` for odd
-`k`. For `k = 0` an infinite base returns an infinite value, not the table's `x ^ 0 = 1`; this
-value is never used, since the exponent `0` is read off `epow`: `𝒱̂(-∞, 0) = {1}`
-(`epow_bot_zero`) and `(+∞, 0)` is indeterminate. -/
+`k`. For `k = 0` an infinite base returns an infinite value, whereas the table has `(-∞) ^ 0 = 1`
+and no value at `(+∞, 0)`; this return value is never used, since the exponent `0` is read off
+`epow` (`epow_bot_zero`). -/
 def powk (k : ℕ) : EReal → EReal
   | (r : ℝ) => ((r ^ k : ℝ) : EReal)
   | ⊥ => if Even (k : ℤ) then ⊤ else ⊥
   | ⊤ => ⊤
 
 /-- The power `x ^ n` with integer exponent `n` on the extended real line (the table of defined
-powers). For `n = 0` an infinite base returns an infinite value, not the table's `x ^ 0 = 1`; this
-value is never used, since the exponent `0` is read off `epow` (`epow_bot_zero`; and `(+∞, 0)` is
-indeterminate). -/
+powers). For `n = 0` an infinite base returns an infinite value, whereas the table has
+`(-∞) ^ 0 = 1` and no value at `(+∞, 0)`; this return value is never used, since the exponent `0`
+is read off `epow` (`epow_bot_zero`). -/
 def powi (n : ℤ) : EReal → EReal
   | (r : ℝ) => ((r ^ n : ℝ) : EReal)
   | ⊥ => if 0 < n then (if Even n then ⊤ else ⊥) else if n < 0 then 0 else ⊥

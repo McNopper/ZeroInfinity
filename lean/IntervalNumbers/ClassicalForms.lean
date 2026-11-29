@@ -86,7 +86,7 @@ theorem top_pow_zero : pow (point ∞) (point 0) = some I[0, ∞] := by
 
 /-- `(-∞) ^ 0 = I[1, 1]`. Unlike `∞ ^ 0`, this is not an indeterminate form: a real power of a
 negative base has an integer exponent, an integer exponent tending to `0` is `0` eventually, and
-`x ^ 0 = 1` (paper Theorem 6.1; `LpowInt_bot_zero_eq` in `ClassicalLimits.lean`). -/
+`x ^ 0 = 1` for a real `x` (paper Theorem 6.1; `LpowInt_bot_zero_eq` in `ClassicalLimits.lean`). -/
 theorem bot_pow_zero : pow (point (-∞)) (point 0) = some I[1, 1] := by
   have h : hullSet ({1} : Set EReal) = some I[1, 1] := by
     rw [ofPair_eq (le_refl (1 : EReal))]

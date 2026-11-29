@@ -26,10 +26,10 @@ Paper Def. 4.7 uses the value `{b ^ e}` "if `b ^ e` is defined in the extended r
 table of defined powers is stated right before the definition, and `epow` is that table:
 positive bases carry every exponent, `0 ^ e` is
 `0` for `e > 0` (including `e = ∞`) and undefined otherwise, negative bases carry integer exponents
-only (so `(-∞) ^ 0 = 1`, as for every nonzero base), and the indeterminate-form points `(0, 0)`,
+only (so `(-∞) ^ 0 = 1`, as for every nonzero real base), and the indeterminate-form points `(0, 0)`,
 `(1, ±∞)` and `(+∞, 0)` are undefined. The point `(-∞, 0)` is not indeterminate: a real power of a
 negative base has an integer exponent, integer exponents tending to `0` are `0` eventually, and
-`x ^ 0 = 1` (paper Theorem 6.1, `LpowInt_bot_zero_eq` in `ClassicalLimits.lean`).
+`x ^ 0 = 1` for a real `x` (paper Theorem 6.1, `LpowInt_bot_zero_eq` in `ClassicalLimits.lean`).
 -/
 
 open scoped IntervalNumber
