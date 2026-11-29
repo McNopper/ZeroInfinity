@@ -12,14 +12,28 @@
 \usepackage{amsmath,amssymb,amsthm,mathtools}
 \usepackage{booktabs}
 \usepackage{array}
-\usepackage{graphicx}
 \usepackage{caption}
-\usepackage{float}
 \usepackage{enumitem}
 \usepackage{xcolor}
+% Figures are drawn in the paper's own fonts: TikZ for diagrams,
+% pgfplots for graphs of functions.
+\usepackage{tikz}
+\usepgflibrary{arrows.meta}
+\usetikzlibrary{calc, decorations.pathreplacing}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\definecolor{ruleI}{RGB}{46,125,50}     % Omega, Rule I
+\definecolor{ruleII}{RGB}{31,78,121}    % -Omega, Rule II
+\definecolor{hullcol}{RGB}{176,132,11}  % convex hulls
+\definecolor{ink}{RGB}{34,34,34}
+\tikzset{
+  every picture/.style={line cap=round, line join=round},
+  >={Stealth[length=5pt]},
+  struct/.style={draw=ink!80, rounded corners=2pt, inner sep=4pt},
+  resultbox/.style={rounded corners=2pt, inner sep=4pt},
+  axiom/.style={font=\footnotesize, text=ink, inner sep=1.5pt}
+}
 \usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
-
-\graphicspath{{figures/}}
 
 \newtheoremstyle{paperdef}%
   {1em}{1em}%
@@ -93,14 +107,17 @@ is \emph{sub-distributive} over addition,
 $I \cdot (J + K) \subseteq I \cdot J + I \cdot K$, while distributivity
 itself fails. Addition, subtraction, multiplication, reciprocal,
 division, and absolute value are total on $\Iset$; exponentiation is
-partial on a precisely stated admissible domain. Worked examples and
-parametric limit witnesses for each classical indeterminate form
-(including $0\cdot\infty$, $\infty-\infty$, $0/0$, $\infty/\infty$,
-$0^0$, $1^\infty$, $\infty^0$) illustrate consistency with the chosen
-rules; no global optimality or tightness theorem is claimed. The
-algebraic results are machine-checked in Lean~4 with Mathlib. A C++
-reference implementation with an accompanying unit-test suite is
-provided as a conformance artefact.
+partial on a precisely stated admissible domain. For every classical
+indeterminate form (including $0\cdot\infty$, $\infty-\infty$, $0/0$,
+$\infty/\infty$, $0^0$, $1^\infty$, $\infty^0$, and the sign-reflected
+quotients of infinite points, which requires a signed zero in the
+division), the assigned interval is proved to be exactly the set of
+limits of the sequences fitting the form---sound and tight for the
+single form; no global tightness theorem for composite expressions is
+claimed. The algebraic results and these limit-set identifications are
+machine-checked in Lean~4 with Mathlib. A C++ reference implementation
+with an accompanying unit-test suite is provided as a conformance
+artefact.
 \end{abstract}
 
 \noindent\textbf{Keywords:} indeterminate forms, interval arithmetic,
@@ -192,18 +209,25 @@ The main contributions of this work are:
     multiplication is sub-distributive over addition, while full
     distributivity fails by a concrete counterexample
     (Section~\ref{sec:further-structure}).
-  \item A machine-checked formalization of these algebraic results in
-    Lean~4 with Mathlib (directory \texttt{lean/},
-    Section~\ref{sec:formalization}). The formalization also exposed
-    two gaps of the presentation---a lemma left implicit in the proof
-    of Proposition~\ref{prop:monotone} and a finite check standing in
-    for a proof in Remark~\ref{rem:recip-nonmono}---which are closed in
-    this version, and it is what led to the results of
-    Section~\ref{sec:further-structure}.
-  \item Demonstration of internal consistency through limit-based
-    justifications of interval bounds.
+  \item A machine-checked formalization in Lean~4 with Mathlib
+    (directory \texttt{lean/}, Section~\ref{sec:formalization}) of
+    these algebraic results and of the limit-set theorem below. The
+    formalization also exposed two gaps of the presentation---a lemma
+    left implicit in the proof of Proposition~\ref{prop:monotone} and a
+    finite check standing in for a proof in
+    Remark~\ref{rem:recip-nonmono}---which are closed in this version;
+    it led to the results of Section~\ref{sec:further-structure}, and
+    formalizing the limit sets showed that the quotients
+    $\infty/(-\infty)$ and $(-\infty)/(-\infty)$ were not limit hulls
+    under the earlier definition of division, which is corrected in
+    Definition~\ref{def:division}.
+  \item A tightness theorem for the classical indeterminate forms: for
+    each form, the assigned interval is exactly the set of limits of the
+    sequences fitting it (Theorem~\ref{thm:limit-sets}). This includes
+    the quotients of infinite point intervals, which is what forces a
+    signed zero into the division (Definition~\ref{def:division}).
   \item A functional C++ reference implementation accompanied by a
-    unit test suite of 118 tests.
+    unit test suite of 128 tests.
 \end{enumerate}
 
 \paragraph{Scope and main results.} To distinguish what is
@@ -230,22 +254,29 @@ positions:
     (Proposition~\ref{prop:non-assoc}); the commutative-monoid
     structure of addition, the laws of negation, the lattice
     structure, and sub-distributivity together with the failure of
-    distributivity (Section~\ref{sec:further-structure}).
-  \item \textbf{Example-based limit witnesses}
+    distributivity (Section~\ref{sec:further-structure}); and, for
+    every classical indeterminate form including the two foundation
+    rules (Proposition~\ref{prop:foundation-tight}), that the assigned
+    interval is exactly the set of limits of the sequences fitting the
+    form (Theorem~\ref{thm:limit-sets}).
+  \item \textbf{Limit witnesses}
     (Sections~\ref{sec:rule-justification}
     and~\ref{sec:classical-forms}): explicit and parametric directional
     sequences exhibiting representative endpoint and interior values
-    for each foundation rule and classical indeterminate form.
+    for each foundation rule and classical indeterminate form; they are
+    the attainment halves of the proofs of
+    Proposition~\ref{prop:foundation-tight} and
+    Theorem~\ref{thm:limit-sets}.
   \item \textbf{Implementation conformance}: the C++ reference
     implementation matches the stated definitions on the cases
     exercised by the unit tests; it is a conformance artefact, not
     independent evidence for the mathematical claims.
   \item \textbf{Not claimed}: a global soundness or optimality
-    (tightness) theorem covering all composite expressions---in
-    particular, the sign-reflected quotients
-    $\infty/(-\infty)$ and $(-\infty)/(-\infty)$ are formal
-    assignments, not limit hulls (Remark~\ref{rem:sign-reflected});
-    closure of exponentiation outside its admissible domain.
+    (tightness) theorem covering all composite expressions; a limit
+    interpretation of the value $(-\infty)^{0} = \inI{0, \infty}$,
+    which is a convention of the value map $\Vhat$
+    (Section~\ref{sec:exponentiation}); closure of exponentiation
+    outside its admissible domain.
 \end{itemize}
 
 \subsection{Organization}
@@ -389,7 +420,9 @@ non-associativity counterexample, the embedding of $\Rext$, the
 inclusion-monotonicity result with its exact obstruction, the
 commutative-monoid structure of addition, and sub-distributivity---none
 of which is developed in the enclosure-oriented cset literature.
-Third, the algebraic part of the theory is machine-checked in Lean~4
+Third, the algebraic part of the theory and the identification of each
+classical indeterminate form with its limit set
+(Theorem~\ref{thm:limit-sets}) are machine-checked in Lean~4
 with Mathlib (Section~\ref{sec:formalization}). To the author's
 knowledge, this directional convention and the algebraic
 characterization built on it have not previously been treated as a
@@ -604,22 +637,58 @@ Section~\ref{sec:algebraic-structure} its content.
 
 This convention is a formal choice, not a derivation; the framework
 should be read as an algebraic structure on $\Iset$ whose rules are
-\emph{consistent with} the stated class of directional limits, rather
-than as a complete classification of all possible limits of all
-sequences fitting the symbolic form.
+\emph{consistent with} the stated class of directional limits.
+Proposition~\ref{prop:foundation-tight} and
+Theorem~\ref{thm:limit-sets} show that for each single classical form
+the assigned interval is in fact the exact set of limits of the fitting
+sequences; such a statement is not made for composite expressions
+(Section~\ref{sec:open-questions}).
 
 \subsection{Geometric Visualization}
 
-The two foundation intervals together cover the extended real line,
-intersecting at the origin:
+Figure~\ref{fig:extended-real-intervals} places the two foundation
+intervals on the extended real line, each on the line of the form
+that produces it. Together they cover $\Rext$, they intersect exactly
+at the origin, $\Omega \cap -\Omega = \inI{0,0}$, and their union is
+the full range $\widetilde{\Omega} = \inI{-\infty, \infty}$, which is
+also the two-sided value that cset
+arithmetic~\cite{Walster1998,PryceCorliss2006} assigns to
+$0 \cdot \infty$.
 
-\begin{figure}[H]
+\begin{figure}[htbp]
   \centering
-  \includegraphics[width=0.85\linewidth]{fig_extended_real_intervals.png}
-  \caption{The extended real line $\Rext$ with the two foundation
-  intervals $\inI{-\infty, 0}$ (blue) and $\inI{0, \infty}$ (green),
-  corresponding to Rules~II and~I, respectively. The intervals are
-  not disjoint: they share the point $0$.}
+  \begin{tikzpicture}[x=0.9cm, y=1cm, font=\small]
+    \foreach \x in {-3,-2,-1,1,2,3} {
+      \foreach \y in {0,1.3,2.6} { \draw[ink!30] (\x,\y-0.06) -- (\x,\y+0.06); }
+    }
+    \draw[ink!18] (0,-0.06) -- (0,2.66);
+    \foreach \y in {0,1.3,2.6} { \draw[ink!45, <->] (-4.5,\y) -- (4.5,\y); }
+    \foreach \x in {-3,-2,-1,0,1,2,3} {
+      \node[below, text=ink!60, font=\footnotesize] at (\x,-0.1) {$\x$}; }
+    \node[below, text=ink!60, font=\footnotesize] at (-4.5,-0.1) {$-\infty$};
+    \node[below, text=ink!60, font=\footnotesize] at (4.5,-0.1) {$+\infty$};
+    % Rule I
+    \node[above left, text=ink] at (-4.6,2.66) {$0^{+} \cdot \infty$};
+    \draw[ruleI, line width=2.4pt] (0,2.6) -- (4.45,2.6);
+    \fill[ruleI] (0,2.6) circle (2.3pt);
+    \node[above, text=ruleI] at (2.6,2.7) {$\Omega = \inI{0,\infty}$};
+    % Rule II
+    \draw[ruleII, line width=2.4pt] (-4.45,1.3) -- (0,1.3);
+    \fill[ruleII] (0,1.3) circle (2.3pt);
+    \node[above, text=ruleII] at (-2.6,1.4) {$-\Omega = \inI{-\infty,0}$};
+    \node[above right, text=ink] at (4.6,1.36) {$0^{+} \cdot (-\infty)$};
+    % two-sided approach to zero
+    \draw[hullcol, line width=2.4pt] (-4.45,0) -- (4.45,0);
+    \node[above right, text=ink] at (4.6,0.06) {$0 \cdot \infty$, two-sided};
+    \node[below, text=hullcol] at (0,-0.62) {$\widetilde{\Omega} = \inI{-\infty,\infty}$};
+  \end{tikzpicture}
+  \caption{The foundation intervals on the extended real line, each on
+  the line of the form that produces it: $\Omega = \inI{0, \infty}$
+  for Rule~I, $-\Omega = \inI{-\infty, 0}$ for Rule~II, and
+  $\widetilde{\Omega} = \inI{-\infty, \infty}$ for the two-sided form
+  $0 \cdot \infty$. The dots mark the only common point,
+  $\Omega \cap -\Omega = \inI{0,0}$, and
+  $\Omega \cup -\Omega = \widetilde{\Omega}$.}
   \label{fig:extended-real-intervals}
 \end{figure}
 
@@ -647,16 +716,6 @@ A parametric witness for any $c \in [0, \infty)$ is $a_n = c/n$,
 $b_n = n$, giving $a_n b_n = c$ for all $n \ge 1$; together with
 Sequence C,
 this shows every value of $\inI{0, \infty}$ is attainable as a limit.
-
-\begin{figure}[H]
-  \centering
-  \includegraphics[width=0.75\linewidth]{fig_indeterminate_limits.png}
-  \caption{Three sequences $a_n b_n$ with $a_n \to 0^{+}$ and
-  $b_n \to \infty$, converging to $0$, $1$, and $\infty$, respectively
-  (log-scaled vertical axis). All limit values lie within
-  $\inI{0, \infty}$, consistent with Rule~I.}
-  \label{fig:indeterminate-limits}
-\end{figure}
 
 \paragraph{For $0^{+} \cdot (-\infty)$:}
 \begin{itemize}[leftmargin=2em]
@@ -786,16 +845,67 @@ candidate-set rule of Definition~\ref{def:multiplication}, e.g.
 \]
 
 \paragraph{Geometric interpretation.} The four endpoint products
-correspond to the corners of the rectangle $[x_0, x_1] \times [y_0, y_1]$
-in the $xy$-plane:
+$x_i y_j$ are the values of $x \mapsto x \cdot y$ at the corners of
+the rectangle $I \times J = [x_0, x_1] \times [y_0, y_1]$ in the
+$xy$-plane, and $I \cdot J$ is the interval bounded by the least and
+the greatest of them. Figure~\ref{fig:interval-multiplication} shows
+this for $I = \inI{-1, 2}$ and $J = \inI{-3, 1}$: the corners
+$(x_i, y_j)$ carry the values $\Cand(I, J) = \{3, -1, -6, 2\}$, and
+the rectangle is split by the axes into a region of negative and a
+region of positive products, from which the least and the greatest
+corner value are taken.
 
-\begin{figure}[H]
+\begin{figure}[htbp]
   \centering
-  \includegraphics[width=0.7\linewidth]{fig_interval_multiplication.png}
-  \caption{Geometric view of interval multiplication. The product
-  $\inI{x_0, x_1} \cdot \inI{y_0, y_1}$ is the closed interval bounded
-  by the minimum and maximum of the four corner products. Example:
-  $\inI{-1, 2} \cdot \inI{-3, 1} = \inI{-6, 3}$.}
+  \begin{tikzpicture}[x=1.3cm, y=0.72cm, font=\small]
+    % sign of x·y on the four parts of the rectangle I × J
+    \fill[ruleII!10] (-1,0) rectangle (0,1);
+    \fill[ruleII!10] (0,-3) rectangle (2,0);
+    \fill[ruleI!10] (-1,-3) rectangle (0,0);
+    \fill[ruleI!10] (0,0) rectangle (2,1);
+    \draw[ink!60] (-1,-3) rectangle (2,1);
+    % axes
+    \draw[ink!70] (-2.0,0) -- (2.9,0) node[below left, font=\footnotesize, text=ink] {$x$};
+    \draw[ink!70] (0,-3.45) -- (0,1.75) node[below left, font=\footnotesize, text=ink] {$y$};
+    % the operands
+    \draw[ink, decorate, decoration={brace, amplitude=3pt}] (2,-3.22) -- (-1,-3.22)
+      node[midway, below=3pt, text=ink] {$I = \inI{-1,2}$};
+    \draw[ink, decorate, decoration={brace, amplitude=3pt}] (-1.22,-3) -- (-1.22,1)
+      node[midway, left=3pt, text=ink] {$J = \inI{-3,1}$};
+    % the four corner products
+    \fill[ruleI] (-1,-3) circle (2.2pt);
+    \node[ruleI, below left] at (-1.04,-3.04) {$x_0 y_0 = 3$};
+    \fill[ink] (-1,1) circle (2.2pt);
+    \node[ink, above left] at (-1.04,1.04) {$x_0 y_1 = -1$};
+    \fill[ruleII] (2,-3) circle (2.2pt);
+    \node[ruleII, below right] at (2.04,-3.04) {$x_1 y_0 = -6$};
+    \fill[ink] (2,1) circle (2.2pt);
+    \node[ink, above right] at (2.04,1.04) {$x_1 y_1 = 2$};
+    % the candidate set and its hull, on the product axis
+    \begin{scope}[xshift=1.55cm, yshift=-4.75cm, x=0.6cm]
+      \draw[ink!70] (-7.3,0) -- (4.5,0)
+        node[right, font=\footnotesize, text=ink] {$x \cdot y$};
+      \foreach \p in {-6,-4,-2,0,2,4} {
+        \draw[ink!70] (\p,0.08) -- (\p,-0.08)
+          node[below, font=\footnotesize, text=ink!70] {$\p$}; }
+      \draw[hullcol, line width=2.2pt] (-6,0.62) -- (3,0.62);
+      \foreach \p in {-6,3} {
+        \fill[hullcol] (\p,0.62) circle (2.1pt);
+        \draw[hullcol!60, thin] (\p,0.1) -- (\p,0.5); }
+      \foreach \p in {-1,2} {
+        \draw[ink, fill=white, line width=0.7pt] (\p,0.62) circle (1.9pt);
+        \draw[ink!45, densely dotted] (\p,0.1) -- (\p,0.47); }
+      \node[above, text=hullcol] at (-1.5,0.74)
+        {$I \cdot J = \mathrm{Hull}(\Cand(I,J)) = \inI{-6,3}$};
+    \end{scope}
+  \end{tikzpicture}
+  \caption{Interval multiplication for $I = \inI{-1, 2}$ and
+  $J = \inI{-3, 1}$. Top: the rectangle $I \times J$, shaded
+  according to the sign of $x \cdot y$ (blue: negative, green:
+  positive), with the four corner products. Bottom: the candidate set
+  $\Cand(I, J) = \{3, -1, -6, 2\}$ on the product axis, with its
+  least and greatest elements (filled) bounding the product
+  $I \cdot J = \inI{-6, 3}$.}
   \label{fig:interval-multiplication}
 \end{figure}
 
@@ -883,22 +993,71 @@ follow from one-sided real limits; the assignment for
 $J = \inI{0, 0}$ is by convention, since neither sign of approach is
 privileged for a point interval at zero.
 
-When $y_0 < 0 < y_1$, the exact reciprocal is the union of two
-unbounded branches
-$\inI{-\infty, 1/y_0} \cup \inI{1/y_1, +\infty}$, which is not a single
-interval. The framework returns its convex hull
+When $y_0 < 0 < y_1$, the pointwise reciprocal
+$\{\, 1/y : y \in J,\ y \ne 0 \,\} = (-\infty, 1/y_0] \cup [1/y_1, +\infty)$
+is not an interval. The framework returns its convex hull
 $\inI{-\infty, \infty}$, retaining closure within $\Iset$ at the cost
-of tightness.
+of tightness: the hull adds the gap $(1/y_0, 1/y_1)$, which contains
+no reciprocal of a point of $J$
+(Figure~\ref{fig:reciprocal}).
 
-\begin{figure}[H]
+\begin{figure}[htbp]
   \centering
-  \includegraphics[width=0.8\linewidth]{fig_reciprocal_zero_spanning.png}
-  \caption{Reciprocal of a zero-spanning interval
-  $J = \inI{y_0, y_1}$ with $y_0 < 0 < y_1$ (example
-  $J = \inI{-2, 4}$). The exact reciprocal consists of two unbounded
-  branches $(-\infty, 1/y_0]$ and $[1/y_1, +\infty)$ separated by a
-  gap; the framework replaces this non-convex set with its convex
-  hull $\inI{-\infty, +\infty}$ to preserve closure within $\Iset$.}
+  \begin{tikzpicture}
+    \begin{axis}[
+        scale only axis, width=10.2cm, height=6.2cm,
+        xmin=-5.5, xmax=6.5, ymin=-5.5, ymax=6.5,
+        axis lines=middle, axis line style={ink!70},
+        xtick={-4}, xticklabels={$-4$},
+        ytick={-4,4}, yticklabels={, },
+        tick label style={font=\footnotesize},
+        grid=both, grid style={ink!12}, clip=false]
+      % the map y -> 1/y
+      \addplot[ink!60, thin, domain=-5.5:-0.19, samples=400] {1/x};
+      \addplot[ink!60, thin, domain=0.185:6.5, samples=400] {1/x};
+      % its restriction to J = [-2, 4]
+      \addplot[ruleII, line width=1.6pt, ->, domain=-2:-0.18, samples=300] {1/x};
+      \addplot[ruleI, line width=1.6pt, <-, domain=0.157:4, samples=300] {1/x};
+      \draw[dashed, ruleII] (axis cs:-2,0) -- (axis cs:-2,-0.5) -- (axis cs:-0.42,-0.5);
+      \draw[dashed, ruleI] (axis cs:4,0) -- (axis cs:4,0.25) -- (axis cs:-0.42,0.25);
+      \fill[ruleII] (axis cs:-2,-0.5) circle (2pt);
+      \fill[ruleI] (axis cs:4,0.25) circle (2pt);
+      \node[anchor=north west, font=\footnotesize, text=ink]
+        at (axis cs:0.3,-1.15) {$1/y_0 = -\tfrac{1}{2}$};
+      \node[anchor=south east, font=\footnotesize, text=ink]
+        at (axis cs:-0.7,0.32) {$1/y_1 = \tfrac{1}{4}$};
+      \node[anchor=east, font=\footnotesize, text=ink] at (axis cs:-0.75,4) {$4$};
+      \node[anchor=east, font=\footnotesize, text=ink] at (axis cs:-0.75,-4) {$-4$};
+      \node[anchor=south east, font=\small, text=ink] at (axis cs:0,6.5) {$1/y$};
+      \node[anchor=north west, font=\small, text=ink] at (axis cs:6.5,0) {$y$};
+      % the divisor J
+      \draw[ink, line width=2.2pt] (axis cs:-2,-0.85) -- (axis cs:4,-0.85);
+      \draw[ink] (axis cs:-2,-1.05) -- (axis cs:-2,-0.6);
+      \draw[ink] (axis cs:4,-1.05) -- (axis cs:4,-0.6);
+      \node[anchor=north, font=\footnotesize, text=ink] at (axis cs:-2,-1.08) {$y_0 = -2$};
+      \node[anchor=north, font=\footnotesize, text=ink] at (axis cs:4,-1.08) {$y_1 = 4$};
+      \node[anchor=south, font=\footnotesize, text=ink] at (axis cs:1.1,-0.62) {$J$};
+      % the image, marked on the vertical axis
+      \draw[ruleII, line width=2.2pt] (axis cs:-0.36,-5.5) -- (axis cs:-0.36,-0.5);
+      \draw[hullcol, line width=2.2pt] (axis cs:-0.36,-0.5) -- (axis cs:-0.36,0.25);
+      \draw[ruleI, line width=2.2pt] (axis cs:-0.36,0.25) -- (axis cs:-0.36,6.5);
+    \end{axis}
+    % legend
+    \draw[ruleII, line width=1.6pt] ([xshift=-3.3cm,yshift=-0.9cm]current axis.south) -- ++(0.7,0)
+      node[right, font=\footnotesize, text=ink] {image of $[y_0, 0)$, that is $(-\infty,\, 1/y_0]$};
+    \draw[hullcol, line width=1.6pt] ([xshift=-3.3cm,yshift=-1.3cm]current axis.south) -- ++(0.7,0)
+      node[right, font=\footnotesize, text=ink] {the gap $(1/y_0,\, 1/y_1)$, added by the hull};
+    \draw[ruleI, line width=1.6pt] ([xshift=-3.3cm,yshift=-1.7cm]current axis.south) -- ++(0.7,0)
+      node[right, font=\footnotesize, text=ink] {image of $(0, y_1]$, that is $[1/y_1,\, +\infty)$};
+  \end{tikzpicture}
+  \caption{The reciprocal of the zero-spanning divisor
+  $J = \inI{-2, 4}$. The graph of $y \mapsto 1/y$, restricted to $J$
+  (thick), has the image $(-\infty, -\tfrac{1}{2}] \cup
+  [\tfrac{1}{4}, +\infty)$, marked on the vertical axis next to the
+  values $1/y_0$ and $1/y_1$; the two branches tend to $\mp\infty$ as
+  $y \to 0^{\mp}$. Definition~\ref{def:reciprocal} returns the convex
+  hull $\inI{-\infty, +\infty}$ of the image, which additionally
+  contains the gap $(-\tfrac{1}{2}, \tfrac{1}{4})$.}
   \label{fig:reciprocal}
 \end{figure}
 
@@ -907,12 +1066,51 @@ of tightness.
 \begin{definition}[Interval Division]\label{def:division}
 Division is defined on all of $\Iset \times \Iset$ by
 \[
-I \div J := I \cdot \frac{1}{J},
+I \div J :=
+\begin{cases}
+(-I) \cdot \inI{0, 0}, & J = \inI{-\infty, -\infty},\\[4pt]
+I \cdot \dfrac{1}{J}, & \text{otherwise},
+\end{cases}
 \]
-evaluated using Definition~\ref{def:multiplication} and
-Definition~\ref{def:reciprocal}. The case analysis of the reciprocal
-makes division a total operation on $\Iset$.
+where $-I := \inI{-x_1, -x_0}$ is the \emph{negation} of
+$I = \inI{x_0, x_1}$ (Proposition~\ref{prop:negation}), and the
+products and the reciprocal are those of
+Definitions~\ref{def:multiplication} and~\ref{def:reciprocal}. The
+case analysis of the reciprocal makes division a total operation on
+$\Iset$.
 \end{definition}
+
+\paragraph{The signed zero $0^{-}$.} The exception is the counterpart
+of Rule~II for division. Definition~\ref{def:reciprocal} assigns to the
+point $-\infty$ the \emph{unsigned} reciprocal
+$1/(-\infty) = \inI{0, 0}$, because an interval cannot record that this
+zero is approached from below, $1/(-\infty) = 0^{-}$. Taking the
+product with $\inI{0,0}$ right away would therefore invoke Rule~I where
+a limit witnesses Rule~II: it would give
+$\inI{\infty, \infty} \div \inI{-\infty, -\infty} = \inI{0, \infty}$,
+although $n/(-n) = -1$. The definition keeps the sign on the dividend
+instead: dividing by $-\infty$ amounts to negating and dividing by
+$+\infty$, and for $I = \inI{\infty, \infty}$ Rule~II then gives
+$\inI{-\infty, 0}$, while for $I = \inI{-\infty, -\infty}$ Rule~I gives
+$\inI{0, \infty}$. Two facts single out this choice. First, quotients
+are invariant under flipping both signs, $(-a)/(-b) = a/b$, so
+$\inI{-\infty, -\infty} \div \inI{-\infty, -\infty}$ must equal
+$\inI{\infty, \infty} \div \inI{\infty, \infty} = \inI{0, \infty}$.
+Second, with it all four quotients of infinite point intervals are
+exact limit sets of their forms, whereas without it two of them are not
+(Theorem~\ref{thm:limit-sets}). For a general dividend the case reads
+$I \div \inI{-\infty, -\infty} = \inI{-x_1, -x_0} \cdot \inI{0, 0}$,
+that is
+\[
+\inI{x_0, x_1} \div \inI{-\infty, -\infty} =
+\begin{cases}
+\inI{0, 0}, & x_0, x_1 \text{ finite},\\
+\inI{-\infty, 0}, & x_0 \text{ finite},\ x_1 = \infty,\\
+\inI{0, \infty}, & x_0 = -\infty,\ x_1 \text{ finite},\\
+\inI{-\infty, \infty}, & x_0 = -\infty,\ x_1 = \infty,
+\end{cases}
+\]
+which is the hull of the point values $a \div (-\infty)$, $a \in I$.
 
 \paragraph{Indeterminate form $\tfrac{0}{0}$.} With
 $I = J = \inI{0, 0}$, Definition~\ref{def:reciprocal} gives
@@ -932,7 +1130,10 @@ $a_n / b_n = c$ for any $c \in \mathbb{R}$.
 $I = J = \inI{\infty, \infty}$, Definition~\ref{def:reciprocal} gives
 $1/J = \inI{0, 0}$, and then
 $\inI{\infty, \infty} \cdot \inI{0, 0} = \inI{0, \infty}$ via Rule I
-in Definition~\ref{def:multiplication}.
+in Definition~\ref{def:multiplication}. The sign-reflected quotients
+$\tfrac{\infty}{-\infty}$ and $\tfrac{-\infty}{-\infty}$ are the
+exception of Definition~\ref{def:division}; they are evaluated in
+Section~\ref{sec:classical-forms}.
 
 \subsection{Absolute Value}\label{sec:absolute-value}
 
@@ -1103,9 +1304,11 @@ $\inI{0, \infty}$ by formal assignment via $\Vhat$. For
 $1^{-\infty}$, the parametric sequence
 $a_n = 1 + (\ln c)/n,\ b_n = -n$ gives $a_n^{b_n} \to c^{-1}$,
 attaining every $c^{-1} \in (0, \infty)$ as $c$ varies, so
-$\inI{0, \infty}$ is a genuine limit hull. For $(-\infty)^{0}$, no
-analogous real-valued limit-witness argument is claimed: non-integer
-real exponents of negative bases are not real-valued, so
+$\inI{0, \infty}$ is a genuine limit hull
+(Theorem~\ref{thm:limit-sets} makes this precise for all four power
+forms). For $(-\infty)^{0}$, no analogous real-valued limit-witness
+argument exists: non-integer real exponents of negative bases are not
+real-valued, so no real sequences fit the form, and
 $(-\infty)^{0} = \inI{0, \infty}$ is a \emph{formal convention} of
 the value map $\Vhat$ adopted for symmetry with $(+\infty)^{0}$ and
 to keep the admissible domain closed under sign reflection of the
@@ -1300,7 +1503,7 @@ Unlike the operations above, the reciprocal of
 Definition~\ref{def:reciprocal} is not defined as the hull of a
 pointwise image set: the case $J = \inI{0,0}$ is the
 \emph{convention} $1/\inI{0,0} := \inI{-\infty, \infty}$
-(Section~\ref{sec:limitations}, Limitation~3), which assigns the
+(Section~\ref{sec:open-questions}, Limitation~3), which assigns the
 \emph{widest} interval to the \emph{narrowest} divisor. This breaks
 inclusion monotonicity at exactly that point. For example,
 \[
@@ -1313,8 +1516,8 @@ inclusion monotonicity at exactly that point. For example,
 and likewise $\inI{0,0} \subseteq \inI{-2,0}$ with
 $1/\inI{-2,0} = \inI{-\infty, -\tfrac12}$. Since division is defined
 through the reciprocal (Definition~\ref{def:division}), $\div$
-inherits the same failure. \emph{Away from that point the operation is
-monotone}: if $J \subseteq J'$ and $J \ne \inI{0,0}$, then
+inherits the same failure. \emph{Away from that point both operations
+are monotone}: if $J \subseteq J'$ and $J \ne \inI{0,0}$, then
 $1/J \subseteq 1/J'$; and $I/J \subseteq I'/J'$ whenever
 $I \subseteq I'$, $J \subseteq J'$ and $J \ne \inI{0,0}$. Indeed,
 every case of Definition~\ref{def:reciprocal} other than
@@ -1330,14 +1533,50 @@ $(-\infty, 1/y_0] \cup [1/y_1, +\infty)$, with hull
 $\inI{-\infty, +\infty}$. If $J \subseteq J'$ and $J \ne \inI{0,0}$,
 then $J' \ne \inI{0,0}$ and $T(J) \subseteq T(J')$, so the hulls are
 nested by part~(3) of the proof of Proposition~\ref{prop:monotone}.
-Since $I/J = I \cdot (1/J)$ and multiplication is inclusion-monotone
-in both factors (Proposition~\ref{prop:monotone}), division inherits
-both statements. The obstruction is therefore confined to the single
-degenerate divisor $\inI{0,0}$. (An earlier version supported this by
-an exhaustive check over divisor pairs on the endpoint set
-$\{-\infty, -2, -1, 0, 1, 2, +\infty\}$; the argument above is
-formalized as \texttt{recip\_mono} and \texttt{div\_mono} in
-\texttt{lean/IntervalNumbers/Reciprocal.lean}.)
+For division, let $I \subseteq I'$ and $J \subseteq J'$ with
+$J \ne \inI{0,0}$. If $J \ne \inI{-\infty,-\infty}$, then also
+$J' \ne \inI{-\infty,-\infty}$, since $J'$ contains the upper endpoint
+of $J$; then $I/J = I \cdot (1/J) \subseteq I' \cdot (1/J') = I'/J'$,
+by what precedes and the monotonicity of multiplication
+(Proposition~\ref{prop:monotone}). Let now
+$J = \inI{-\infty,-\infty}$, so that $J' = \inI{-\infty, y_1'}$ for
+some $y_1'$. If $y_1' = -\infty$ then $J' = J$ and
+$I/J = (-I) \cdot \inI{0,0} \subseteq (-I') \cdot \inI{0,0} = I'/J'$,
+since negation reverses both endpoints and multiplication is monotone.
+If $y_1' > -\infty$, then by Definition~\ref{def:reciprocal} the
+reciprocal $K = 1/J' = \inI{k_0, k_1}$ has $k_0 < 0 \le k_1$: it is
+$\inI{1/y_1', 0}$, $\inI{-\infty, 0}$ or $\inI{-\infty, \infty}$
+according as $y_1' < 0$, $y_1' = 0$ or $y_1' > 0$. The remaining claim
+is therefore
+\begin{equation}\label{eq:signed-zero}
+(-I) \cdot \inI{0,0} \;\subseteq\; I \cdot K
+\qquad\text{whenever } K = \inI{k_0, k_1},\ k_0 < 0 \le k_1,
+\end{equation}
+which says that the signed zero of Definition~\ref{def:division} is
+nested like a zero approached from below. To prove it, let
+$I = \inI{x_0, x_1}$. The left-hand side has the lower endpoint
+$-\infty$ if $x_1 = \infty$ and $0$ otherwise, and the upper endpoint
+$\infty$ if $x_0 = -\infty$ and $0$ otherwise. The candidate set of
+$I \cdot K$ contains a value matching or undercutting the lower
+endpoint: the corner value $x_1 k_0$ if $x_1 \ge 0$, which is
+$-\infty$ when $x_1 = \infty$ and non-positive otherwise; and the
+corner value $x_1 k_1$ if $x_1 < 0$, which is non-positive (Rule~II
+supplies $0$ and $-\infty$ when $x_1 = -\infty$ and $k_1 = 0$).
+Symmetrically, it contains a value matching or exceeding the upper
+endpoint: the corner value $x_0 k_0$ if $x_0 \le 0$, which is
+$\infty$ when $x_0 = -\infty$ and non-negative otherwise; and the
+corner value $x_0 k_1$ if $x_0 > 0$, which is non-negative (Rule~I
+supplies $0$ and $\infty$ when $x_0 = \infty$ and $k_1 = 0$). This
+proves \eqref{eq:signed-zero}. The obstruction is therefore confined
+to the single degenerate divisor $\inI{0,0}$. (An earlier version
+supported this by an exhaustive check over divisor pairs on the
+endpoint set $\{-\infty, -2, -1, 0, 1, 2, +\infty\}$; the argument
+above is formalized as \texttt{recip\_mono} and
+\texttt{div\_mono\_of\_ne} in
+\texttt{lean/IntervalNumbers/Reciprocal.lean}, and the case
+$J = \inI{-\infty,-\infty}$, including \eqref{eq:signed-zero}, as
+\texttt{div\_mono} and \texttt{neg\_mul\_point\_zero\_le\_mul} in
+\texttt{lean/IntervalNumbers/Algebra.lean}.)
 \end{remark}
 
 \subsection{Failure of Associativity}\label{sec:non-associativity}
@@ -1370,30 +1609,74 @@ $a \cdot (b \cdot c) = \inI{0, \infty} \ne \inI{-\infty, 0}
 = (a \cdot b) \cdot c$.
 \end{proof}
 
-\begin{figure}[H]
-  \centering
-  \includegraphics[width=0.85\linewidth]{fig_non_associativity.png}
-  \caption{Bracketing trees for the non-associativity counterexample.
-  With $a = -1$, $b = 0$, $c = -\infty$, the left bracketing
-  $(a \cdot b) \cdot c$ resolves the inner product $a \cdot b = 0$
-  before applying Rule~II at the outer node, yielding
-  $\inI{-\infty, 0}$; the right bracketing $a \cdot (b \cdot c)$
-  applies Rule~II at the inner node and then negates, yielding
-  $\inI{0, \infty}$. The two results differ.}
-  \label{fig:non-assoc}
-\end{figure}
-
 This counterexample is verified in the implementation by the test
 \texttt{Multiplication\ab Not\ab Associative}.
 
-The non-associativity has a precise interpretation: the bracketing of
-an expression determines \emph{when} an indeterminate form is resolved
-into an interval; once an interval has been formed, subsequent
-multiplication propagates uncertainty rather than collapsing it. The
+The non-associativity has a precise interpretation, shown in
+Figure~\ref{fig:non-assoc}: the bracketing of an expression determines
+\emph{when} an indeterminate form is resolved into an interval; once
+an interval has been formed, subsequent multiplication propagates
+uncertainty rather than collapsing it. In the left bracketing the
+inner product is $a \cdot b = 0$, an ordinary real, and Rule~II is
+applied once, at the root. In the right bracketing Rule~II is applied
+at the inner node, $b \cdot c = -\Omega$, and the root multiplies this
+interval by $a = -1$. The
 failure is therefore not inherited from real multiplication or from
 classical (Moore) interval multiplication, both of which are
 associative; it is specific to the rule by which indeterminate
 symbolic forms are mapped to intervals.
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[font=\small, every node/.style={inner sep=2pt}]
+    % left bracketing: (a · b) · c
+    \node (a1) at (-1.7,0) {$a = -1$};
+    \node (b1) at (-0.5,0) {$b = 0$};
+    \node (c1) at (1.9,0) {$c = -\infty$};
+    \node (ab) at (-1.1,1.4) {$a \cdot b = (-1) \cdot 0 = 0$};
+    \node (r1) at (0.1,2.8) {$(a \cdot b) \cdot c = 0 \cdot (-\infty)$};
+    \draw[ink!70] (a1.north) -- ([xshift=-0.9cm]ab.south);
+    \draw[ink!70] (b1.north) -- ([xshift=0.7cm]ab.south);
+    \draw[ink!70] ([xshift=-0.5cm]ab.north) -- ([xshift=-1.0cm]r1.south);
+    \draw[ink!70] (c1.north) -- ([xshift=1.8cm]r1.south);
+    \node[resultbox, draw=ruleII, fill=ruleII!8, text=ruleII] (res1) at (0.1,4.2)
+      {$\inI{-\infty, 0} = -\Omega$};
+    \draw[->, ruleII] (r1) -- (res1)
+      node[midway, right=2pt, font=\footnotesize, text=ink] {Rule~II};
+    \node[font=\footnotesize\itshape, text=ink] at (0.1,-0.75)
+      {left bracketing: $a \cdot b$ is formed first};
+    % right bracketing: a · (b · c)
+    \begin{scope}[xshift=7.3cm]
+      \node (a2) at (-1.9,0) {$a = -1$};
+      \node (b2) at (0.5,0) {$b = 0$};
+      \node (c2) at (1.7,0) {$c = -\infty$};
+      \node (bc) at (1.1,1.4) {$b \cdot c = 0 \cdot (-\infty) = \inI{-\infty, 0}$};
+      \node (r2) at (-0.1,2.8) {$a \cdot (b \cdot c) = (-1) \cdot \inI{-\infty, 0}$};
+      \draw[ink!70] (b2.north) -- ([xshift=-0.9cm]bc.south);
+      \draw[ink!70] (c2.north) -- ([xshift=0.7cm]bc.south);
+      \draw[ink!70] ([xshift=-1.6cm]bc.north) -- ([xshift=-0.6cm]r2.south);
+      \draw[ink!70] (a2.north) -- ([xshift=-2.3cm]r2.south);
+      \node[resultbox, draw=ruleI, fill=ruleI!8, text=ruleI] (res2) at (-0.1,4.2)
+        {$\inI{0, \infty} = \Omega$};
+      \draw[->, ruleI] (r2) -- (res2)
+        node[midway, right=2pt, font=\footnotesize, text=ink] {multiply by $-1$};
+      \node[font=\footnotesize, text=ruleII, anchor=south west] at (0.6,1.72) {Rule~II};
+      \node[font=\footnotesize\itshape, text=ink] at (-0.1,-0.75)
+        {right bracketing: $b \cdot c$ is formed first};
+    \end{scope}
+    \node[font=\Large, text=ink] at (3.65,4.2) {$\neq$};
+  \end{tikzpicture}
+  \caption{The counterexample of Proposition~\ref{prop:non-assoc},
+  $a = -1$, $b = 0$, $c = -\infty$, as two evaluations. Left: the
+  bracketing $(a \cdot b) \cdot c$ forms $a \cdot b = 0$ first and
+  applies Rule~II once, at the root, giving
+  $0 \cdot (-\infty) = -\Omega$. Right: the bracketing
+  $a \cdot (b \cdot c)$ applies Rule~II at the inner node,
+  $b \cdot c = -\Omega$, and the root is the scalar multiplication
+  $(-1) \cdot (-\Omega) = \Omega$ of
+  Section~\ref{sec:multiplication}. The results differ.}
+  \label{fig:non-assoc}
+\end{figure}
 
 \subsection{Further Algebraic Structure}\label{sec:further-structure}
 
@@ -1662,16 +1945,55 @@ $+$. Identifying maximal sub-structures on which stronger axioms recover
 behaviour on intervals bounded away from zero) is left to future
 work; see Section~\ref{sec:conclusion}.
 
-\begin{figure}[H]
+Figure~\ref{fig:hierarchy} locates the structure in the hierarchy of
+structures with one binary operation.
+
+\begin{figure}[htbp]
   \centering
-  \includegraphics[width=0.7\linewidth]{fig_algebraic_hierarchy.png}
-  \caption{Position of $(\Iset, \cdot, \inI{1,1})$ in the standard
-  hierarchy of algebraic structures with a single binary operation.
-  Each upward edge denotes the addition of an axiom (associativity,
-  identity, or inverses). The structure satisfies closure,
-  commutativity and identity but not associativity, locating it at a
-  commutative \textbf{unital magma}; it does not lift to a monoid
-  because of the counterexample of Proposition~\ref{prop:non-assoc}.}
+  \begin{tikzpicture}[font=\small]
+    \node[struct] (magma)   at (1.9,0)    {Magma};
+    \node[struct] (sg)      at (0,1.6)    {Semigroup};
+    \node[struct] (um)      at (3.9,1.6)  {Unital magma};
+    \node[struct] (monoid)  at (1.9,3.2)  {Monoid};
+    \node[struct] (group)   at (1.9,4.8)  {Group};
+    \node[struct] (cmagma)  at (10.0,0)   {Commutative magma};
+    \node[struct, draw=hullcol, line width=1pt, fill=hullcol!12] (cum) at (7.9,1.6)
+      {Commutative unital magma};
+    \node[struct] (csg)     at (12.6,1.6) {Commutative semigroup};
+    \node[struct] (cmonoid) at (10.0,3.2) {Commutative monoid};
+    \node[struct] (cgroup)  at (10.0,4.8) {Abelian group};
+    % adding axioms
+    \draw[->, ink!75] (magma) -- (sg) node[midway, left, axiom] {$+$ associativity};
+    \draw[->, ink!75] (magma) -- (um) node[midway, right, axiom] {$+$ identity};
+    \draw[->, ink!75] (sg) -- (monoid) node[midway, left, axiom] {$+$ identity};
+    \draw[->, ink!75] (um) -- (monoid) node[midway, right, axiom] {$+$ associativity};
+    \draw[->, ink!75] (monoid) -- (group) node[midway, right, axiom] {$+$ inverses};
+    \draw[->, ink!75] (cmagma) -- (cum);
+    \draw[->, ink!75] (cmagma) -- (csg);
+    \draw[->, ink!75] (csg) -- (cmonoid);
+    \draw[->, ink!75] (cum) -- (cmonoid);
+    \draw[->, ink!75] (cmonoid) -- (cgroup) node[midway, right, axiom] {$+$ inverses};
+    % adding commutativity
+    \draw[->, dashed, ink!60] (magma) -- (cmagma)
+      node[midway, below, axiom] {$+$ commutativity};
+    \draw[->, dashed, ink!60] (um) -- (cum);
+    \draw[->, dashed, ink!60] (monoid) -- (cmonoid);
+    \draw[->, dashed, ink!60] (group) -- (cgroup);
+    % the one axiom that fails for the interval numbers
+    \node[text=red!70!black, fill=white, inner sep=1pt]
+      at ($(cum.north)!0.5!(cmonoid.south)$) {$\times$};
+  \end{tikzpicture}
+  \par\smallskip
+  {\footnotesize Highlighted: $(\Iset, \cdot, \inI{1,1})$,
+  a commutative unital magma (Theorem~\ref{thm:closure}).\quad
+  \textcolor{red!70!black}{$\times$}: the axiom fails for
+  $(\Iset, \cdot)$ (Proposition~\ref{prop:non-assoc}).}
+  \caption{Structures with one binary operation. A solid arrow adds
+  the axiom written next to it; a dashed arrow adds commutativity.
+  Closure, commutativity and identity hold for
+  $(\Iset, \cdot, \inI{1,1})$, so it is a commutative unital magma,
+  and associativity fails (Proposition~\ref{prop:non-assoc}), so it is
+  neither a semigroup nor a monoid.}
   \label{fig:hierarchy}
 \end{figure}
 
@@ -1690,7 +2012,8 @@ consequences.
 
 \subsection{Machine-Checked Formalization}\label{sec:formalization}
 
-The algebraic part of the theory is formalized in the proof assistant
+The algebraic part of the theory, and its relation to limits, are
+formalized in the proof assistant
 Lean~4~\cite{Moura2021Lean4} with the mathematical library
 Mathlib~\cite{mathlib2020}; the sources are in the directory
 \texttt{lean/} accompanying this paper. An interval number is a
@@ -1701,12 +2024,15 @@ The following results are proved: Propositions~\ref{prop:hull}
 and~\ref{prop:foundation-tight};
 Theorem~\ref{thm:closure}; Propositions~\ref{prop:embedding},
 \ref{prop:monotone} and~\ref{prop:non-assoc};
-Remark~\ref{rem:recip-nonmono}; Propositions~\ref{prop:add-monoid},
+Remark~\ref{rem:recip-nonmono}, including the division of
+Definition~\ref{def:division}; Propositions~\ref{prop:add-monoid},
 \ref{prop:negation} and~\ref{prop:lattice};
 Theorem~\ref{thm:subdistrib} and Proposition~\ref{prop:non-distrib};
-the sign-reflection identity of Section~\ref{sec:algebraic-consistency}
-and the eight interval representations of
-Section~\ref{sec:classical-forms}; the reduction to the classical
+the sign-reflection identity of Section~\ref{sec:algebraic-consistency},
+the interval representations of Section~\ref{sec:classical-forms} and
+Theorem~\ref{thm:limit-sets}, where the limit sets are defined as sets
+of extended reals and proved equal to the assigned intervals (file
+\texttt{ClassicalLimits.lean}); the reduction to the classical
 corner formula and the cases of scalar multiplication of
 Section~\ref{sec:multiplication}; and Examples~6.1 and~6.2. The build
 (\texttt{lake build}) reports no gaps (no \texttt{sorry}),
@@ -1724,20 +2050,22 @@ and the rule's extra endpoint is added to it. This affects no result
 above, and it is where the lower sum $\oplus$ of
 Section~\ref{sec:further-structure} comes from.
 
-The formalization affected this paper in five ways. It replaced the
+The formalization affected this paper in six ways. It replaced the
 finite check that supported Remark~\ref{rem:recip-nonmono} by a proof;
 it exposed the corner lemma in the proof of
-Proposition~\ref{prop:monotone}, which had been left implicit; it
-made the table of defined powers behind Definition~\ref{def:power}
+Proposition~\ref{prop:monotone}, which had been left implicit;
+it made the table of defined powers behind Definition~\ref{def:power}
 explicit; the results of Section~\ref{sec:further-structure} were
 obtained by asking the proof assistant for the laws that
-multiplication and addition do satisfy; and the counterexamples of
+multiplication and addition do satisfy; the counterexamples of
 Propositions~\ref{prop:non-assoc} and~\ref{prop:non-distrib} and the
 identity of Section~\ref{sec:algebraic-consistency} are regression
-tests in the C++ suite. Not formalized are the limit witnesses of
-Sections~\ref{sec:rule-justification} and~\ref{sec:classical-forms}
-beyond Proposition~\ref{prop:foundation-tight}, which involve
-exponentials, logarithms and general powers, the claim of
+tests in the C++ suite; and formalizing the limit sets of the classical
+forms (Theorem~\ref{thm:limit-sets}) showed that under the earlier
+definition $I \div J := I \cdot (1/J)$, without exception, the two
+sign-reflected quotients $\infty/(-\infty)$ and $(-\infty)/(-\infty)$
+were not limit hulls, which led to the signed zero of
+Definition~\ref{def:division}. Not formalized are the claim of
 Definition~\ref{def:power} that the hull endpoints of a power are
 attained, and the reduction formulas for powers that follow it.
 
@@ -1745,9 +2073,10 @@ attained, and the reduction formulas for powers that follow it.
 \section{Worked Examples and Classical Forms}\label{sec:applications}
 
 This section illustrates the framework through worked algebraic
-examples and tabulates the interval-number representations of the
+examples, tabulates the interval-number representations of the
 classical indeterminate forms together with their limit-based
-justifications. No application case study from numerical analysis or
+justifications, and proves that each of these representations is the
+exact limit set of its form. No application case study from numerical analysis or
 engineering is claimed here; the examples document the internal
 consistency of Definitions~\ref{def:multiplication}--\ref{def:power}
 with the foundation rules of Section~\ref{sec:interval-numbers}.
@@ -1856,35 +2185,132 @@ $\infty - \infty = \widetilde{\Omega}$, and
 $\infty/\infty = 0^0 = 1^\infty = \infty^0 = \Omega$.
 
 The table lists the classical forms, one representative per form. The
-definitions also assign values to sign-reflected variants, and two of
-these are not limit hulls.
+definitions also assign values to the sign-reflected variants, and
+these depend on the signed zero of Definition~\ref{def:division}. The
+following theorem settles the relation of all these values to limits:
+for every classical form, the assigned interval is the \emph{exact}
+set of limits of the sequences fitting the form.
 
-\begin{remark}[Sign-reflected quotients]\label{rem:sign-reflected}
-By Definitions~\ref{def:reciprocal} and~\ref{def:division},
-$1/(-\infty) = \inI{0,0}$, so Rule~I and Rule~II give
-\[
-\frac{+\infty}{-\infty} = \inI{\infty, \infty} \cdot \inI{0,0}
-= \inI{0, \infty},
-\qquad
-\frac{-\infty}{-\infty} = \inI{-\infty, -\infty} \cdot \inI{0,0}
-= \inI{-\infty, 0}.
-\]
-Neither interval contains the limits $-1$ and $1$ of the sequences
-$\tfrac{n}{-n}$ and $\tfrac{-n}{-n}$ that fit the two forms. The
-reason is structural: the reciprocal of a negative point is the
-\emph{unsigned} zero $\inI{0,0}$, so the product
-$(-\infty) \cdot \inI{0,0}$ cannot tell a left-hand approach
-$0^{-}$ from a right-hand approach $0^{+}$ to zero, and the
-directional convention of Section~\ref{sec:foundation-rules}---which
-is what distinguishes $\Omega$ from $-\Omega$---is lost in the
-division. Of the four quotients of infinite point intervals,
-$\infty/\infty$ and $(-\infty)/\infty = -\Omega$ contain the limits of
-the sequences fitting them, while the two above do not; they are
-formal assignments, consistent with the definitions but not with
-limits. A quotient of infinite point intervals is thus represented
-faithfully only up to overall sign. These two values are exercised by
-the test \texttt{Formalization\_\ab Sign\ab Reflected\ab Quotients}.
-\end{remark}
+\begin{theorem}[Limit sets of the classical forms]\label{thm:limit-sets}
+For a form $F$, let $L(F)$ be the set of all $\lambda \in \Rext$ such
+that $\lambda = \lim_{n} f(a_n, b_n)$, the limit being taken in
+$\Rext$, for real sequences $(a_n)$, $(b_n)$ that fit the form:
+\begin{enumerate}[label=(\roman*),leftmargin=2.5em]
+  \item $F = 0^{+} \cdot \infty$ or $F = 0^{+} \cdot (-\infty)$:
+    $a_n \ge 0$, $a_n \to 0$, $b_n \to \pm\infty$, and $f(a, b) = ab$;
+  \item $F = \tfrac{0}{0}$: $a_n \to 0$, $b_n \to 0$, $b_n \ne 0$
+    eventually, and $f(a, b) = a/b$;
+  \item $F = \infty - \infty$: $a_n \to \infty$, $b_n \to \infty$, and
+    $f(a, b) = a - b$;
+  \item $F$ one of $\tfrac{\infty}{\infty}$,
+    $\tfrac{\infty}{-\infty}$, $\tfrac{-\infty}{\infty}$,
+    $\tfrac{-\infty}{-\infty}$: $a_n$ and $b_n$ tend to the signed
+    infinities written, and $f(a, b) = a/b$;
+  \item $F = x^{y}$ with $(x, y)$ one of $(0,0)$, $(1, \infty)$,
+    $(1, -\infty)$, $(\infty, 0)$: $a_n > 0$ eventually,
+    $a_n \to x$, $b_n \to y$, and $f(a, b) = a^{b} := e^{b \ln a}$.
+\end{enumerate}
+Then
+\begin{gather*}
+L(0^{+} \cdot \infty) = \inI{0, \infty}, \qquad
+L(0^{+} \cdot (-\infty)) = \inI{-\infty, 0}, \\
+L\bigl(\tfrac{0}{0}\bigr) = L(\infty - \infty) = \inI{-\infty, \infty}, \\
+L\bigl(\tfrac{\infty}{\infty}\bigr) = L\bigl(\tfrac{-\infty}{-\infty}\bigr) = \inI{0, \infty}, \qquad
+L\bigl(\tfrac{\infty}{-\infty}\bigr) = L\bigl(\tfrac{-\infty}{\infty}\bigr) = \inI{-\infty, 0}, \\
+L(0^{0}) = L(1^{\infty}) = L(1^{-\infty}) = L(\infty^{0}) = \inI{0, \infty}.
+\end{gather*}
+In every line, the interval is the value that
+Definitions~\ref{def:multiplication}--\ref{def:power} assign to the
+form. So for every classical indeterminate form the assigned interval
+is \emph{sound}---no fitting sequence has a limit outside it---and
+\emph{tight}---every point of it is a limit of a fitting sequence, so
+no smaller closed interval would do.
+\end{theorem}
+
+\begin{proof}
+The products are Proposition~\ref{prop:foundation-tight}. For the
+other forms we give the containment and the witnesses. The witnesses
+are stated with the index shifts $x = n + 2$ and $m = n + 1$, which
+make every denominator and logarithm defined; they are the sequences
+of the formalization (Section~\ref{sec:formalization}).
+
+\emph{$\infty - \infty$ and $0/0$.} Nothing has to be contained. The
+pairs $(x + c, x)$ and $(c/x, 1/x)$ fit the two forms and have the
+values $c$, for every $c \in \mathbb{R}$; the pairs $(x^2, x)$ and
+$(1/x, 1/x^2)$ have the values $x^2 - x$ and $x$, which tend to
+$\infty$; and the pairs $(x, x^2)$ and $(-1/x, 1/x^2)$ have the
+values $x - x^2$ and $-x$, which tend to $-\infty$. Hence
+$L(\infty - \infty) = L(0/0) = \Rext$.
+
+\emph{Quotients of infinite points.} A sequence fitting
+$\infty/\infty$ has $a_n > 0$ and $b_n > 0$ eventually, so its
+quotient is eventually positive and its limit lies in
+$\inI{0, \infty}$; for $\infty/(-\infty)$ the quotient is eventually
+negative and the limit lies in $\inI{-\infty, 0}$. The pairs
+$(cm, m)$ with $c > 0$, $(m, m^2)$ and $(m^2, m)$ fit $\infty/\infty$
+and have the values $c$, $1/m \to 0$ and $m \to \infty$. The pairs
+$(-cm, -m)$ with $c < 0$, $(m, -m^2)$ and $(m^2, -m)$ fit
+$\infty/(-\infty)$ and have the values $c$, $-1/m \to 0$ and
+$-m \to -\infty$. Since $(-a)/(-b) = a/b$, negating both sequences is
+a bijection between the sequences fitting $\infty/\infty$ and those
+fitting $(-\infty)/(-\infty)$ that preserves the quotients, whence
+$L\bigl(\tfrac{-\infty}{-\infty}\bigr) = L\bigl(\tfrac{\infty}{\infty}\bigr)$;
+likewise $L\bigl(\tfrac{-\infty}{\infty}\bigr) =
+L\bigl(\tfrac{\infty}{-\infty}\bigr)$.
+
+\emph{Powers.} Every fitting sequence has $a_n^{b_n} > 0$, so its
+limit lies in $\inI{0, \infty}$. Let $c > 0$. For $0^{0}$, the pairs
+$(1/x, 1/\sqrt{\ln x})$ and $(1/x, -1/\sqrt{\ln x})$ have the values
+$e^{-\sqrt{\ln x}} \to 0$ and $e^{\sqrt{\ln x}} \to \infty$, and the
+pair $(1/x, -(\ln c)/\ln x)$ has the value $e^{\ln c} = c$. For
+$\infty^{0}$, the pairs $(x, \pm 1/\sqrt{\ln x})$ have the values
+$e^{\pm\sqrt{\ln x}}$, and the pair $(x, (\ln c)/\ln x)$ the value
+$c$. For $1^{\infty}$, the pair $(1 + (\ln c)/m, m)$ has the value
+$e^{m \ln(1 + (\ln c)/m)} \to e^{\ln c} = c$, by
+$(1 + t/m)^{m} \to e^{t}$; the pair $(1 + 1/\sqrt{m}, m^2)$ has a
+value at least $1 + m^{3/2}$, by Bernoulli's inequality
+$(1 + t)^{k} \ge 1 + kt$ for $t \ge -1$ and $k \in \mathbb{N}$; and
+the pair $(1 - 1/\sqrt{m}, m^2)$ has a value at most $e^{-m}$, by
+$\ln(1 - t) \le -t$ for $t < 1$. Hence the endpoints $0$ and
+$\infty$ are attained, and $c$ ranges over $(0, \infty)$. For
+$1^{-\infty}$, negate the exponents: the values are the reciprocals of
+the above, the pair $(1 + (\ln c)/m, -m)$ tends to $c^{-1}$, which
+ranges over $(0, \infty)$, and $e^{m} \to \infty$ and
+$(1 + m^{3/2})^{-1} \to 0$ bound the two endpoint sequences.
+
+\emph{The assigned values.} By Definitions~\ref{def:reciprocal}
+and~\ref{def:division},
+$\inI{0,0} \div \inI{0,0} = \inI{0,0} \cdot \inI{-\infty, \infty}
+= \inI{-\infty, \infty}$;
+$\inI{\infty, \infty} \div \inI{\infty, \infty}
+= \inI{\infty, \infty} \cdot \inI{0, 0} = \inI{0, \infty}$ by Rule~I;
+$\inI{\infty, \infty} \div \inI{-\infty, -\infty}
+= \inI{-\infty, -\infty} \cdot \inI{0, 0} = \inI{-\infty, 0}$ by
+Rule~II; $\inI{-\infty, -\infty} \div \inI{-\infty, -\infty}
+= \inI{\infty, \infty} \cdot \inI{0, 0} = \inI{0, \infty}$ by Rule~I;
+and $\inI{-\infty, -\infty} \div \inI{\infty, \infty}
+= \inI{-\infty, -\infty} \cdot \inI{0, 0} = \inI{-\infty, 0}$ by
+Rule~II. By Definition~\ref{def:subtraction},
+$\inI{\infty, \infty} - \inI{\infty, \infty} = \inI{-\infty, \infty}$.
+By Definition~\ref{def:power}, each of
+$\inI{0,0}^{\inI{0,0}}$, $\inI{1,1}^{\inI{\infty, \infty}}$,
+$\inI{1,1}^{\inI{-\infty, -\infty}}$ and
+$\inI{\infty, \infty}^{\inI{0,0}}$ is the hull of $\Vhat$ at the
+indeterminate point, which is $\inI{0, \infty}$.
+\end{proof}
+
+The theorem is what fixes the exception in
+Definition~\ref{def:division}. Under the unsigned rule
+$I \div (-\infty) = I \cdot \inI{0,0}$, Rule~I would give
+$\infty/(-\infty) = \inI{0, \infty} \not\ni -1$ and
+$(-\infty)/(-\infty) = \inI{-\infty, 0} \not\ni 1$, so two of the
+four quotients of infinite point intervals would fail to be limit
+hulls; with the signed zero all four are. The value
+$(-\infty)^{0} = \inI{0, \infty}$ of Section~\ref{sec:exponentiation}
+is not covered by the theorem, since no real sequences fit that form;
+it remains a convention of $\Vhat$. The interval values and the
+witnesses are exercised by the C++ tests whose names begin with
+\texttt{SignedZero\_\ab} and \texttt{LimitSet\_\ab}.
 
 \subsection{Worked Limits Justifying Selected Intervals}
 
@@ -1911,8 +2337,11 @@ parametric witness
 
 For $\infty^0 = \inI{0, \infty}$, the endpoints are realized by
 \[
-\lim_{n \to \infty} n^{-\,1/\ln\ln n} = 0, \qquad
-\lim_{n \to \infty} n^{\,1/\ln\ln n} = \infty,
+\lim_{n \to \infty} n^{-\,1/\sqrt{\ln n}}
+= \lim_{n \to \infty} e^{-\sqrt{\ln n}} = 0,
+\qquad
+\lim_{n \to \infty} n^{\,1/\sqrt{\ln n}}
+= \lim_{n \to \infty} e^{\sqrt{\ln n}} = \infty,
 \]
 and for every $c > 0$ the parametric witness
 $a_n = n,\ b_n = (\ln c)/(\ln n)$ gives
@@ -1922,6 +2351,11 @@ For $0^0 = \inI{0, \infty}$, for every $c > 0$ the parametric witness
 $a_n = 1/n,\ b_n = -(\ln c)/(\ln n)$ satisfies
 $a_n^{b_n} = n^{\ln c / \ln n} = c$ for all $n \ge 2$, while
 $b_n = \pm 1/\sqrt{\ln n}$ yields the endpoints $0$ and $\infty$.
+
+Up to the index shifts used in its proof, these are witnesses of
+Theorem~\ref{thm:limit-sets}, which shows for every form of the table
+that each point of the assigned interval is a limit of fitting
+sequences and that no other value is.
 
 %====================================================================
 \section{Conclusion and Future Work}\label{sec:conclusion}
@@ -1941,12 +2375,15 @@ $\inI{1,1}$, but neither associative nor monoidal; addition is a
 commutative monoid, and multiplication is sub-distributive over it.
 Together these support consistent algebraic manipulation while
 preserving the intuitive interpretation of indeterminate forms as
-ranges of admissible limit values. The algebraic results are
-machine-checked in Lean~4 with Mathlib. A C++ reference
-implementation accompanied by a unit test suite of 118 tests exercises
-the framework computationally on representative cases.
+ranges of admissible limit values. For every classical indeterminate
+form this reading is exact: the assigned interval is the set of all
+limits of the sequences fitting the form
+(Theorem~\ref{thm:limit-sets}). The algebraic results and these
+limit-set identifications are machine-checked in Lean~4 with Mathlib.
+A C++ reference implementation accompanied by a unit test suite of 128
+tests exercises the framework computationally on representative cases.
 
-\subsection{Limitations and Open Questions}
+\subsection{Limitations and Open Questions}\label{sec:open-questions}
 
 To support an honest appraisal, the principal limitations of the
 framework are stated explicitly:
@@ -1975,23 +2412,18 @@ framework are stated explicitly:
     convention motivated by directional limits, not an internal
     derivation.
 
-  \item \textbf{Sign-reflected quotients are not limit hulls.}
-    The definitions assign
-    $\infty/(-\infty) = \inI{0, \infty}$ and
-    $(-\infty)/(-\infty) = \inI{-\infty, 0}$, which do not contain
-    the limits of $n/(-n)$ and $(-n)/(-n)$
-    (Remark~\ref{rem:sign-reflected}): the reciprocal of a negative
-    point is an unsigned zero, so the directional convention cannot
-    act in a division.
-
-  \item \textbf{Choice of limit witnesses.} The interval assigned to
-    each indeterminate form is justified by exhibiting limit
-    sequences whose values reach (or approach) the endpoints. A proof
-    that the chosen interval is \emph{optimal}---i.e., that no
-    admissible value lies strictly outside it---is informal and rests
-    on standard real-analytic intuition rather than a fully formal
-    argument. The Lean formalization (Section~\ref{sec:formalization})
-    covers the algebra, not these statements about sequences.
+  \item \textbf{Tightness is proved per form, not for expressions.}
+    For each single classical indeterminate form, the assigned
+    interval is exactly the set of limits of the sequences fitting it
+    (Proposition~\ref{prop:foundation-tight},
+    Theorem~\ref{thm:limit-sets}). No such statement is made for
+    composite expressions, where the hull conventions do lose
+    tightness. For example, dividing a bounded interval with $0$ as an
+    endpoint by $\inI{\infty, \infty}$ gives $\inI{0, \infty}$,
+    although the quotient of every fitting pair of sequences tends to
+    $0$; and the reciprocal of a zero-spanning divisor is a hull
+    (Limitation~2). The value $(-\infty)^{0}$ is a convention without
+    a limit interpretation (Section~\ref{sec:exponentiation}).
 
   \item \textbf{Floating-point realization.} Any numerical
     realization (such as the reference implementation) inherits the
@@ -2073,16 +2505,13 @@ investigation:
     (fuzzy sets, rough sets, interval-valued probabilities).
 
   \item \textbf{Completing the formalization.} The algebraic core of
-    the theory, and Proposition~\ref{prop:foundation-tight}, are
-    machine-checked in Lean~4 with Mathlib
-    (Section~\ref{sec:formalization}). Remaining are the limit
-    witnesses of Sections~\ref{sec:rule-justification}
-    and~\ref{sec:classical-forms} beyond
-    Proposition~\ref{prop:foundation-tight}, and the analysis of
-    exponentiation in Definition~\ref{def:power} (attainment of the
-    hull endpoints, reduction formulas), which need a formal treatment
-    of convergence in $\Rext$, of the elementary functions, and of
-    continuity of $x \mapsto x^{y}$.
+    the theory, Proposition~\ref{prop:foundation-tight} and
+    Theorem~\ref{thm:limit-sets} are machine-checked in Lean~4 with
+    Mathlib (Section~\ref{sec:formalization}). Remaining is the
+    analysis of exponentiation in Definition~\ref{def:power}
+    (attainment of the hull endpoints, reduction formulas), which
+    needs a formal treatment of the continuity of $x \mapsto x^{y}$
+    on the admissible domain.
 
   \item \textbf{Estimation of additional indeterminate intervals.}
     Other indeterminate forms---possibly arising in specific

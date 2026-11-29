@@ -1248,7 +1248,7 @@ TEST(IntervalNumber, SignedZero_SignReflectedQuotientsAreLimitHulls)
     // The assigned intervals contain the limits of quotients of sequences
     // diverging with the stated signs: n/(-n) -> -1 lies in
     // (+inf)/(-inf) = [-inf, 0], and (-n)/(-n) -> 1 lies in (-inf)/(-inf) =
-    // [0, +inf] (paper Remark 6.1; Lean: `hullSet_Ldiv_top_bot`,
+    // [0, +inf] (paper Theorem 6.1; Lean: `hullSet_Ldiv_top_bot`,
     // `hullSet_Ldiv_bot_top`, `hullSet_Ldiv_bot_bot`).
     const IntervalNumber pos_inf{INF};
     const IntervalNumber neg_inf{-INF};

@@ -13,9 +13,10 @@ public import Mathlib.Topology.Algebra.GroupWithZero
 # The classical indeterminate forms as limit sets (paper §4.7, §6.3, §6.4)
 
 For each classical indeterminate form, this file defines the set of limits of the sequences that
-fit the form and proves that this set is exactly the interval the paper assigns to it. Together
-with `Limits.lean` (the two foundation rules) this is the precise content of the paper's claim that
-the assigned intervals are the ranges of admissible limit values (Limitation~5 of the paper).
+fit the form and proves that this set is exactly the interval the paper assigns to it (paper
+Theorem 6.1). Together with `Limits.lean` (the two foundation rules, paper Proposition 3.5) this
+is the precise content of the paper's claim that, for every single classical form, the assigned
+intervals are the exact ranges of admissible limit values.
 
 | Form | Limit set | Result |
 | --- | --- | --- |
@@ -248,7 +249,7 @@ theorem mem_Lpow_of_tendsto {xa fb : Filter ℝ} {a b : ℕ → ℝ} (ha : ∀�
 
 /-! ### The form `0 / 0` -/
 
-/-- The limits of `0 / 0` fill the whole extended line, which is the assigned interval. -/
+/-- **Paper Theorem 6.1.** The limits of `0 / 0` fill the whole extended line, which is the assigned interval. -/
 theorem LzeroDivZero_eq : LzeroDivZero = Set.Icc ⊥ ⊤ := by
   refine subset_antisymm (fun l _ => Set.mem_Icc.mpr ⟨bot_le, le_top⟩) ?_
   rintro c -
@@ -278,7 +279,7 @@ theorem hullSet_LzeroDivZero : hullSet LzeroDivZero = some (point 0 / point 0) :
 
 /-! ### The form `∞ - ∞` -/
 
-/-- The limits of `∞ - ∞` fill the whole extended line, which is the assigned interval. -/
+/-- **Paper Theorem 6.1.** The limits of `∞ - ∞` fill the whole extended line, which is the assigned interval. -/
 theorem LtopSubTop_eq : LtopSubTop = Set.Icc ⊥ ⊤ := by
   refine subset_antisymm (fun l _ => Set.mem_Icc.mpr ⟨bot_le, le_top⟩) ?_
   rintro c -
@@ -317,7 +318,7 @@ theorem Ldiv_top_bot_subset : Ldiv atTop atBot ⊆ Set.Icc ⊥ 0 := by
   filter_upwards [h1, h2] with n h1n h2n
   exact_mod_cast div_nonpos' (zero_le_one.trans h1n) (h2n.trans (by norm_num))
 
-/-- The limits of `∞ / ∞` fill `I[0, ∞]`: the quotient of two sequences diverging to `∞` is
+/-- **Paper Theorem 6.1.** The limits of `∞ / ∞` fill `I[0, ∞]`: the quotient of two sequences diverging to `∞` is
 eventually positive, and every value of `I[0, ∞]` is attained (`a n = c (n + 1)`, `b n = n + 1`,
 and the witnesses `0` and `∞`). -/
 theorem Ldiv_top_top_eq : Ldiv atTop atTop = Set.Icc 0 ⊤ := by
@@ -333,7 +334,7 @@ theorem Ldiv_top_top_eq : Ldiv atTop atTop = Set.Icc 0 ⊤ := by
     · exact mem_Ldiv_of_tendsto (tendsto_add_one_atTop.const_mul_atTop hpos)
         tendsto_add_one_atTop (tendsto_coe_eq (fun n => by field_simp) (tendsto_coe_const c))
 
-/-- The limits of `∞ / (-∞)` fill `I[-∞, 0]`: this is the content of the signed zero `0⁻` of
+/-- **Paper Theorem 6.1.** The limits of `∞ / (-∞)` fill `I[-∞, 0]`: this is the content of the signed zero `0⁻` of
 Rule II. -/
 theorem Ldiv_top_bot_eq : Ldiv atTop atBot = Set.Icc ⊥ 0 := by
   refine subset_antisymm Ldiv_top_bot_subset ?_
@@ -477,7 +478,7 @@ theorem tendsto_inv_add_two : Tendsto (fun n : ℕ => ((n : ℝ) + 2)⁻¹) atTo
 
 /-! ### The forms `0 ^ 0` and `∞ ^ 0` -/
 
-/-- The limits of `0 ^ 0` fill `I[0, ∞]`: powers of positive numbers are positive, and every value
+/-- **Paper Theorem 6.1.** The limits of `0 ^ 0` fill `I[0, ∞]`: powers of positive numbers are positive, and every value
 of `I[0, ∞]` is attained. -/
 theorem Lpow_zero_zero_eq : Lpow (𝓝 0) (𝓝 0) = Set.Icc 0 ⊤ := by
   refine subset_antisymm (Lpow_subset _ _) ?_
@@ -503,7 +504,7 @@ theorem Lpow_zero_zero_eq : Lpow (𝓝 0) (𝓝 0) = Set.Icc 0 ⊤ := by
         (tendsto_neg_div_log_add_two (Real.log c))
         (tendsto_coe_eq (fun n => rpow_inv_const n hpos) (tendsto_coe_const c))
 
-/-- The limits of `∞ ^ 0` fill `I[0, ∞]`. -/
+/-- **Paper Theorem 6.1.** The limits of `∞ ^ 0` fill `I[0, ∞]`. -/
 theorem Lpow_top_zero_eq : Lpow atTop (𝓝 0) = Set.Icc 0 ⊤ := by
   refine subset_antisymm (Lpow_subset _ _) ?_
   rintro c hc
@@ -723,7 +724,7 @@ theorem tendsto_rpow_one_add_div_log (c : ℝ) (hc : 0 < c) :
   rw [Real.exp_log hc] at h
   exact h
 
-/-- The limits of `1 ^ ∞` fill `I[0, ∞]`. -/
+/-- **Paper Theorem 6.1.** The limits of `1 ^ ∞` fill `I[0, ∞]`. -/
 theorem Lpow_one_top_eq : Lpow (𝓝 1) atTop = Set.Icc 0 ⊤ := by
   refine subset_antisymm (Lpow_subset _ _) ?_
   rintro c hc
@@ -777,7 +778,7 @@ theorem one_pow_neg_top : pow (point 1) (point (-∞)) = some I[0, ∞] := by
   simp only [Finset.coe_insert, Finset.coe_singleton]
   rw [hullSet_pair le_top, ofPair_eq le_top]
 
-/-- The limits of `1 ^ (-∞)` fill `I[0, ∞]`: the witnesses of `1 ^ ∞` with the exponent negated. -/
+/-- **Paper Theorem 6.1.** The limits of `1 ^ (-∞)` fill `I[0, ∞]`: the witnesses of `1 ^ ∞` with the exponent negated. -/
 theorem Lpow_one_neg_top_eq : Lpow (𝓝 1) atBot = Set.Icc 0 ⊤ := by
   refine subset_antisymm (Lpow_subset _ _) ?_
   rintro c hc

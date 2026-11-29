@@ -28,16 +28,21 @@ Pryce & Corliss 2006), which assigns the two-sided hull
 $[-\infty, \infty]$ to $0 \cdot \infty$; the tighter one-sided
 intervals are what give the algebraic-structure analysis its content.
 
-The algebraic results are machine-checked in Lean 4 with Mathlib, and a
-C++ reference implementation with a Google Test suite (118 tests) is
-provided as a conformance artefact.
+The algebraic results are machine-checked in Lean 4 with Mathlib, and so
+is the paper's limit-set theorem: for every classical indeterminate form
+(including the sign-reflected quotients $\infty/(-\infty)$ and
+$(-\infty)/(-\infty)$), the assigned interval is exactly the set of limits
+of the sequences fitting the form. A C++ reference implementation with a
+Google Test suite (128 tests) is provided as a conformance artefact.
 
 ## The paper
 
 - 📄 **[paper.pdf](paper.pdf)** — typeset PDF (recommended for reading)
 - 📝 **[paper.tex](paper.tex)** — LaTeX source
 
-Rebuild with any modern LaTeX engine:
+Rebuild with any modern LaTeX engine (the figures are TikZ/pgfplots
+sources inside `paper.tex`, so the packages `pgf` and `pgfplots` are
+needed and there are no image files):
 
 ```sh
 latexmk -pdf paper.tex
@@ -53,7 +58,10 @@ monotonicity and its single obstruction, non-associativity, the classical
 indeterminate forms, the sign-reflection identity, the commutative-monoid
 structure of addition, negation, the lattice structure, sub-distributivity,
 and the failure of distributivity — with no gaps and only the standard
-axioms of Lean.
+axioms of Lean. `ClassicalLimits.lean` additionally proves that for every
+classical indeterminate form ($0/0$, $\infty-\infty$, the four quotients of
+infinite points, $0^0$, $1^{\pm\infty}$, $\infty^0$) the set of limits of
+the fitting sequences equals the interval the paper assigns to it.
 
 ```sh
 cd lean
@@ -68,7 +76,7 @@ findings that changed the paper.
 ## Reference implementation
 
 The C++ reference implementation lives in [`test/`](test/) and provides an
-`IntervalNumber` class plus 118 Google Test unit tests verifying the
+`IntervalNumber` class plus 128 Google Test unit tests verifying the
 operations and identities stated in the paper.
 
 ```bash

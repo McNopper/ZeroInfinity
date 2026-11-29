@@ -22,13 +22,13 @@ in `lakefile.toml`). `#print axioms` shows that every theorem depends only on
 | Paper item | Status | Where |
 | --- | --- | --- |
 | Def. 3.2, 3.3 (interval numbers, point intervals), §3.1 hull | defined | `Basic.lean` |
-| Def. 4.1–4.6 (·, +, −, reciprocal, ÷, \|·\|), Def. 4.7 (power) and its table of defined powers | defined | `Mul.lean` … `Pow.lean` |
+| Def. 4.1–4.6 (·, +, −, reciprocal, ÷ with its signed zero `div_neg_top`, \|·\|), Def. 4.7 (power) and its table of defined powers | defined | `Mul.lean` … `Pow.lean` |
 | Prop. 3.1 (hull well defined) | proved | `Embedding.lean` |
 | Prop. 3.5 (tightness of the foundation intervals: `L⁺ = [0, ∞]`, `L⁻ = [-∞, 0]`) | proved | `Limits.lean` |
 | Prop. 5.2 (embedding of the extended reals) | proved | `Embedding.lean` |
 | Thm. 5.1 (commutative unital magma: closure, commutativity, identity, uniqueness) | proved | `Mul.lean`, `Algebra.lean` |
 | Prop. 5.3 (inclusion monotonicity), for ·, +, −, ^, \|·\|, with its corner lemma | proved | `Monotone.lean` |
-| Remark 5.4 (reciprocal and division: only `[0,0]` breaks monotonicity) | proved, with a proof instead of the finite check | `Reciprocal.lean` |
+| Remark 5.4 (reciprocal and division: only `[0,0]` breaks monotonicity) | proved, with a proof instead of the finite check | `Reciprocal.lean`, `Algebra.lean` |
 | Prop. 5.5 (not associative), the counterexample | proved | `ClassicalForms.lean` |
 | Prop. 5.6 (addition is a commutative monoid) | proved | `Algebra.lean` |
 | Prop. 5.7 (negation: `-(-I) = I`, `-(I + J) = -J + -I`, `I - J = I + (-J)`, `-I = (-1) · I`) | proved | `Algebra.lean` |
@@ -36,6 +36,7 @@ in `lakefile.toml`). `#print axioms` shows that every theorem depends only on
 | Thm. 5.9 (**sub-distributivity**: `I · (J + K) ⊆ I · J + I · K`) | proved | `Distrib.lean` |
 | Prop. 5.10 (distributivity fails) | proved | `Distrib.lean` |
 | §6.1 sign-reflection identity, §6.3 table of classical forms | proved | `ClassicalForms.lean` |
+| Thm. 6.1 (limit sets of the classical forms: `L(0/0) = [-∞, ∞]`, `L(∞/∞) = L((-∞)/(-∞)) = [0, ∞]`, `L(∞/(-∞)) = L((-∞)/∞) = [-∞, 0]`, `L(0⁰) = L(1^±∞) = L(∞⁰) = [0, ∞]`) | proved | `ClassicalLimits.lean` |
 | §4.1 reduction to the classical formula, scalar multiplication | proved | `Examples.lean` |
 | Examples 6.1, 6.2 | proved | `Examples.lean` |
 
@@ -46,10 +47,8 @@ open. Asking the proof assistant which laws *do* hold produced
 
 ## Not yet proved
 
-- The limit witnesses of §4.7 and §6.3 for the remaining classical
-  indeterminate forms (limits of sequences involving `exp`, `log` and
-  general powers).
-- The admissible domain of Def. 4.7 and the reduction to corner formulas.
+- The claim of Def. 4.7 that the hull endpoints of a power are attained, the
+  admissible domain of Def. 4.7, and the reduction to corner formulas.
 
 ## Findings that changed the paper
 
@@ -62,9 +61,12 @@ open. Asking the proof assistant which laws *do* hold produced
   `Pow.lean` supplies the table, now in the paper.
 - The limitation "no proven distributivity" is replaced by
   `Distrib.lean`: sub-distributivity holds, distributivity fails.
-- The sign-reflected quotients `(+∞) / (-∞) = I[0, ∞]` and
-  `(-∞) / (-∞) = I[-∞, 0]` do not contain the limits of `n / (-n)` and
-  `(-n) / (-n)`; the paper documents this as a limitation.
+- Formalizing the limit sets (`ClassicalLimits.lean`) showed that under
+  `I ÷ J := I · (1 / J)` the sign-reflected quotients `(+∞) / (-∞) = I[0, ∞]`
+  and `(-∞) / (-∞) = I[-∞, 0]` do not contain the limits of `n / (-n)` and
+  `(-n) / (-n)`. `Div.lean` now implements the signed zero of Def. 4.5,
+  `I ÷ I[-∞, -∞] := (-I) · I[0, 0]`, with which all four quotients of
+  infinite point intervals are limit hulls (Thm. 6.1).
 - In floating point, `a * (b + c)` and `a * b + a * c` round along different
   paths and can differ by a few ulps; the inclusion laws hold exactly only
   in `ℝ ∪ {±∞}`. The paper documents this, and a C++ test pins the
