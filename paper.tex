@@ -227,7 +227,7 @@ The main contributions of this work are:
     the quotients of infinite point intervals, which is what forces a
     signed zero into the division (Definition~\ref{def:division}).
   \item A functional C++ reference implementation accompanied by a
-    unit test suite of 131 tests.
+    unit test suite of 133 tests.
 \end{enumerate}
 
 \paragraph{Scope and main results.} To distinguish what is
@@ -252,11 +252,13 @@ positions:
     (Propositions~\ref{prop:embedding} and~\ref{prop:monotone},
     Remark~\ref{rem:recip-nonmono}); failure of associativity
     (Proposition~\ref{prop:non-assoc}); the commutative-monoid
-    structure of addition, the laws of negation, the lattice
-    structure, and sub-distributivity together with the failure of
+    structure of addition, the laws of negation, the
+    join-semilattice structure with its partial meet, and
+    sub-distributivity together with the failure of
     distributivity (Section~\ref{sec:further-structure}); and, for
     every classical indeterminate form including the two foundation
-    rules (Proposition~\ref{prop:foundation-tight}), that the assigned
+    rules (Proposition~\ref{prop:foundation-tight}), and for the signed
+    variants $1^{-\infty}$ and $(-\infty)^{0}$, that the assigned
     interval is exactly the set of limits of the sequences fitting the
     form (Theorem~\ref{thm:limit-sets}).
   \item \textbf{Limit witnesses}
@@ -272,11 +274,8 @@ positions:
     exercised by the unit tests; it is a conformance artefact, not
     independent evidence for the mathematical claims.
   \item \textbf{Not claimed}: a global soundness or optimality
-    (tightness) theorem covering all composite expressions; a limit
-    interpretation of the value $(-\infty)^{0} = \inI{0, \infty}$,
-    which is a convention of the value map $\Vhat$
-    (Section~\ref{sec:exponentiation}); closure of exponentiation
-    outside its admissible domain.
+    (tightness) theorem covering all composite expressions; closure of
+    exponentiation outside its admissible domain.
 \end{itemize}
 
 \subsection{Organization}
@@ -366,7 +365,8 @@ substantive respects.
     counterexample (Proposition~\ref{prop:non-assoc}), locating
     $(\Iset, \cdot, \inI{1,1})$ precisely at commutative unital magma.
     Going beyond the single operation, addition is a commutative
-    monoid, inclusion makes $\Iset$ a lattice, and multiplication is
+    monoid, inclusion makes $\Iset$ a join-semilattice whose meet exists
+    whenever two intervals intersect, and multiplication is
     sub-distributive over addition
     (Section~\ref{sec:further-structure}).
   \item \emph{Structural results.} Inclusion monotonicity is proved
@@ -1104,13 +1104,15 @@ that is
 \[
 \inI{x_0, x_1} \div \inI{-\infty, -\infty} =
 \begin{cases}
-\inI{0, 0}, & x_0, x_1 \text{ finite},\\
-\inI{-\infty, 0}, & x_0 \text{ finite},\ x_1 = \infty,\\
-\inI{0, \infty}, & x_0 = -\infty,\ x_1 \text{ finite},\\
+\inI{0, 0}, & x_0 > -\infty,\ x_1 < \infty,\\
+\inI{-\infty, 0}, & x_0 > -\infty,\ x_1 = \infty,\\
+\inI{0, \infty}, & x_0 = -\infty,\ x_1 < \infty,\\
 \inI{-\infty, \infty}, & x_0 = -\infty,\ x_1 = \infty,
 \end{cases}
 \]
-which is the hull of the point values $a \div (-\infty)$, $a \in I$.
+so the lower endpoint is $-\infty$ exactly when $x_1 = \infty$ and the
+upper endpoint $\infty$ exactly when $x_0 = -\infty$; this is the hull
+of the point values $a \div (-\infty)$, $a \in I$.
 
 \paragraph{Indeterminate form $\tfrac{0}{0}$.} With
 $I = J = \inI{0, 0}$, Definition~\ref{def:reciprocal} gives
@@ -1177,14 +1179,18 @@ $b < 0$, $b$ finite & $e = n \in \mathbb{Z}$ & $b^{n}$ \\
 $b = \infty$ & $e > 0$ or $e = \infty$ & $\infty$ \\
 $b = \infty$ & $e < 0$ or $e = -\infty$ & $0$ \\
 $b = -\infty$ & $e = n \in \mathbb{Z}$, $n > 0$ & $\infty$ if $n$ is even, \ $-\infty$ if $n$ is odd \\
+$b = -\infty$ & $e = 0$ & $1$ \\
 $b = -\infty$ & $e = n \in \mathbb{Z}$, $n < 0$ & $0$ \\
 \bottomrule
 \end{tabular}
 \end{center}
 Every other pair is undefined. In particular, the indeterminate-form
-points $(0,0)$, $(1, \pm\infty)$ and $(\pm\infty, 0)$ are undefined, as
+points $(0,0)$, $(1, \pm\infty)$ and $(+\infty, 0)$ are undefined, as
 are $0^{e}$ for $e \le 0$ (with $e = 0$ among the indeterminate points)
 and $b^{e}$ for a negative base $b$ and a non-integer exponent $e$.
+The point $(-\infty, 0)$ is in the table, $(-\infty)^{0} = 1$ as for
+every other nonzero base; it is not an indeterminate form (see the
+paragraph on indeterminate forms below).
 
 \begin{definition}[Power]\label{def:power}
 Let $I = \inI{x_0, x_1}$ and $E = \inI{y_0, y_1}$. The
@@ -1215,7 +1221,7 @@ indeterminate-form points:
 \Vhat(b, e) \;:=\;
 \begin{cases}
 \{0, \infty\}, & (b, e) \in \{(0,0),\ (1, +\infty),\ (1, -\infty),
-\ (+\infty, 0),\ (-\infty, 0)\}, \\
+\ (+\infty, 0)\}, \\
 \{b^{e}\}, & b^{e} \text{ is defined in } \Rext \text{ (table above)}.
 \end{cases}
 \]
@@ -1243,10 +1249,21 @@ with $n < 0$ does not arise).
 The admissible domain is chosen precisely so that every pair
 $(x, y) \in I \times E$ falls into one of the two cases above; in
 particular, points $0^{y}$ with $y < 0$ are excluded by the domain
-restriction (i)--(iv). If $(I, E) \notin \mathrm{dom}(\,\cdot^{\,\cdot})$
-the operation is mathematically undefined; the reference
+restriction (i)--(iv). This is a theorem, and it is machine-checked
+(\texttt{lean/\ab IntervalNumbers/\ab Pow.lean}, \texttt{admissible\_iff}):
+a pair $(I, E)$ lies in the admissible domain if and only if every
+point of $I \times E$ has a value under $\Vhat$; outside the domain
+some point has none. If $(I, E) \notin \mathrm{dom}(\,\cdot^{\,\cdot})$
+the operation is mathematically undefined: the Lean function returns
+\texttt{none} there (\texttt{pow\_eq\_none\_iff}), and the reference
 implementation tests membership in the admissible domain explicitly
-and returns NaN for any pair lying outside it.
+and returns NaN for any pair lying outside it; the C++ tests whose
+names begin with \texttt{PowerAdmissible\_\ab} compare this gating with
+the table of defined powers for all pairs of intervals with endpoints in
+a finite grid. The attainment of the
+hull endpoints stated in Definition~\ref{def:power} is not formalized
+for a general exponent interval; for a point integer exponent it
+follows from the reduction formulas below.
 
 \paragraph{Reduction to corner formulas.} On regions where
 $x \mapsto x^y$ and $y \mapsto x^y$ are jointly monotonic, the
@@ -1268,11 +1285,12 @@ $x \mapsto x^n$ attains its minimum $0$ in the interior:
 
 The case $n = 0$ is \emph{not} covered by the formula above: if $I$
 contains an indeterminate base for the exponent $0$---that is, if
-$0 \in I$ (giving the pair $(0, 0)$) or if $\pm\infty \in I$ (giving
-the pair $(\pm\infty, 0)$)---then $\Vhat$ contributes
+$0 \in I$ (giving the pair $(0, 0)$) or if $+\infty \in I$ (giving the
+pair $(+\infty, 0)$)---then $\Vhat$ contributes
 $\{0, \infty\}$ at that point and $I^{\{0\}} = \inI{0, \infty}$;
-otherwise every point of $I$ is finite and nonzero, $b^{0} = 1$
-pointwise, and $I^{\{0\}} = \inI{1, 1}$. The case
+otherwise every point of $I$ is nonzero and not $+\infty$, $b^{0} = 1$
+pointwise, and $I^{\{0\}} = \inI{1, 1}$; in particular
+$\inI{-\infty, x_1}^{\{0\}} = \inI{1, 1}$ for $x_1 < 0$. The case
 $n \in \mathbb{Z}_{<0}$ is admissible only when $0 \notin I$ (case
 (iv) above); on that region $x \mapsto x^n$ is monotone and the
 result is
@@ -1298,7 +1316,7 @@ on these finite quantities, and applying the increasing map $\exp$
 yields the corresponding hull for $x^{y}$. The only indeterminate
 closure point that can arise in this case is $1^{\pm\infty}$ (when
 $1 \in I$ and $\pm\infty \in E$), which is supplemented via $\Vhat$;
-the extended-base indeterminate pair $(\pm\infty, 0)$ does not
+the extended-base indeterminate pair $(+\infty, 0)$ does not
 arise here and is handled by the general image-set definition above.
 
 \paragraph{Indeterminate forms.}
@@ -1306,22 +1324,24 @@ arise here and is handled by the general image-set definition above.
 0^{0} = 1^{\infty} = \infty^{0} = \inI{0, \infty}.
 \]
 Each of these arises as $\Vhat$ applied to the corresponding
-indeterminate-form point. The signed variants admitted by
-Definition~\ref{def:power}---namely $1^{-\infty}$ and
-$(-\infty)^{0}$---are also indeterminate and receive the same hull
-$\inI{0, \infty}$ by formal assignment via $\Vhat$. For
-$1^{-\infty}$, the parametric sequence
-$a_n = 1 + (\ln c)/n,\ b_n = -n$ gives $a_n^{b_n} \to c^{-1}$,
-attaining every $c^{-1} \in (0, \infty)$ as $c$ varies, so
-$\inI{0, \infty}$ is a genuine limit hull
+indeterminate-form point. Of the two signed variants that
+Definition~\ref{def:power} admits, $1^{-\infty}$ is indeterminate as
+well and receives the same hull $\inI{0, \infty}$ by $\Vhat$: the
+parametric sequence $a_n = 1 + (\ln c)/n,\ b_n = -n$ gives
+$a_n^{b_n} \to c^{-1}$, attaining every $c^{-1} \in (0, \infty)$ as $c$
+varies, so $\inI{0, \infty}$ is a genuine limit hull
 (Theorem~\ref{thm:limit-sets} makes this precise for all four power
-forms). For $(-\infty)^{0}$, no analogous real-valued limit-witness
-argument exists: non-integer real exponents of negative bases are not
-real-valued, so no real sequences fit the form, and
-$(-\infty)^{0} = \inI{0, \infty}$ is a \emph{formal convention} of
-the value map $\Vhat$ adopted for symmetry with $(+\infty)^{0}$ and
-to keep the admissible domain closed under sign reflection of the
-base.
+forms). The other variant, $(-\infty)^{0}$, is \emph{not} an
+indeterminate form. A real power of a negative base exists for integer
+exponents only (table above), an integer exponent that tends to $0$ is
+$0$ from some index on, and $x^{0} = 1$; so every fitting sequence has
+the limit $1$, and
+\[
+(-\infty)^{0} = \inI{1, 1},
+\]
+as for every other nonzero base (Theorem~\ref{thm:limit-sets}). The
+value $\inI{0, \infty}$, which symmetry with $(+\infty)^{0}$ might
+suggest, is not the set of limits of the form.
 
 \paragraph{Justification of $0^{0} = \inI{0, \infty}$:}
 \begin{itemize}[leftmargin=2em]
@@ -1776,28 +1796,34 @@ $I + (-J)$. Finally, $-I = (-1) \cdot I$ is the case $r < 0$ of
 scalar multiplication in Section~\ref{sec:multiplication}.
 \end{proof}
 
-\paragraph{Lattice structure.}
-\begin{proposition}[Lattice]\label{prop:lattice}
-Under inclusion, $\Iset$ is a lattice. The \emph{join} and \emph{meet}
-of $I = \inI{x_0, x_1}$ and $J = \inI{y_0, y_1}$ are
+\paragraph{Join and meet.}
+\begin{proposition}[Join-semilattice with partial meet]\label{prop:lattice}
+Under inclusion, $\Iset$ is a join-semilattice: the \emph{join} of
+$I = \inI{x_0, x_1}$ and $J = \inI{y_0, y_1}$ is
 \[
-\begin{gathered}
 I \sqcup J := \mathrm{Hull}(I \cup J)
-= \inI{\min(x_0, y_0),\, \max(x_1, y_1)}, \\
-I \sqcap J := I \cap J
-= \inI{\max(x_0, y_0),\, \min(x_1, y_1)},
-\end{gathered}
+= \inI{\min(x_0, y_0),\, \max(x_1, y_1)},
 \]
-the meet being empty, and then not an interval number, if
-$I \cap J = \emptyset$. Both operations are commutative, associative
-and idempotent, and they satisfy the absorption laws
-$I \sqcap (I \sqcup J) = I$ and, whenever $I \sqcap J$ exists,
-$I \sqcup (I \sqcap J) = I$. The join is the least interval number
-containing both operands, the meet the greatest one contained in both.
+the least interval number containing both operands. The \emph{meet} of
+$I$ and $J$, the greatest interval number contained in both, exists
+exactly when $\max(x_0, y_0) \le \min(x_1, y_1)$, in which case it is
+\[
+I \sqcap J := I \cap J
+= \inI{\max(x_0, y_0),\, \min(x_1, y_1)};
+\]
+two disjoint interval numbers have no common nonempty lower bound and
+hence no meet. Both operations are commutative, associative and
+idempotent where defined, and they satisfy the absorption laws
+$I \sqcap (I \sqcup J) = I$ (this meet always exists, as
+$I \subseteq I \sqcup J$) and, whenever $I \sqcap J$ exists,
+$I \sqcup (I \sqcap J) = I$.
 \end{proposition}
 
 \begin{proof}
-All statements reduce to the commutativity, associativity, idempotence
+Two intervals meet exactly when $\max(x_0, y_0) \le \min(x_1, y_1)$,
+and then $I \cap J = \inI{\max(x_0, y_0),\, \min(x_1, y_1)}$; two
+disjoint interval numbers have no nonempty common part. All other
+statements reduce to the commutativity, associativity, idempotence
 and absorption laws of $\min$ and $\max$ on the endpoints.
 \end{proof}
 
@@ -1948,11 +1974,12 @@ The structure $(\Iset, \cdot, \inI{1,1})$ is therefore a
 two-sided identity hold, but associativity fails so it is neither a
 semigroup nor a monoid. What holds in addition is collected in
 Section~\ref{sec:further-structure}: a commutative monoid under $+$,
-a lattice under inclusion, and sub-distributivity of $\cdot$ over
+a join-semilattice under inclusion, with a meet whenever two intervals
+intersect, and sub-distributivity of $\cdot$ over
 $+$. Identifying maximal sub-structures on which stronger axioms recover
-(e.g., associativity on point-interval subsemigroups, monoidal
-behaviour on intervals bounded away from zero) is left to future
-work; see Section~\ref{sec:conclusion}.
+(for example, associativity on subfamilies of point intervals that
+exclude $\inI{0,0}$, or on intervals bounded away from zero) is left to
+future work; see Section~\ref{sec:conclusion}.
 
 Figure~\ref{fig:hierarchy} locates the structure in the hierarchy of
 structures with one binary operation.
@@ -2044,15 +2071,21 @@ of extended reals and proved equal to the assigned intervals (file
 \texttt{ClassicalLimits.lean}); the table of defined powers at real
 bases and the reduction formulas for point integer exponents of
 Section~\ref{sec:exponentiation} (file \texttt{PowReduction.lean}); the
+admissible domain of Definition~\ref{def:power}, which is exactly the
+set of pairs on which every point of $I \times E$ has a value under
+$\Vhat$, with $I^{E}$ undefined exactly off it (file
+\texttt{Pow.lean}); the
 reduction to the classical
 corner formula and the cases of scalar multiplication of
 Section~\ref{sec:multiplication}; and Examples~6.1 and~6.2. The build
-(\texttt{lake build}) reports no gaps (no \texttt{sorry}),
-\texttt{lake lint} passes, and \texttt{\#print axioms} confirms that
+(\texttt{lake build}) reports no gaps (no \texttt{sorry}) and no warning,
+a lint pass with the compiler's linters enabled reports nothing either,
+and \texttt{\#print axioms} confirms that
 every theorem depends only on the three axioms every Lean proof
 depends on (\texttt{propext}, \texttt{Classical.choice},
-\texttt{Quot.sound}). Each theorem's documentation names the paper
-item it proves, and \texttt{lean/README.md} tabulates the coverage.
+\texttt{Quot.sound}). The documentation of each theorem that proves a
+numbered result of this paper names that result, and
+\texttt{lean/README.md} tabulates the coverage.
 
 Mathlib's extended reals totalize the operations differently from
 Section~\ref{sec:interval-numbers} ($0 \cdot x = 0$ and
@@ -2062,7 +2095,7 @@ and the rule's extra endpoint is added to it. This affects no result
 above, and it is where the lower sum $\oplus$ of
 Section~\ref{sec:further-structure} comes from.
 
-The formalization affected this paper in six ways. It replaced the
+The formalization affected this paper in eight ways. It replaced the
 finite check that supported Remark~\ref{rem:recip-nonmono} by a proof;
 it exposed the corner lemma in the proof of
 Proposition~\ref{prop:monotone}, which had been left implicit;
@@ -2072,17 +2105,25 @@ obtained by asking the proof assistant for the laws that
 multiplication and addition do satisfy; the counterexamples of
 Propositions~\ref{prop:non-assoc} and~\ref{prop:non-distrib} and the
 identity of Section~\ref{sec:algebraic-consistency} are regression
-tests in the C++ suite; and formalizing the limit sets of the classical
+tests in the C++ suite; formalizing the limit sets of the classical
 forms (Theorem~\ref{thm:limit-sets}) showed that under the earlier
 definition $I \div J := I \cdot (1/J)$, without exception, the two
 sign-reflected quotients $\infty/(-\infty)$ and $(-\infty)/(-\infty)$
 were not limit hulls, which led to the signed zero of
-Definition~\ref{def:division}. Not formalized are the claim of
+Definition~\ref{def:division}; stating the theorem for the signed
+variant $(-\infty)^{0}$ showed that the value $\inI{0, \infty}$, which
+an earlier version assigned to it by symmetry with $(+\infty)^{0}$, is
+not the set of limits of the form---that set is the single point $1$,
+since integer exponents tending to $0$ are $0$ from some index
+on---so the paper now assigns $\inI{1, 1}$
+(\texttt{LpowInt\_bot\_zero\_eq}); and stating the admissible domain in
+Lean showed that an earlier formal version of $I^{E}$ still returned
+a value for some pairs outside it, which is why the domain is now
+explicit in the formalization (\texttt{Admissible},
+\texttt{pow\_eq\_none\_iff}). Not formalized is the claim of
 Definition~\ref{def:power} that the hull endpoints of a power are
 attained for a general exponent interval (for point integer exponents
-it follows from the reduction formulas), and that the admissible domain
-consists exactly of the pairs on which every point of $I \times E$ lies
-in the domain of $\Vhat$.
+it follows from the reduction formulas).
 
 %====================================================================
 \section{Worked Examples and Classical Forms}\label{sec:applications}
@@ -2203,8 +2244,9 @@ The table lists the classical forms, one representative per form. The
 definitions also assign values to the sign-reflected variants, and
 these depend on the signed zero of Definition~\ref{def:division}. The
 following theorem settles the relation of all these values to limits:
-for every classical form, the assigned interval is the \emph{exact}
-set of limits of the sequences fitting the form.
+for every classical form, and for the two signed variants of the power
+forms, $1^{-\infty}$ and $(-\infty)^{0}$, the assigned interval is the
+\emph{exact} set of limits of the sequences fitting the form.
 
 \begin{theorem}[Limit sets of the classical forms]\label{thm:limit-sets}
 For a form $F$, let $L(F)$ be the set of all $\lambda \in \Rext$ such
@@ -2223,7 +2265,10 @@ $\Rext$, for real sequences $(a_n)$, $(b_n)$ that fit the form:
     infinities written, and $f(a, b) = a/b$;
   \item $F = x^{y}$ with $(x, y)$ one of $(0,0)$, $(1, \infty)$,
     $(1, -\infty)$, $(\infty, 0)$: $a_n > 0$ eventually,
-    $a_n \to x$, $b_n \to y$, and $f(a, b) = a^{b} := e^{b \ln a}$.
+    $a_n \to x$, $b_n \to y$, and $f(a, b) = a^{b} := e^{b \ln a}$;
+  \item $F = (-\infty)^{0}$: $a_n \to -\infty$, $b_n \in \mathbb{Z}$,
+    $b_n \to 0$, and $f(a, b) = a^{b}$, the integer power (the only
+    real power of a negative base, by the table of defined powers).
 \end{enumerate}
 Then
 \begin{gather*}
@@ -2232,12 +2277,14 @@ L(0^{+} \cdot (-\infty)) = \inI{-\infty, 0}, \\
 L\bigl(\tfrac{0}{0}\bigr) = L(\infty - \infty) = \inI{-\infty, \infty}, \\
 L\bigl(\tfrac{\infty}{\infty}\bigr) = L\bigl(\tfrac{-\infty}{-\infty}\bigr) = \inI{0, \infty}, \qquad
 L\bigl(\tfrac{\infty}{-\infty}\bigr) = L\bigl(\tfrac{-\infty}{\infty}\bigr) = \inI{-\infty, 0}, \\
-L(0^{0}) = L(1^{\infty}) = L(1^{-\infty}) = L(\infty^{0}) = \inI{0, \infty}.
+L(0^{0}) = L(1^{\infty}) = L(1^{-\infty}) = L(\infty^{0}) = \inI{0, \infty}, \\
+L\bigl((-\infty)^{0}\bigr) = \inI{1, 1}.
 \end{gather*}
 In every line, the interval is the value that
 Definitions~\ref{def:multiplication}--\ref{def:power} assign to the
-form. So for every classical indeterminate form the assigned interval
-is \emph{sound}---no fitting sequence has a limit outside it---and
+form. So for every classical indeterminate form, and for the two signed
+variants, the assigned interval is
+\emph{sound}---no fitting sequence has a limit outside it---and
 \emph{tight}---every point of it is a limit of a fitting sequence, so
 no smaller closed interval would do.
 \end{theorem}
@@ -2293,6 +2340,12 @@ the above, the pair $(1 + (\ln c)/m, -m)$ tends to $c^{-1}$, which
 ranges over $(0, \infty)$, and $e^{m} \to \infty$ and
 $(1 + m^{3/2})^{-1} \to 0$ bound the two endpoint sequences.
 
+\emph{The form $(-\infty)^{0}$.} An integer sequence tending to $0$ is
+$0$ from some index on, so a fitting sequence satisfies
+$a_n^{b_n} = a_n^{0} = 1$ from some index on and tends to $1$; and the
+pair $(-x, 0)$ fits the form and has the value $1$. Hence
+$L\bigl((-\infty)^{0}\bigr) = \{1\}$.
+
 \emph{The assigned values.} By Definitions~\ref{def:reciprocal}
 and~\ref{def:division},
 $\inI{0,0} \div \inI{0,0} = \inI{0,0} \cdot \inI{-\infty, \infty}
@@ -2311,7 +2364,9 @@ By Definition~\ref{def:power}, each of
 $\inI{0,0}^{\inI{0,0}}$, $\inI{1,1}^{\inI{\infty, \infty}}$,
 $\inI{1,1}^{\inI{-\infty, -\infty}}$ and
 $\inI{\infty, \infty}^{\inI{0,0}}$ is the hull of $\Vhat$ at the
-indeterminate point, which is $\inI{0, \infty}$.
+indeterminate point, which is $\inI{0, \infty}$; and
+$\inI{-\infty, -\infty}^{\inI{0,0}}$ is the hull of
+$\Vhat(-\infty, 0) = \{(-\infty)^{0}\} = \{1\}$, which is $\inI{1, 1}$.
 \end{proof}
 
 The theorem is what fixes the exception in
@@ -2320,10 +2375,13 @@ $I \div (-\infty) = I \cdot \inI{0,0}$, Rule~I would give
 $\infty/(-\infty) = \inI{0, \infty} \not\ni -1$ and
 $(-\infty)/(-\infty) = \inI{-\infty, 0} \not\ni 1$, so two of the
 four quotients of infinite point intervals would fail to be limit
-hulls; with the signed zero all four are. The value
-$(-\infty)^{0} = \inI{0, \infty}$ of Section~\ref{sec:exponentiation}
-is not covered by the theorem, since no real sequences fit that form;
-it remains a convention of $\Vhat$. The interval values and the
+hulls; with the signed zero all four are. Likewise, the theorem fixes
+the value of $(-\infty)^{0}$: assigned $\inI{0, \infty}$ by symmetry
+with $(+\infty)^{0}$, the form would not have its limit set assigned,
+since every fitting sequence tends to $1$; with $\inI{1, 1}$ it does.
+So every value that $\Vhat$ takes at an indeterminate-form point, and
+at the two signed variants, is the exact set of limits of its form.
+The interval values and the
 witnesses are exercised by the C++ tests whose names begin with
 \texttt{SignedZero\_\ab} and \texttt{LimitSet\_\ab}.
 
@@ -2395,7 +2453,7 @@ form this reading is exact: the assigned interval is the set of all
 limits of the sequences fitting the form
 (Theorem~\ref{thm:limit-sets}). The algebraic results and these
 limit-set identifications are machine-checked in Lean~4 with Mathlib.
-A C++ reference implementation accompanied by a unit test suite of 131
+A C++ reference implementation accompanied by a unit test suite of 133
 tests exercises the framework computationally on representative cases.
 
 \subsection{Limitations and Open Questions}\label{sec:open-questions}
@@ -2432,13 +2490,18 @@ framework are stated explicitly:
     interval is exactly the set of limits of the sequences fitting it
     (Proposition~\ref{prop:foundation-tight},
     Theorem~\ref{thm:limit-sets}). No such statement is made for
-    composite expressions, where the hull conventions do lose
-    tightness. For example, dividing a bounded interval with $0$ as an
-    endpoint by $\inI{\infty, \infty}$ gives $\inI{0, \infty}$,
-    although the quotient of every fitting pair of sequences tends to
-    $0$; and the reciprocal of a zero-spanning divisor is a hull
-    (Limitation~2). The value $(-\infty)^{0}$ is a convention without
-    a limit interpretation (Section~\ref{sec:exponentiation}).
+    composite expressions, and the hull conventions do lose tightness
+    there. For instance, with $I = J = \inI{-\infty, -\infty}$ and
+    $K = \inI{-\infty, 0}$ the expression $I \cdot J + I \cdot K$ is
+    assigned $\inI{-\infty, \infty}$ (the computation in
+    Section~\ref{sec:further-structure} preceding
+    Proposition~\ref{prop:non-distrib}), although
+    $a_n b_n + a_n c_n \to +\infty$ for every triple of sequences with
+    $a_n \to -\infty$, $b_n \to -\infty$ and $c_n$ converging to a
+    point of $K$: $a_n b_n \to +\infty$, while $a_n c_n$ tends to
+    $+\infty$ as well or, when $c_n \to 0$, is negligible against
+    $a_n b_n$ since $c_n / b_n \to 0$. Likewise the reciprocal of a
+    zero-spanning divisor is a hull (Limitation~2).
 
   \item \textbf{Floating-point realization.} Any numerical
     realization (such as the reference implementation) inherits the
@@ -2463,11 +2526,14 @@ investigation:
 \begin{enumerate}[leftmargin=2em]
   \item \textbf{Richer algebraic structure.} Commutativity of
     multiplication, the commutative-monoid structure of addition, the
-    lattice structure, and sub-distributivity are settled
-    (Section~\ref{sec:further-structure}); distributivity fails on all
-    of $\Iset$. Open is whether stronger axioms recover under suitable
-    restrictions---for example, associativity of multiplication on
-    intervals not containing zero, or on the set of point intervals.
+    join-semilattice structure with its partial meet, and
+    sub-distributivity are settled (Section~\ref{sec:further-structure});
+    distributivity fails on all of $\Iset$. Open is whether stronger
+    axioms recover under suitable restrictions, for instance
+    associativity of multiplication on intervals that do not contain
+    $0$; the counterexample of Proposition~\ref{prop:non-assoc} uses
+    only point intervals, one of which is $\inI{0,0}$, so the set of
+    point intervals as a whole does not qualify.
 
   \item \textbf{Extension to the complex plane.} A complex analogue
     would replace closed intervals of $\Rext$ by compact connected
@@ -2484,10 +2550,13 @@ investigation:
     expected to fill that sector together with $0$ and $\infty$, and
     $\Omega$ then appears as the degenerate sector $[0, 0]$.
     Likewise, the results that use the order (inclusion monotonicity,
-    the lattice structure, sub-distributivity) rest on the fact that
-    the intervals of $\Rext$ are linearly ordered by inclusion, which
-    convex subsets of the sphere are not; only the results that use
-    no order---closure, commutativity, and the identity---can be
+    the join-semilattice structure, sub-distributivity) rest on the
+    linear order of $\Rext$, which makes the intersection of two
+    overlapping intervals again an interval and lets sums, differences,
+    products and quotients be determined by the endpoints of their
+    operands; convex subsets of the sphere
+    are not ordered in this way, and only the results that use no
+    order---closure, commutativity, and the identity---can be
     expected to carry over unchanged. No complex extension is
     developed here; we consider it the most natural next step for the
     framework.
@@ -2521,12 +2590,12 @@ investigation:
 
   \item \textbf{Completing the formalization.} The algebraic core of
     the theory, Proposition~\ref{prop:foundation-tight},
-    Theorem~\ref{thm:limit-sets} and the reduction formulas for point
-    integer exponents are machine-checked in Lean~4 with Mathlib
-    (Section~\ref{sec:formalization}). Remaining is the analysis of
-    exponentiation in Definition~\ref{def:power} for general exponent
-    intervals (attainment of the hull endpoints, the admissible
-    domain), which needs a formal treatment of the continuity of
+    Theorem~\ref{thm:limit-sets}, the admissible domain and the
+    reduction formulas for point integer exponents of
+    Definition~\ref{def:power} are machine-checked in Lean~4 with
+    Mathlib (Section~\ref{sec:formalization}). Remaining is the
+    attainment of the hull endpoints of a power for general exponent
+    intervals, which needs a formal treatment of the continuity of
     $x \mapsto x^{y}$.
 
   \item \textbf{Estimation of additional indeterminate intervals.}

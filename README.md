@@ -31,10 +31,12 @@ intervals are what give the algebraic-structure analysis its content.
 The algebraic results are machine-checked in Lean 4 with Mathlib, and so
 is the paper's limit-set theorem: for every classical indeterminate form
 (including the sign-reflected quotients $\infty/(-\infty)$ and
-$(-\infty)/(-\infty)$), the assigned interval is exactly the set of limits
+$(-\infty)/(-\infty)$, and the signed power variants $1^{-\infty}$ and
+$(-\infty)^0$), the assigned interval is exactly the set of limits
 of the sequences fitting the form. The reduction formulas for integer
-exponents are proved in Lean as well. A C++ reference implementation with a
-Google Test suite (131 tests) is provided as a conformance artefact.
+exponents and the admissible domain of exponentiation are proved in Lean
+as well. A C++ reference implementation with a
+Google Test suite (133 tests) is provided as a conformance artefact.
 
 ## The paper
 
@@ -52,23 +54,28 @@ latexmk -pdf paper.tex
 ## Formal verification
 
 The proofs are written in Lean 4 (v4.36.0) with Mathlib (v4.36.0), in the
-directory [`lean/`](lean/): each proved result of the paper has a Lean proof
-whose documentation names the paper item. This covers the hull being well
-defined, the tightness of the
-foundation intervals, the embedding of the extended reals, the unital-magma
-theorem with commutativity, inclusion
+directory [`lean/`](lean/): for each proved result of the paper there is a
+Lean theorem whose documentation names the paper item. This covers the hull
+being well defined, the tightness of the foundation intervals, the embedding
+of the extended reals, the unital-magma theorem with commutativity, inclusion
 monotonicity and its single obstruction, non-associativity, the classical
 indeterminate forms, the sign-reflection identity, the commutative-monoid
-structure of addition, negation, the lattice structure, sub-distributivity,
-and the failure of distributivity. In addition,
+structure of addition, negation, the join-semilattice structure with its
+partial meet, sub-distributivity, and the failure of distributivity. In
+addition,
 
 - `ClassicalLimits.lean` proves that for every classical indeterminate form
   ($0/0$, $\infty-\infty$, the four quotients of
-  infinite points, $0^0$, $1^{\pm\infty}$, $\infty^0$) the set of limits of
+  infinite points, $0^0$, $1^{\pm\infty}$, $\infty^0$) and for the signed
+  variant $(-\infty)^0$ the set of limits of
   the fitting sequences equals the interval the paper assigns to it (the
-  paper's Theorem 6.1);
+  paper's Theorem 6.1); in particular $(-\infty)^0 = [1,1]$, since a real
+  power of a negative base has an integer exponent;
 - `PowReduction.lean` proves the table of defined powers at real bases and
-  the reduction formulas for point integer exponents (the paper's §4.7).
+  the reduction formulas for point integer exponents (the paper's §4.7);
+- `Pow.lean` proves that the admissible domain of the paper's Def. 4.7
+  consists exactly of the pairs $(I, E)$ on which every point of
+  $I \times E$ has a power, and that $I^{E}$ is undefined exactly off it.
 
 The build has no gaps (`lake build` reports no `sorry`), and every theorem
 depends only on the standard axioms of Lean.
@@ -77,7 +84,7 @@ depends only on the standard axioms of Lean.
 cd lean
 lake exe cache get   # once: downloads the prebuilt Mathlib
 lake build
-lake lint
+lake lint --linters .unusedVariables,.deprecated   # lint pass; no warning
 ```
 
 See [`lean/README.md`](lean/README.md) for the coverage table and the
@@ -86,7 +93,7 @@ findings that changed the paper.
 ## Reference implementation
 
 The C++ reference implementation lives in [`test/`](test/) and provides an
-`IntervalNumber` class plus 131 Google Test unit tests verifying the
+`IntervalNumber` class plus 133 Google Test unit tests verifying the
 operations and identities stated in the paper.
 
 ```bash
