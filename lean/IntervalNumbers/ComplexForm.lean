@@ -5,7 +5,7 @@ public import IntervalNumbers.ClassicalLimits
 @[expose] public section
 
 /-!
-# The complex form `0 · ∞` (paper §8)
+# The complex form `0 · ∞` (paper §7.3)
 
 The framework of this library is real: its values are intervals of `[-∞, ∞]`, and Rule I selects
 `Ω = [0, ∞]` as the value of `0 · ∞` by restricting the vanishing factor to nonnegative reals,

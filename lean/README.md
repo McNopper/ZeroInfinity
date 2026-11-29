@@ -32,10 +32,10 @@ lake env lean /tmp/Axioms.lean \
   | sed -E 's/.*depends on axioms: //' | sort | uniq -c
 ```
 
-At the time of writing, the output is one line per theorem, 593 in total:
+At the time of writing, the output is one line per theorem, 594 in total:
 
 ```text
-    592 [propext, Classical.choice, Quot.sound]
+    593 [propext, Classical.choice, Quot.sound]
       1 [propext, Quot.sound]
 ```
 
@@ -68,7 +68,7 @@ and lists two of them).
 | Prop. 5.10 (distributivity fails) | proved | `Distrib.lean` |
 | Prop. 5.11 (**associativity away from zero**: `(P · Q) · K = P · (Q · K)` when no factor contains `0`; the interval numbers not containing `0` form a `CommMonoid`) | proved (`mul_assoc_of_notMem_zero`, `WithoutZero`) | `Assoc.lean` |
 | Thm. 6.1 (limit sets of the classical forms: `L(0/0) = [-∞, ∞]`, `L(∞/∞) = L((-∞)/(-∞)) = [0, ∞]`, `L(∞/(-∞)) = L((-∞)/∞) = [-∞, 0]`, `L(0⁰) = L(1^±∞) = L(∞⁰) = [0, ∞]`, `L((-∞)⁰) = {1}`) | proved | `ClassicalLimits.lean` |
-| Thm. 6.2 (**soundness of composite expressions**: the interval value of an expression over `+, -, ·, ÷, \|·\|` and an admissible power contains its real value, and the limits of the real values) | proved (`Expr`, `ival`, `rval`, `sound`, `sound_of_tendsto`) | `Soundness.lean` |
+| Thm. 6.2 (**soundness of composite expressions**: the interval value of an expression over `+, -, ·, ÷, \|·\|` and an admissible power contains its real value, and the limits of the real values; the real value is chosen per occurrence of a leaf, so two occurrences of one interval number may carry different values) | proved (`Valuation`, `Expr`, `ival`, `rval`, `sound`, `sound_of_tendsto`) | `Soundness.lean` |
 | §6.1 sign-reflection identity, §6.3 table of classical forms | proved | `ClassicalForms.lean` |
 | §4.1 reduction to the classical formula, scalar multiplication | proved | `Examples.lean` |
 | Examples 6.1, 6.2 | proved | `Examples.lean` |

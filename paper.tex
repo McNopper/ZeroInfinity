@@ -2527,8 +2527,10 @@ Let $t$ be an expression built from interval numbers with the
 operations $+$, $-$, $\cdot$, $\div$, $\lvert\cdot\rvert$ and
 $(\cdot)^{(\cdot)}$. Let $t(\mathcal{I})$ be its \emph{interval value},
 undefined as soon as one of its powers lies outside the admissible
-domain of Definition~\ref{def:power}. For a choice of a real number
-$r_L$ in each leaf $L$ of $t$, let $t(r)$ be its \emph{real value},
+domain of Definition~\ref{def:power}. For a choice of a real number $r_L$ in each leaf $L$ of $t$---one for
+every occurrence of a leaf, so that two occurrences of the same interval
+number may receive different values---let $t(r)$ be its \emph{real
+value},
 undefined on a division by $0$ and on an undefined power (table of
 defined powers), with $0^{0} = 1$. Then:
 \begin{enumerate}[label=(\roman*),leftmargin=2.5em]

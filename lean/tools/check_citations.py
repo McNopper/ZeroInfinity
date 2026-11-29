@@ -43,6 +43,13 @@ KINDS = {
 }
 # Names the paper cites that are neither a declaration of the library nor a file.
 OUTSIDE = {"propext", "Classical.choice", "Quot.sound", "lake", "sorry", "none", "mathlib4"}
+# The documentation comments of Lean: docstrings `/-- ... -/` and module docstrings `/-! ... -/`.
+DOCSTRING = re.compile(r"/-(?:-|!).*?-/", re.S)
+
+
+def docstrings(text: str) -> str:
+    """The documentation comments of a Lean source, without code and other comments."""
+    return "\n".join(m.group(0) for m in DOCSTRING.finditer(text))
 
 
 def un_tex(s: str) -> str:
@@ -61,7 +68,9 @@ def main() -> int:
     tex = PAPER_TEX.read_text(encoding="utf-8")
     aux = PAPER_AUX.read_text(encoding="utf-8")
     lean_files = sorted(LEAN_DIR.glob("*.lean"))
-    lean = "\n".join(p.read_text(encoding="utf-8") for p in lean_files)
+    sources = [p.read_text(encoding="utf-8") for p in lean_files]
+    lean = "\n".join(sources)
+    documentation = "\n".join(docstrings(s) for s in sources)
     cpp = TEST_MAIN.read_text(encoding="utf-8")
 
     # 1. Numbered results are named in the formalization.
@@ -69,7 +78,7 @@ def main() -> int:
     missing = []
     for kind, number in items:
         pattern = rf"(?:{KINDS[kind]})\s*~?\s*{re.escape(number)}(?![0-9])"
-        if not re.search(pattern, lean):
+        if not re.search(pattern, documentation):
             missing.append(f"{kind} {number}")
     print(f"1. numbered items of the paper: {len(items)}; "
           f"named in a Lean docstring: {len(items) - len(missing)}")

@@ -85,7 +85,8 @@ addition,
 - `Soundness.lean` proves the paper's Theorem 6.2: for every expression
   built from interval numbers with $+$, $-$, $\cdot$, $\div$, $|\cdot|$ and
   an admissible power, the interval value contains the real value of the
-  expression, for every choice of real numbers in its leaves;
+  expression, for every choice of a real number in each occurrence of a
+  leaf;
 - `Assoc.lean` proves the paper's Proposition 5.11: multiplication is
   associative on interval numbers none of which contains $0$, which form
   a commutative monoid;

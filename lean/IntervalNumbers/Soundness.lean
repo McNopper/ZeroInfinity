@@ -11,8 +11,9 @@ public import IntervalNumbers.ClassicalLimits
 An expression over interval numbers is built from interval numbers with the operations of the
 paper: `+`, `-`, `*`, `/`, `|·|` and `^`. It has two evaluations. The *interval evaluation* `ival` is
 undefined exactly when a power lies outside its admissible domain. The *real evaluation* `rval`
-depends on a choice of a real number in each leaf interval and is undefined on a division by `0`
-and on an undefined power.
+depends on a choice of a real number in each occurrence of a leaf, that is, on a valuation of the
+positions of the leaves (two occurrences of the same interval number may receive different
+values), and is undefined on a division by `0` and on an undefined power.
 
 This file proves that the two evaluations agree in the sense of interval arithmetic: whenever both
 are defined, the real value lies in the interval value (`IntervalNumber.sound`), and a limit of
@@ -23,8 +24,9 @@ claimed about the tightness of a composite expression.
 
 ## Main declarations
 
-* `IntervalNumber.Expr`, `IntervalNumber.Holds`, `IntervalNumber.ival`, `IntervalNumber.rval`,
-  `IntervalNumber.realPow`: expressions and their two evaluations;
+* `IntervalNumber.Expr`, `IntervalNumber.Pos`, `IntervalNumber.Valuation`,
+  `IntervalNumber.Holds`, `IntervalNumber.ival`, `IntervalNumber.rvalAt`,
+  `IntervalNumber.rval`, `IntervalNumber.realPow`: expressions and their two evaluations;
 * `IntervalNumber.mem_add`, `IntervalNumber.mem_sub`, `IntervalNumber.mem_mul`,
   `IntervalNumber.mem_div`, `IntervalNumber.mem_abs`, `IntervalNumber.mem_pow`: pointwise
   soundness of the operations;
@@ -248,11 +250,22 @@ inductive Expr where
   | abs : Expr → Expr
   | pow : Expr → Expr → Expr
 
-/-- A property holds at every leaf of an expression. -/
-def Holds (P : IntervalNumber → Prop) : Expr → Prop
-  | .leaf L => P L
-  | .add t₁ t₂ | .sub t₁ t₂ | .mul t₁ t₂ | .div t₁ t₂ | .pow t₁ t₂ => Holds P t₁ ∧ Holds P t₂
-  | .abs t => Holds P t
+/-- The position of an occurrence of a leaf in an expression: the operands taken to reach it, the
+innermost first; `false` is a left operand and `true` a right one. -/
+abbrev Pos := List Bool
+
+/-- A **valuation** of an expression: a real number for each position, hence for each occurrence
+of a leaf. Two occurrences of one and the same interval number may receive different values. -/
+abbrev Valuation := Pos → ℝ
+
+/-- A valuation `σ` **fits** the subexpression at position `p` of an expression: at every
+occurrence of a leaf, the value of `σ` at the position of that occurrence lies in the leaf
+interval. -/
+def Holds (σ : Valuation) : Expr → Pos → Prop
+  | .leaf L, p => ((σ p : ℝ) : EReal) ∈ L.toSet
+  | .add t₁ t₂, p | .sub t₁ t₂, p | .mul t₁ t₂, p | .div t₁ t₂, p | .pow t₁ t₂, p =>
+      Holds σ t₁ (false :: p) ∧ Holds σ t₂ (true :: p)
+  | .abs t, p => Holds σ t (false :: p)
 
 /-- The **interval evaluation** of an expression: `none` exactly when a power lies outside its
 admissible domain. -/
@@ -265,66 +278,74 @@ def ival : Expr → Option IntervalNumber
   | .abs t => (ival t).map fun I => IntervalNumber.abs I
   | .pow t₁ t₂ => (ival t₁).bind fun I => (ival t₂).bind fun J => pow I J
 
-/-- The **real evaluation** of an expression under a choice `ρ` of a real number in each leaf
-interval: `none` on a division by `0` and on an undefined power. -/
-def rval (ρ : IntervalNumber → ℝ) : Expr → Option ℝ
-  | .leaf L => some (ρ L)
-  | .add t₁ t₂ => (rval ρ t₁).bind fun a => (rval ρ t₂).bind fun b => some (a + b)
-  | .sub t₁ t₂ => (rval ρ t₁).bind fun a => (rval ρ t₂).bind fun b => some (a - b)
-  | .mul t₁ t₂ => (rval ρ t₁).bind fun a => (rval ρ t₂).bind fun b => some (a * b)
-  | .div t₁ t₂ =>
-      (rval ρ t₁).bind fun a => (rval ρ t₂).bind fun b => if b = 0 then none else some (a / b)
-  | .abs t => (rval ρ t).map fun a => _root_.abs a
-  | .pow t₁ t₂ => (rval ρ t₁).bind fun a => (rval ρ t₂).bind fun b => realPow a b
+/-- The **real evaluation** of the subexpression at position `p`, under the valuation `σ`:
+`none` on a division by `0` and on an undefined power. -/
+def rvalAt (σ : Valuation) : Expr → Pos → Option ℝ
+  | .leaf _, p => some (σ p)
+  | .add t₁ t₂, p =>
+      (rvalAt σ t₁ (false :: p)).bind fun a => (rvalAt σ t₂ (true :: p)).bind fun b => some (a + b)
+  | .sub t₁ t₂, p =>
+      (rvalAt σ t₁ (false :: p)).bind fun a => (rvalAt σ t₂ (true :: p)).bind fun b => some (a - b)
+  | .mul t₁ t₂, p =>
+      (rvalAt σ t₁ (false :: p)).bind fun a => (rvalAt σ t₂ (true :: p)).bind fun b => some (a * b)
+  | .div t₁ t₂, p =>
+      (rvalAt σ t₁ (false :: p)).bind fun a =>
+        (rvalAt σ t₂ (true :: p)).bind fun b => if b = 0 then none else some (a / b)
+  | .abs t, p => (rvalAt σ t (false :: p)).map fun a => _root_.abs a
+  | .pow t₁ t₂, p =>
+      (rvalAt σ t₁ (false :: p)).bind fun a => (rvalAt σ t₂ (true :: p)).bind fun b => realPow a b
+
+/-- The **real evaluation** of an expression under a valuation `σ`: the evaluation at the root,
+whose position is the empty list. -/
+def rval (σ : Valuation) (t : Expr) : Option ℝ := rvalAt σ t []
 
 /-! ### Theorem 6.2: soundness of expressions -/
 
-/-- **Paper Theorem 6.2 (soundness of expressions)**: if every leaf interval of `t` contains the
-real number that `ρ` assigns to it, and the interval evaluation and the real evaluation of `t` are
-both defined, then the real value lies in the interval value. -/
-theorem sound (ρ : IntervalNumber → ℝ) (t : Expr)
-    (hρ : Holds (fun L => ((ρ L : ℝ) : EReal) ∈ L.toSet) t) :
-    ∀ {R : IntervalNumber} {r : ℝ}, ival t = some R → rval ρ t = some r →
+/-- **Paper Theorem 6.2 (soundness of expressions)**, for the subexpression at position `p` of an
+expression: if the valuation `σ` fits it, and its interval evaluation and its real evaluation at
+`p` are both defined, then the real value lies in the interval value. -/
+theorem sound_at (σ : Valuation) (t : Expr) : ∀ p : Pos, Holds σ t p →
+    ∀ {R : IntervalNumber} {r : ℝ}, ival t = some R → rvalAt σ t p = some r →
       ((r : ℝ) : EReal) ∈ R.toSet := by
   induction t with
   | leaf L =>
-    rintro R r hR hr
+    intro p hσ R r hR hr
     obtain ⟨rfl⟩ := Option.some.inj hR
     obtain ⟨rfl⟩ := Option.some.inj hr
-    exact hρ
+    exact hσ
   | add t₁ t₂ ih₁ ih₂ =>
-    change Holds _ t₁ ∧ Holds _ t₂ at hρ
-    rintro _ r hR hr
+    intro p hσ R r hR hr
+    change Holds σ t₁ (false :: p) ∧ Holds σ t₂ (true :: p) at hσ
     obtain ⟨I, hI, hIJ⟩ := Option.bind_eq_some_iff.mp hR
     obtain ⟨J, hJ, hIJ⟩ := Option.bind_eq_some_iff.mp hIJ
     obtain ⟨rfl⟩ := Option.some.inj hIJ
     obtain ⟨a, ha, hab⟩ := Option.bind_eq_some_iff.mp hr
     obtain ⟨b, hb, hab⟩ := Option.bind_eq_some_iff.mp hab
     obtain ⟨rfl⟩ := Option.some.inj hab
-    exact mem_add (ih₁ hρ.1 hI ha) (ih₂ hρ.2 hJ hb)
+    exact mem_add (ih₁ (false :: p) hσ.1 hI ha) (ih₂ (true :: p) hσ.2 hJ hb)
   | sub t₁ t₂ ih₁ ih₂ =>
-    change Holds _ t₁ ∧ Holds _ t₂ at hρ
-    rintro _ r hR hr
+    intro p hσ R r hR hr
+    change Holds σ t₁ (false :: p) ∧ Holds σ t₂ (true :: p) at hσ
     obtain ⟨I, hI, hIJ⟩ := Option.bind_eq_some_iff.mp hR
     obtain ⟨J, hJ, hIJ⟩ := Option.bind_eq_some_iff.mp hIJ
     obtain ⟨rfl⟩ := Option.some.inj hIJ
     obtain ⟨a, ha, hab⟩ := Option.bind_eq_some_iff.mp hr
     obtain ⟨b, hb, hab⟩ := Option.bind_eq_some_iff.mp hab
     obtain ⟨rfl⟩ := Option.some.inj hab
-    exact mem_sub (ih₁ hρ.1 hI ha) (ih₂ hρ.2 hJ hb)
+    exact mem_sub (ih₁ (false :: p) hσ.1 hI ha) (ih₂ (true :: p) hσ.2 hJ hb)
   | mul t₁ t₂ ih₁ ih₂ =>
-    change Holds _ t₁ ∧ Holds _ t₂ at hρ
-    rintro _ r hR hr
+    intro p hσ R r hR hr
+    change Holds σ t₁ (false :: p) ∧ Holds σ t₂ (true :: p) at hσ
     obtain ⟨I, hI, hIJ⟩ := Option.bind_eq_some_iff.mp hR
     obtain ⟨J, hJ, hIJ⟩ := Option.bind_eq_some_iff.mp hIJ
     obtain ⟨rfl⟩ := Option.some.inj hIJ
     obtain ⟨a, ha, hab⟩ := Option.bind_eq_some_iff.mp hr
     obtain ⟨b, hb, hab⟩ := Option.bind_eq_some_iff.mp hab
     obtain ⟨rfl⟩ := Option.some.inj hab
-    exact mem_mul (ih₁ hρ.1 hI ha) (ih₂ hρ.2 hJ hb)
+    exact mem_mul (ih₁ (false :: p) hσ.1 hI ha) (ih₂ (true :: p) hσ.2 hJ hb)
   | div t₁ t₂ ih₁ ih₂ =>
-    change Holds _ t₁ ∧ Holds _ t₂ at hρ
-    rintro _ r hR hr
+    intro p hσ R r hR hr
+    change Holds σ t₁ (false :: p) ∧ Holds σ t₂ (true :: p) at hσ
     obtain ⟨I, hI, hIJ⟩ := Option.bind_eq_some_iff.mp hR
     obtain ⟨J, hJ, hIJ⟩ := Option.bind_eq_some_iff.mp hIJ
     obtain ⟨rfl⟩ := Option.some.inj hIJ
@@ -335,26 +356,34 @@ theorem sound (ρ : IntervalNumber → ℝ) (t : Expr)
       simp at hdiv
     · rw [ite_eq_right hb0] at hdiv
       obtain ⟨rfl⟩ := Option.some.inj hdiv
-      exact mem_div hb0 (ih₁ hρ.1 hI ha) (ih₂ hρ.2 hJ hb)
+      exact mem_div hb0 (ih₁ (false :: p) hσ.1 hI ha) (ih₂ (true :: p) hσ.2 hJ hb)
   | abs t ih =>
-    rintro _ r hR hr
+    intro p hσ R r hR hr
     obtain ⟨I, hI, rfl⟩ := Option.map_eq_some_iff.mp hR
     obtain ⟨a, ha, rfl⟩ := Option.map_eq_some_iff.mp hr
-    exact mem_abs (ih hρ hI ha)
+    exact mem_abs (ih (false :: p) hσ hI ha)
   | pow t₁ t₂ ih₁ ih₂ =>
-    change Holds _ t₁ ∧ Holds _ t₂ at hρ
-    rintro _ r hR hr
+    intro p hσ R r hR hr
+    change Holds σ t₁ (false :: p) ∧ Holds σ t₂ (true :: p) at hσ
     obtain ⟨I, hI, hIJ⟩ := Option.bind_eq_some_iff.mp hR
     obtain ⟨J, hJ, hpow⟩ := Option.bind_eq_some_iff.mp hIJ
     obtain ⟨a, ha, hab⟩ := Option.bind_eq_some_iff.mp hr
     obtain ⟨b, hb, hpowr⟩ := Option.bind_eq_some_iff.mp hab
-    exact mem_pow hpow (ih₁ hρ.1 hI ha) (ih₂ hρ.2 hJ hb) hpowr
+    exact mem_pow hpow (ih₁ (false :: p) hσ.1 hI ha) (ih₂ (true :: p) hσ.2 hJ hb) hpowr
 
-/-- **Paper Theorem 6.2, for limits**: if for every `n` the choice `v n` of real numbers in the
-leaves fits the leaves, and the real values of `t` converge to `λ`, then `λ` lies in the interval
-value of `t`. -/
-theorem sound_of_tendsto (v : ℕ → IntervalNumber → ℝ) (t : Expr)
-    (hv : ∀ n, Holds (fun L => ((v n L : ℝ) : EReal) ∈ L.toSet) t)
+/-- **Paper Theorem 6.2 (soundness of expressions)**: if the valuation `σ` fits every occurrence of
+a leaf of `t`, and the interval evaluation and the real evaluation of `t` are both defined, then
+the real value lies in the interval value. The valuation chooses one real number per occurrence
+of a leaf: two occurrences of the same interval number may receive different values. -/
+theorem sound (σ : Valuation) (t : Expr) (hσ : Holds σ t []) :
+    ∀ {R : IntervalNumber} {r : ℝ}, ival t = some R → rval σ t = some r →
+      ((r : ℝ) : EReal) ∈ R.toSet :=
+  sound_at σ t [] hσ
+
+/-- **Paper Theorem 6.2, for limits**: if for every `n` the valuation `v n` fits the leaves of
+`t`, and the real values of `t` converge to `l`, then `l` lies in the interval value of `t`. -/
+theorem sound_of_tendsto (v : ℕ → Valuation) (t : Expr)
+    (hv : ∀ n, Holds (v n) t [])
     {R : IntervalNumber} (hR : ival t = some R) {w : ℕ → ℝ} {l : EReal}
     (hw : ∀ n, rval (v n) t = some (w n))
     (ht : Tendsto (fun n => ((w n : ℝ) : EReal)) atTop (𝓝 l)) : l ∈ R.toSet := by
@@ -370,7 +399,22 @@ example : ((1 + 1 : ℝ) : EReal) ∈
     (by
       constructor <;> · change ((1 : ℝ) : EReal) ∈ (point ((1 : ℝ) : EReal)).toSet
                         exact mem_point)
-    (by simp [ival]) (by simp [rval])
+    (by simp [ival]) (by simp [rval, rvalAt])
+
+/-- The theorem distinguishes the occurrences of one and the same interval number. If `L` contains
+`0` and `1`, the valuation of the expression `L - L` may choose `0` at the left leaf and `1` at the
+right one; the real value is `-1`, and it lies in `L - L`. -/
+example (L : IntervalNumber) (h0 : ((0 : ℝ) : EReal) ∈ L.toSet)
+    (h1 : ((1 : ℝ) : EReal) ∈ L.toSet) : ((-1 : ℝ) : EReal) ∈ (L - L).toSet := by
+  have h0' : (-1 : ℝ) = 0 - 1 := by norm_num
+  rw [h0']
+  exact sound (fun p => if p = [true] then (1 : ℝ) else 0)
+    (Expr.sub (Expr.leaf L) (Expr.leaf L))
+    (by
+      constructor
+      · exact h0
+      · exact h1)
+    (by simp [ival]) (by simp [rval, rvalAt])
 
 end IntervalNumber
 
