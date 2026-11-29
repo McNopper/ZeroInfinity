@@ -4,6 +4,9 @@
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
 \usepackage{microtype}
+% Give TeX some slack in paragraphs that contain long unbreakable
+% identifiers, so that it prefers loose lines over lines in the margin.
+\setlength{\emergencystretch}{3em}
 \usepackage[margin=1in]{geometry}
 
 \usepackage{amsmath,amssymb,amsthm,mathtools}
@@ -36,6 +39,8 @@
 \newcommand{\V}{\mathcal{V}}
 \newcommand{\Vhat}{\mathcal{V}^{\wedge}}
 \newcommand{\Cand}{\mathcal{C}}
+% Optional line break inside a long identifier typeset with \texttt.
+\newcommand{\ab}{\allowbreak}
 
 \title{Interval Numbers: A Formal Algebraic Framework\\
 for Indeterminate Forms}
@@ -79,18 +84,23 @@ Operations are defined by
 interval-arithmetic-style hulls, extended by an explicit value map
 $\V$ that handles indeterminate endpoint products, and (for
 exponentiation) by an image-set hull on a stated admissible domain.
-The main proven result is that $(\Iset, \cdot)$ is a \emph{unital
-magma} with identity $\inI{1,1}$---closed under multiplication, but
-neither associative (an explicit counterexample is given) nor
-monoidal. Addition, subtraction, multiplication, reciprocal, division,
-and absolute value are total on $\Iset$; exponentiation is partial on a
-precisely stated admissible domain. Worked examples and parametric
-limit witnesses for each classical indeterminate form (including
-$0\cdot\infty$, $\infty-\infty$, $0/0$, $\infty/\infty$, $0^0$,
-$1^\infty$, $\infty^0$) illustrate consistency with the chosen rules;
-no global optimality or tightness theorem is claimed. A C++ reference
-implementation with an accompanying unit-test suite is provided as a
-conformance artefact.
+The main algebraic results are that $(\Iset, \cdot)$ is a
+\emph{commutative} unital magma with identity $\inI{1,1}$---closed
+under multiplication, but neither associative (an explicit
+counterexample is given) nor monoidal; that addition makes $\Iset$ a
+commutative monoid with identity $\inI{0,0}$; and that multiplication
+is \emph{sub-distributive} over addition,
+$I \cdot (J + K) \subseteq I \cdot J + I \cdot K$, while distributivity
+itself fails. Addition, subtraction, multiplication, reciprocal,
+division, and absolute value are total on $\Iset$; exponentiation is
+partial on a precisely stated admissible domain. Worked examples and
+parametric limit witnesses for each classical indeterminate form
+(including $0\cdot\infty$, $\infty-\infty$, $0/0$, $\infty/\infty$,
+$0^0$, $1^\infty$, $\infty^0$) illustrate consistency with the chosen
+rules; no global optimality or tightness theorem is claimed. The
+algebraic results are machine-checked in Lean~4 with Mathlib. A C++
+reference implementation with an accompanying unit-test suite is
+provided as a conformance artefact.
 \end{abstract}
 
 \noindent\textbf{Keywords:} indeterminate forms, interval arithmetic,
@@ -175,13 +185,25 @@ The main contributions of this work are:
     admissible domain, all following the interval-arithmetic principle
     of taking hulls of attainable values, extended by an explicit value
     map for indeterminate endpoint products.
-  \item A proof that interval numbers form a unital magma under
+  \item A characterization of the algebraic structure: interval
+    numbers form a \emph{commutative} unital magma under
     multiplication, with a concrete counterexample demonstrating
-    non-associativity.
+    non-associativity; addition makes $\Iset$ a commutative monoid; and
+    multiplication is sub-distributive over addition, while full
+    distributivity fails by a concrete counterexample
+    (Section~\ref{sec:further-structure}).
+  \item A machine-checked formalization of these algebraic results in
+    Lean~4 with Mathlib (directory \texttt{lean/},
+    Section~\ref{sec:formalization}). The formalization also exposed
+    two gaps of the presentation---a lemma left implicit in the proof
+    of Proposition~\ref{prop:monotone} and a finite check standing in
+    for a proof in Remark~\ref{rem:recip-nonmono}---which are closed in
+    this version, and it is what led to the results of
+    Section~\ref{sec:further-structure}.
   \item Demonstration of internal consistency through limit-based
     justifications of interval bounds.
   \item A functional C++ reference implementation accompanied by a
-    unit test suite.
+    unit test suite of 118 tests.
 \end{enumerate}
 
 \paragraph{Scope and main results.} To distinguish what is
@@ -198,10 +220,17 @@ positions:
     the reciprocal of a zero-spanning interval
     (Section~\ref{sec:reciprocal}) are formal choices, not
     derivations.
-  \item \textbf{Proven results}: closure of $(\Iset, \cdot)$ and
-    existence of the two-sided identity $\inI{1,1}$
-    (Theorem~\ref{thm:closure}); failure of associativity
-    (Proposition~\ref{prop:non-assoc}).
+  \item \textbf{Proven results} (all machine-checked,
+    Section~\ref{sec:formalization}): closure of $(\Iset, \cdot)$,
+    commutativity, and existence of a unique two-sided identity
+    $\inI{1,1}$ (Theorem~\ref{thm:closure}); the embedding of $\Rext$
+    and inclusion monotonicity with its exact obstruction
+    (Propositions~\ref{prop:embedding} and~\ref{prop:monotone},
+    Remark~\ref{rem:recip-nonmono}); failure of associativity
+    (Proposition~\ref{prop:non-assoc}); the commutative-monoid
+    structure of addition, the laws of negation, the lattice
+    structure, and sub-distributivity together with the failure of
+    distributivity (Section~\ref{sec:further-structure}).
   \item \textbf{Example-based limit witnesses}
     (Sections~\ref{sec:rule-justification}
     and~\ref{sec:classical-forms}): explicit and parametric directional
@@ -212,9 +241,11 @@ positions:
     exercised by the unit tests; it is a conformance artefact, not
     independent evidence for the mathematical claims.
   \item \textbf{Not claimed}: a global soundness or optimality
-    (tightness) theorem covering all composite expressions; full
-    distributivity; closure of exponentiation outside its admissible
-    domain.
+    (tightness) theorem covering all composite expressions---in
+    particular, the sign-reflected quotients
+    $\infty/(-\infty)$ and $(-\infty)/(-\infty)$ are formal
+    assignments, not limit hulls (Remark~\ref{rem:sign-reflected});
+    closure of exponentiation outside its admissible domain.
 \end{itemize}
 
 \subsection{Organization}
@@ -225,10 +256,11 @@ arithmetic, extended reals, and indeterminate forms.
 Section~\ref{sec:interval-numbers} establishes the formal definition
 and foundation rules. Section~\ref{sec:operations} defines the
 algebraic operations. Section~\ref{sec:algebraic-structure} discusses
-the algebraic structure. Section~\ref{sec:applications} presents
+the algebraic structure, including the results obtained from the Lean
+formalization, and Section~\ref{sec:applications} presents
 worked examples. Section~\ref{sec:conclusion} concludes with future
-research directions. A reference C++ implementation accompanies the
-paper.
+research directions. A reference C++ implementation and the Lean
+formalization accompany the paper.
 
 %====================================================================
 \section{Related Work}\label{sec:related-work}
@@ -297,11 +329,15 @@ substantive respects.
   \item \emph{Algebraic characterization.} Cset arithmetic was
     designed for rigorous numerical enclosure; the algebraic
     structure it induces on intervals was not analysed. Here the
-    multiplicative structure is characterized exactly: closure and a
-    two-sided identity hold (Theorem~\ref{thm:closure}) while
-    associativity fails by explicit counterexample
-    (Proposition~\ref{prop:non-assoc}), locating
-    $(\Iset, \cdot, \inI{1,1})$ precisely at unital magma.
+    multiplicative structure is characterized exactly: closure,
+    commutativity and a two-sided identity hold
+    (Theorem~\ref{thm:closure}) while associativity fails by explicit
+    counterexample (Proposition~\ref{prop:non-assoc}), locating
+    $(\Iset, \cdot, \inI{1,1})$ precisely at commutative unital magma.
+    Going beyond the single operation, addition is a commutative
+    monoid, inclusion makes $\Iset$ a lattice, and multiplication is
+    sub-distributive over addition
+    (Section~\ref{sec:further-structure}).
   \item \emph{Structural results.} Inclusion monotonicity is proved
     for all basic operations together with its exact obstruction---the
     single degenerate divisor $\inI{0,0}$
@@ -348,12 +384,16 @@ $0 \cdot \infty = \inI{0, \infty}$, which refines the two-sided cset
 assignment $[-\infty, +\infty]$ and is the precise choice under which
 the sign-reflection identity $\Omega = -1 \cdot (-\Omega)$ carries
 algebraic content; and second, the resulting \emph{algebraic-structure
-analysis}---the unital-magma theorem, the non-associativity
-counterexample, the embedding of $\Rext$, and the inclusion-monotonicity
-result with its exact obstruction---none of which is developed in the
-enclosure-oriented cset literature. To the author's knowledge, this
-directional convention and the algebraic characterization built on it
-have not previously been treated as a self-contained framework.
+analysis}---the commutative-unital-magma theorem, the
+non-associativity counterexample, the embedding of $\Rext$, the
+inclusion-monotonicity result with its exact obstruction, the
+commutative-monoid structure of addition, and sub-distributivity---none
+of which is developed in the enclosure-oriented cset literature.
+Third, the algebraic part of the theory is machine-checked in Lean~4
+with Mathlib (Section~\ref{sec:formalization}). To the author's
+knowledge, this directional convention and the algebraic
+characterization built on it have not previously been treated as a
+self-contained framework.
 
 %====================================================================
 \section{Interval Numbers: Formal Definition}\label{sec:interval-numbers}
@@ -916,6 +956,33 @@ $\lvert \inI{0, \infty} \rvert = \inI{0, \infty}$.
 
 \subsection{Exponentiation}\label{sec:exponentiation}
 
+\paragraph{Defined powers.}
+The value map of Definition~\ref{def:power} refers to powers $b^{e}$
+that are \emph{defined} in $\Rext$. The §\ref{sec:interval-numbers}
+table covers only $+$, $-$, $\cdot$ and $/$; for powers the defined
+pairs $(b, e)$ are exactly the following:
+\begin{center}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Base $b$ & Exponent $e$ & $b^{e}$ \\
+\midrule
+$b > 0$ & $e \in \mathbb{R}$ & $\exp(e \ln b)$ \\
+$b > 1$ & $e = \pm\infty$ & $b^{\infty} = \infty$, \ $b^{-\infty} = 0$ \\
+$0 < b < 1$ & $e = \pm\infty$ & $b^{\infty} = 0$, \ $b^{-\infty} = \infty$ \\
+$b = 0$ & $0 < e \le \infty$ & $0$ \\
+$b < 0$, $b$ finite & $e = n \in \mathbb{Z}$ & $b^{n}$ \\
+$b = \infty$ & $e > 0$ or $e = \infty$ & $\infty$ \\
+$b = \infty$ & $e < 0$ or $e = -\infty$ & $0$ \\
+$b = -\infty$ & $e = n \in \mathbb{Z}$, $n > 0$ & $\infty$ if $n$ is even, \ $-\infty$ if $n$ is odd \\
+$b = -\infty$ & $e = n \in \mathbb{Z}$, $n < 0$ & $0$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+Every other pair is undefined. In particular, the indeterminate-form
+points $(0,0)$, $(1, \pm\infty)$ and $(\pm\infty, 0)$ are undefined, as
+are $0^{e}$ for $e \le 0$ (with $e = 0$ among the indeterminate points)
+and $b^{e}$ for a negative base $b$ and a non-integer exponent $e$.
+
 \begin{definition}[Power]\label{def:power}
 Let $I = \inI{x_0, x_1}$ and $E = \inI{y_0, y_1}$. The
 \emph{admissible domain} of exponentiation is
@@ -946,7 +1013,7 @@ indeterminate-form points:
 \begin{cases}
 \{0, \infty\}, & (b, e) \in \{(0,0),\ (1, +\infty),\ (1, -\infty),
 \ (+\infty, 0),\ (-\infty, 0)\}, \\
-\{b^{e}\}, & b^{e} \text{ is defined in } \Rext.
+\{b^{e}\}, & b^{e} \text{ is defined in } \Rext \text{ (table above)}.
 \end{cases}
 \]
 On the admissible domain, every pair $(x, y) \in I \times E$ lies in
@@ -1064,11 +1131,12 @@ hold and which fail.
 
 \subsection{Closure under Multiplication}\label{sec:closure}
 
-\begin{theorem}[Closure]\label{thm:closure}
+\begin{theorem}[Closure, identity, commutativity]\label{thm:closure}
 The set of interval numbers $\Iset$, equipped with the multiplication
 operation of Definition~\ref{def:multiplication}, forms a
-\emph{unital magma}~\cite{MacLaneBirkhoff1999}: it is closed under
-multiplication, with two-sided identity $\inI{1, 1}$.
+\emph{commutative unital magma}~\cite{MacLaneBirkhoff1999}: it is
+closed under multiplication, multiplication is commutative, and
+$\inI{1, 1}$ is its unique two-sided identity.
 \end{theorem}
 
 \begin{proof}[Proof of closure]
@@ -1112,6 +1180,18 @@ $\inI{e_0, e_1} = \inI{e_0, e_1} \cdot \inI{1, 1} = \inI{1, 1}$, where
 the first equality uses that $\inI{1, 1}$ is a right identity and the
 second that $\inI{e_0, e_1}$ is a left identity. Hence $\inI{1, 1}$
 is the unique two-sided identity.
+\end{proof}
+
+\begin{proof}[Proof of commutativity]
+Let $I = \inI{x_0, x_1}$ and $J = \inI{y_0, y_1}$. Multiplication of
+finite reals with $\pm\infty$ commutes in $\Rext$, and Rules~I
+and~II are symmetric in their two factors, so
+$\V(a, b) = \V(b, a)$ for all $a, b \in \Rext$. Hence
+\[
+\Cand(I, J) = \bigcup_{i, j} \V(x_i, y_j)
+= \bigcup_{i, j} \V(y_j, x_i) = \Cand(J, I),
+\]
+and the hull of one and the same set gives $I \cdot J = J \cdot I$.
 \end{proof}
 
 \begin{proposition}[Embedding $\Rext \hookrightarrow \Iset$]\label{prop:embedding}
@@ -1159,19 +1239,54 @@ Remark~\ref{rem:recip-nonmono} below.
 \end{proposition}
 
 \begin{proof}
-For each operation $\circ \in \{+, -, \cdot\}$, the result equals the
-hull of the \emph{full} image set
-$\mathcal{S}_{\circ}(I, J) := \bigcup_{x \in I,\, y \in J}
-\V_{\circ}(x, y)$, where $\V_{\circ}$ is the corresponding value map
-(Definitions~\ref{def:multiplication}--\ref{def:subtraction}); the
-endpoint-only candidate set has the same hull because each value map is
-monotone in each argument on the sign-constant subrectangles of
-$I \times J$, so its extreme values are attained at endpoints, while
-the indeterminate corners contribute exactly the endpoints of the
-foundation intervals. If $I \subseteq I'$ and $J \subseteq J'$ then
-$\mathcal{S}_{\circ}(I, J) \subseteq \mathcal{S}_{\circ}(I', J')$, and
-$\mathrm{Hull}(S) \subseteq \mathrm{Hull}(S')$ whenever
-$S \subseteq S'$, so $I \circ J \subseteq I' \circ J'$. The same image-set
+For each operation $\circ \in \{+, -, \cdot\}$, let
+\[
+\mathcal{S}_{\circ}(I, J) := \bigcup_{x \in I,\, y \in J}
+\V_{\circ}(x, y)
+\]
+be the \emph{full image set}, where $\V_{\circ}$ is the corresponding
+value map (Definitions~\ref{def:multiplication}--\ref{def:subtraction}).
+The proof has three parts.
+
+\emph{(1) Corner lemma.} \emph{For all $x \in I$, $y \in J$ and
+$v \in \V_{\circ}(x, y)$ there are two corners of $I \times J$ that
+belong to the candidate set $\Cand_{\circ}(I, J)$, whose value maps
+contain values $c$ and $c'$ with $c \le v \le c'$.}
+For the main value of the map ($x \cdot y$, $x + y$ or $x - y$ of a
+defined operation), the result is monotone in its first argument and
+monotone (product, sum) or antitone (difference) in its second
+argument, so moving $x$ and $y$ to the endpoints of $I$ and $J$ that
+decrease, respectively increase, the result gives two corners whose
+main values bracket $v$; where such a corner pair is itself
+indeterminate, its value map supplies the required $-\infty$ or
+$+\infty$. An extra endpoint supplied by a rule is an endpoint of
+$\Rext$ and only needs a witness on its inner side. If
+$v = y = \pm\infty$ is supplied by Rule~I or~II ($x = 0$), then $y$ is
+an endpoint of $J$, say $y = y_1 = +\infty$; as $x_1 \ge x = 0$, the
+value map at the corner $(x_1, y_1)$ contains $y$: by the rule itself
+if $x_1 = 0$, and as the product $x_1 \cdot (+\infty)$ if $x_1 > 0$
+(the other three cases are symmetric). If $v = +\infty$ is supplied at
+$x = \pm\infty$, $y = \mp\infty$ by $\V_{+}$, or at $x = y = \pm\infty$
+by $\V_{-}$, then $I$ or $J$ is a point interval, and the corner
+$(x_1, y_1)$, $(x_0, y_0)$ or $(x_0, y_1)$ is the same indeterminate
+pair or has main value $+\infty$. (This lemma is the content of
+\texttt{exists\_corner\_of\_mem\_V} in
+\texttt{lean/IntervalNumbers/Monotone.lean}.)
+
+\emph{(2) The candidate set and the full image set have the same
+hull.} By (1), every value of $\mathcal{S}_{\circ}(I, J)$ lies between
+two values of $\Cand_{\circ}(I, J) \subseteq \mathcal{S}_{\circ}(I, J)$,
+so the two sets have the same infimum and supremum, and the operation
+equals the hull of either.
+
+\emph{(3) Hulls are monotone.} If $S \subseteq S'$ then
+$\inf S' \le \inf S$ and $\sup S \le \sup S'$, so
+$\mathrm{Hull}(S) \subseteq \mathrm{Hull}(S')$.
+
+If $I \subseteq I'$ and $J \subseteq J'$, every value map being
+defined on all of $\Rext \times \Rext$ gives
+$\mathcal{S}_{\circ}(I, J) \subseteq \mathcal{S}_{\circ}(I', J')$,
+and (2), (3) yield $I \circ J \subseteq I' \circ J'$. The same image-set
 argument applies to $|\cdot|$ (whose value at each point is
 $\lvert x \rvert$, monotone under inclusion of the operand) and to
 exponentiation, whose image set $\mathcal{S}(I, E)$ is by construction
@@ -1196,13 +1311,31 @@ inclusion monotonicity at exactly that point. For example,
 and likewise $\inI{0,0} \subseteq \inI{-2,0}$ with
 $1/\inI{-2,0} = \inI{-\infty, -\tfrac12}$. Since division is defined
 through the reciprocal (Definition~\ref{def:division}), $\div$
-inherits the same failure. On all other case boundaries of
-Definition~\ref{def:reciprocal} the operation \emph{is} monotone: every
-case other than $\inI{0,0}$ returns the hull of the pointwise reciprocal
-image, and an exhaustive check over divisor pairs on the endpoint set
-$\{-\infty, -2, -1, 0, 1, 2, +\infty\}$ exhibits failures only for the
-smaller divisor $\inI{0,0}$. The obstruction is therefore confined to
-the single degenerate divisor $\inI{0,0}$.
+inherits the same failure. \emph{Away from that point the operation is
+monotone}: if $J \subseteq J'$ and $J \ne \inI{0,0}$, then
+$1/J \subseteq 1/J'$; and $I/J \subseteq I'/J'$ whenever
+$I \subseteq I'$, $J \subseteq J'$ and $J \ne \inI{0,0}$. Indeed,
+every case of Definition~\ref{def:reciprocal} other than
+$J = \inI{0,0}$ returns the hull of the pointwise reciprocal image
+\[
+T(J) := \{\, 1/y : y \in J,\ y \ne 0 \,\}:
+\]
+for $y_0 > 0$ or $y_1 < 0$ this is the ordinary reciprocal interval;
+for $y_0 = 0 < y_1$ it is $[1/y_1, +\infty)$, with hull
+$\inI{1/y_1, +\infty}$; for $y_0 < 0 = y_1$ it is $(-\infty, 1/y_0]$;
+and for $y_0 < 0 < y_1$ it is
+$(-\infty, 1/y_0] \cup [1/y_1, +\infty)$, with hull
+$\inI{-\infty, +\infty}$. If $J \subseteq J'$ and $J \ne \inI{0,0}$,
+then $J' \ne \inI{0,0}$ and $T(J) \subseteq T(J')$, so the hulls are
+nested by part~(3) of the proof of Proposition~\ref{prop:monotone}.
+Since $I/J = I \cdot (1/J)$ and multiplication is inclusion-monotone
+in both factors (Proposition~\ref{prop:monotone}), division inherits
+both statements. The obstruction is therefore confined to the single
+degenerate divisor $\inI{0,0}$. (An earlier version supported this by
+an exhaustive check over divisor pairs on the endpoint set
+$\{-\infty, -2, -1, 0, 1, 2, +\infty\}$; the argument above is
+formalized as \texttt{recip\_mono} and \texttt{div\_mono} in
+\texttt{lean/IntervalNumbers/Reciprocal.lean}.)
 \end{remark}
 
 \subsection{Failure of Associativity}\label{sec:non-associativity}
@@ -1249,7 +1382,7 @@ $a \cdot (b \cdot c) = \inI{0, \infty} \ne \inI{-\infty, 0}
 \end{figure}
 
 This counterexample is verified in the implementation by the test
-\texttt{MultiplicationNotAssociative}.
+\texttt{Multiplication\ab Not\ab Associative}.
 
 The non-associativity has a precise interpretation: the bracketing of
 an expression determines \emph{when} an indeterminate form is resolved
@@ -1260,34 +1393,269 @@ classical (Moore) interval multiplication, both of which are
 associative; it is specific to the rule by which indeterminate
 symbolic forms are mapped to intervals.
 
-\subsection{Limitations of the Structure}\label{sec:limitations}
+\subsection{Further Algebraic Structure}\label{sec:further-structure}
 
-Beyond closure and identity, the following stronger algebraic axioms
-do \emph{not} hold in general:
+Section~\ref{sec:non-associativity} shows that multiplication alone
+does not rise above a commutative unital magma. To find out what does
+hold on all of $\Iset$, the laws listed below were attempted in the
+proof assistant one by one (Section~\ref{sec:formalization}); four
+families succeed. Throughout, $\subseteq$ is set inclusion of
+intervals, $I \subseteq J$ iff $y_0 \le x_0$ and $x_1 \le y_1$, and
+$a \oplus b$ denotes the lower endpoint of $\inI{a,a} + \inI{b,b}$:
+the sum $a + b$ where it is defined and $-\infty$ at the indeterminate
+pairs.
 
+\paragraph{Addition.}
+\begin{proposition}[Addition is a commutative monoid]\label{prop:add-monoid}
+Addition on $\Iset$ has the closed form
+\begin{equation}\label{eq:add-closed}
+\inI{x_0, x_1} + \inI{y_0, y_1}
+= \inI{x_0 \oplus y_0,\ H(x_1, y_1)},
+\qquad
+H(a, b) := \begin{cases}
+\infty, & \{a, b\} = \{\infty, -\infty\}, \\
+a + b, & \text{otherwise},
+\end{cases}
+\end{equation}
+and is commutative and associative, with neutral element $\inI{0,0}$:
+for all $I, J, K \in \Iset$,
+\[
+I + J = J + I, \qquad (I + J) + K = I + (J + K), \qquad
+I + \inI{0,0} = \inI{0,0} + I = I.
+\]
+\end{proposition}
+
+\begin{proof}
+The lower endpoint is the minimum of
+$\V_{+}(x_0, y_0) \cup \V_{+}(x_1, y_1)$, and it equals
+$x_0 \oplus y_0$: if the lower pair is indeterminate, the candidate
+set contains $-\infty$, which is its minimum; otherwise
+$x_0 + y_0$ is a candidate, and the upper pair is defined as well (an
+indeterminate upper pair would force an indeterminate lower pair,
+since $x_0 \le x_1$ and $y_0 \le y_1$) with
+$x_0 + y_0 \le x_1 + y_1$, so $x_0 + y_0$ is the minimum. For the
+upper endpoint, an indeterminate lower pair forces $x_1 = \infty$ or
+$y_1 = \infty$, so the upper pair is either indeterminate as well or
+has sum $\infty$; hence the maximum of the candidate set is $\infty$
+at an indeterminate upper pair and $x_1 + y_1$ otherwise, that is,
+$H(x_1, y_1)$.
+Commutativity follows from \eqref{eq:add-closed} and the commutativity
+of $\oplus$ and $H$. For associativity, the lower endpoint of both
+sides is $x_0 \oplus y_0 \oplus z_0$, the upper endpoint is
+$H(H(x_1, y_1), z_1)$ on the left and $H(x_1, H(y_1, z_1))$ on the
+right; $\oplus$ and $H$ are associative, since both equal the ordinary
+sum unless one of the three pairs that occur is indeterminate, in which
+case both sides are $-\infty$, respectively $\infty$. Finally
+$a \oplus 0 = H(a, 0) = a$.
+\end{proof}
+
+Addition is not a group operation: $\inI{0,1} + \inI{-1,0} = \inI{-1,1}$
+contains $\inI{0,0}$ strictly. (Formalized in
+\texttt{lean/IntervalNumbers/Algebra.lean}, which installs the
+\texttt{AddCommMonoid} instance; exercised by the tests
+\texttt{Formalization\_\ab Addition\ab Is\ab Associative} and
+\texttt{Formalization\_\ab Zero\ab Is\ab Additive\ab Identity}.)
+
+\paragraph{Negation.}
+\begin{proposition}[Negation]\label{prop:negation}
+With $-\inI{x_0, x_1} := \inI{-x_1, -x_0}$, for all $I, J \in \Iset$:
+\[
+-(-I) = I, \qquad -(I + J) = (-J) + (-I), \qquad
+I - J = I + (-J), \qquad -I = (-1) \cdot I.
+\]
+\end{proposition}
+
+\begin{proof}
+The first law is immediate from the definition. Negation maps defined
+sums to defined sums and interchanges $-\infty$ with $+\infty$ at the
+indeterminate pairs, so
+\[
+-(a \oplus b) = H(-b, -a), \qquad -H(a, b) = (-b) \oplus (-a),
+\]
+which applied to the endpoints in \eqref{eq:add-closed} gives
+$-(I + J) = (-J) + (-I)$. For the third law,
+$\V_{-}(a, b) = \V_{+}(a, -b)$ by
+Definitions~\ref{def:addition} and~\ref{def:subtraction}, so the
+candidate set $\V_{-}(x_0, y_1) \cup \V_{-}(x_1, y_0)$ of $I - J$ is
+the candidate set $\V_{+}(x_0, -y_1) \cup \V_{+}(x_1, -y_0)$ of
+$I + (-J)$. Finally, $-I = (-1) \cdot I$ is the case $r < 0$ of
+scalar multiplication in Section~\ref{sec:multiplication}.
+\end{proof}
+
+\paragraph{Lattice structure.}
+\begin{proposition}[Lattice]\label{prop:lattice}
+Under inclusion, $\Iset$ is a lattice. The \emph{join} and \emph{meet}
+of $I = \inI{x_0, x_1}$ and $J = \inI{y_0, y_1}$ are
+\[
+\begin{gathered}
+I \sqcup J := \mathrm{Hull}(I \cup J)
+= \inI{\min(x_0, y_0),\, \max(x_1, y_1)}, \\
+I \sqcap J := I \cap J
+= \inI{\max(x_0, y_0),\, \min(x_1, y_1)},
+\end{gathered}
+\]
+the meet being empty, and then not an interval number, if
+$I \cap J = \emptyset$. Both operations are commutative, associative
+and idempotent, and they satisfy the absorption laws
+$I \sqcap (I \sqcup J) = I$ and, whenever $I \sqcap J$ exists,
+$I \sqcup (I \sqcap J) = I$. The join is the least interval number
+containing both operands, the meet the greatest one contained in both.
+\end{proposition}
+
+\begin{proof}
+All statements reduce to the commutativity, associativity, idempotence
+and absorption laws of $\min$ and $\max$ on the endpoints.
+\end{proof}
+
+\paragraph{Sub-distributivity.}
+Classical interval arithmetic is not distributive but only
+sub-distributive~\cite{Moore1966}. The same holds for interval
+numbers. For a factor $i$ and a value $a$ in $\Rext$, write
+\[
+\underline{\V}(i, a) := \min \V(i, a), \qquad
+\overline{\V}(i, a) := \max \V(i, a)
+\]
+for the extreme values of the value map at the pair $(i, a)$.
+
+\begin{theorem}[Sub-distributivity]\label{thm:subdistrib}
+For all $I, J, K \in \Iset$,
+\[
+I \cdot (J + K) \subseteq I \cdot J + I \cdot K,
+\qquad
+(I + J) \cdot K \subseteq I \cdot K + J \cdot K.
+\]
+\end{theorem}
+
+\begin{proof}
+By commutativity of multiplication (Theorem~\ref{thm:closure}) it
+suffices to prove the first inclusion. Let
+$I = \inI{x_0, x_1}$, $J = \inI{y_0, y_1}$, $K = \inI{z_0, z_1}$, and
+let $\ell_J, u_J$ and $\ell_K, u_K$ be the lower and upper endpoints of
+$I \cdot J$ and $I \cdot K$. By \eqref{eq:add-closed},
+$J + K = \inI{y_0 \oplus z_0,\ H(y_1, z_1)}$ and
+$I \cdot J + I \cdot K = \inI{\ell_J \oplus \ell_K,\ H(u_J, u_K)}$.
+For the corners $x_i$ of $I$ and $y_j$ of $J$,
+$\ell_J \le \underline{\V}(x_i, y_j)$ and
+$\overline{\V}(x_i, y_j) \le u_J$, since $\V(x_i, y_j)$ is part of the
+candidate set of $I \cdot J$; likewise for $K$. Every value $c$ of the
+candidate set of $I \cdot (J + K)$ lies in $\V(x_i, s)$ for some $i$
+and some $s \in \{y_0 \oplus z_0,\ H(y_1, z_1)\}$, hence
+$\underline{\V}(x_i, s) \le c \le \overline{\V}(x_i, s)$. The claim
+therefore follows from the \emph{scalar sub-distributivity} of the
+extreme values: for all $i, a, b \in \Rext$ and
+$s \in \{a \oplus b,\ H(a, b)\}$,
+\begin{equation}\label{eq:scalar-subdistrib}
+\underline{\V}(i, a) \oplus \underline{\V}(i, b) \le \underline{\V}(i, s),
+\qquad
+\overline{\V}(i, s) \le H\bigl(\overline{\V}(i, a),\, \overline{\V}(i, b)\bigr).
+\end{equation}
+Indeed, since $\oplus$ and $H$ are monotone in each argument, with
+$a = y_j$ and $b = z_j$ the pair of endpoints of which $s$ is the sum,
+\[
+\ell_J \oplus \ell_K \le \underline{\V}(x_i, a) \oplus \underline{\V}(x_i, b)
+\le \underline{\V}(x_i, s) \le c
+\le \overline{\V}(x_i, s)
+\le H\bigl(\overline{\V}(x_i, a), \overline{\V}(x_i, b)\bigr)
+\le H(u_J, u_K).
+\]
+
+\emph{Proof of \eqref{eq:scalar-subdistrib}.} The extreme values have
+closed forms. For finite $i \ne 0$,
+$\underline{\V}(i, a) = \overline{\V}(i, a) = i \cdot a$. For the
+infinite and the zero factor, where the rules add an endpoint, they
+are
 \begin{center}
 \begin{tabular}{@{}lll@{}}
+\toprule
+$i$ & $\underline{\V}(i, a)$ & $\overline{\V}(i, a)$ \\
+\midrule
+$\infty$ & $i \cdot a$ & $\infty$ if $a \ge 0$, \ $-\infty$ if $a < 0$ \\
+$-\infty$ & $-\infty$ if $a \ge 0$, \ $\infty$ if $a < 0$ & $i \cdot a$ \\
+$0$ & $-\infty$ if $a = -\infty$, \ $0$ otherwise & $\infty$ if $a = \infty$, \ $0$ otherwise \\
+\bottomrule
+\end{tabular}
+\end{center}
+where $i \cdot a$ for infinite $i$ is the defined product of
+Section~\ref{sec:interval-numbers} (so $i \cdot 0 = 0$), and the
+exceptions on the value $0$ are exactly the endpoints added by
+Rules~I and~II. For finite $i \ne 0$ and finite $a, b$ both
+inequalities of \eqref{eq:scalar-subdistrib} are equalities, by the
+distributive law $i \cdot (a + b) = i \cdot a + i \cdot b$. All other
+cases have at least one of $i$, $a$, $b$ equal to $0$ or $\pm\infty$;
+one distinguishes the five classes $\{-\infty, <0, 0, >0, \infty\}$ of
+each of them and reads off the inequality from the closed forms. Three
+observations make every case immediate. First, $i \cdot a$ is
+monotone in $a$ for $i > 0$ and antitone for $i < 0$. Second, at an
+indeterminate sum $a \oplus b = -\infty$ and $H(a, b) = \infty$, so
+the inequalities are trivial there. Third, a defined sum has the sign
+of one of its summands, so whenever the right-hand side is a product
+$i \cdot s$ that is not dominated automatically, the summand of that
+sign supplies the same value on the left. The $125$ cases are
+routine; the complete argument is formalized in
+\texttt{lean/IntervalNumbers/Distrib.lean}.
+\end{proof}
+
+Distributivity itself fails. With $I = J = \inI{-\infty, -\infty}$ and
+$K = \inI{-\infty, 0}$,
+\[
+J + K = \inI{-\infty, -\infty}, \qquad
+I \cdot (J + K) = (-\infty) \cdot (-\infty) = \inI{\infty, \infty},
+\]
+whereas $I \cdot K = \mathrm{Hull}(\{\infty, 0, -\infty\}) = \inI{-\infty, \infty}$
+by Rule~II, so
+\[
+I \cdot J + I \cdot K = \inI{\infty, \infty} + \inI{-\infty, \infty}
+= \inI{-\infty, \infty} \ne \inI{\infty, \infty}.
+\]
+
+\begin{proposition}[Failure of distributivity]\label{prop:non-distrib}
+Multiplication is not distributive over addition on $\Iset$.
+\end{proposition}
+
+Theorem~\ref{thm:subdistrib} is exercised on all triples of interval
+numbers with endpoints in $\{-\infty, -2, -1, 0, 1, 2, +\infty\}$ by
+the test \texttt{Formalization\_\ab Sub\ab Distributivity}, and
+Proposition~\ref{prop:non-distrib} by
+\texttt{Formalization\_\ab Distributivity\ab Fails}.
+
+\subsection{Limitations of the Structure}\label{sec:limitations}
+
+Beyond closure, commutativity and identity, the following stronger
+algebraic axioms do \emph{not} hold in general; the last column names
+what holds in their place.
+
+\begin{center}
+\begin{tabular}{@{}l l p{0.42\textwidth}@{}}
 \toprule
 Axiom & Status & Remark \\
 \midrule
 Closure & \textbf{holds} & Theorem~\ref{thm:closure} \\
+Commutativity & \textbf{holds} & Theorem~\ref{thm:closure} \\
 Multiplicative identity & \textbf{holds globally}
   & $\inI{1, 1}$ is a two-sided identity \\
 Associativity & \textbf{fails}
-  & Proposition~\ref{prop:non-assoc} \\
+  & Proposition~\ref{prop:non-assoc}; addition is associative
+    (Proposition~\ref{prop:add-monoid}) \\
 Multiplicative inverses & fails
   & intervals containing $0$ strictly admit no inverse in $\Iset$ \\
+Additive inverses & fails
+  & $\inI{0,1} + \inI{-1,0} = \inI{-1,1} \ne \inI{0,0}$
+    (Proposition~\ref{prop:negation}) \\
 Distributivity over $+$ & fails
-  & sub-distributivity holds in classical interval arithmetic
-    \cite{Moore1966} \\
+  & Proposition~\ref{prop:non-distrib}; sub-distributivity holds
+    (Theorem~\ref{thm:subdistrib}), as in classical interval
+    arithmetic~\cite{Moore1966} \\
 \bottomrule
 \end{tabular}
 \end{center}
 
 The structure $(\Iset, \cdot, \inI{1,1})$ is therefore a
-\textbf{unital magma}: closure and a two-sided identity hold, but
-associativity fails so it is neither a semigroup nor a monoid.
-Identifying maximal sub-structures on which stronger axioms recover
+\textbf{commutative unital magma}: closure, commutativity and a
+two-sided identity hold, but associativity fails so it is neither a
+semigroup nor a monoid. What holds in addition is collected in
+Section~\ref{sec:further-structure}: a commutative monoid under $+$,
+a lattice under inclusion, and sub-distributivity of $\cdot$ over
+$+$. Identifying maximal sub-structures on which stronger axioms recover
 (e.g., associativity on point-interval subsemigroups, monoidal
 behaviour on intervals bounded away from zero) is left to future
 work; see Section~\ref{sec:conclusion}.
@@ -1298,23 +1666,77 @@ work; see Section~\ref{sec:conclusion}.
   \caption{Position of $(\Iset, \cdot, \inI{1,1})$ in the standard
   hierarchy of algebraic structures with a single binary operation.
   Each upward edge denotes the addition of an axiom (associativity,
-  identity, or inverses). The structure satisfies closure and
-  identity but not associativity, locating it at \textbf{unital
-  magma}; it does not lift to a monoid because of the counterexample
-  of Proposition~\ref{prop:non-assoc}.}
+  identity, or inverses). The structure satisfies closure,
+  commutativity and identity but not associativity, locating it at a
+  commutative \textbf{unital magma}; it does not lift to a monoid
+  because of the counterexample of Proposition~\ref{prop:non-assoc}.}
   \label{fig:hierarchy}
 \end{figure}
 
 \subsection{Significance}
 
 Despite the limitations of Section~\ref{sec:limitations}, the
-unital-magma structure is sufficient to support consistent algebraic
+unital-magma structure---together with the commutative-monoid
+structure of addition and the sub-distributivity of
+Section~\ref{sec:further-structure}---supports consistent algebraic
 manipulation of indeterminate forms within bracketed expressions, as
-demonstrated in Section~\ref{sec:applications}. Crucially, the
-framework makes the failure of associativity \emph{visible and
-meaningful} rather than hiding it behind an undefined symbol:
-bracketing now corresponds to a specific algebraic choice with
-computable consequences.
+Section~\ref{sec:applications} demonstrates. Crucially, the framework
+makes the failure of associativity \emph{visible and meaningful}
+rather than hiding it behind an undefined symbol: bracketing now
+corresponds to a specific algebraic choice with computable
+consequences.
+
+\subsection{Machine-Checked Formalization}\label{sec:formalization}
+
+The algebraic part of the theory is formalized in the proof assistant
+Lean~4~\cite{Moura2021Lean4} with the mathematical library
+Mathlib~\cite{mathlib2020}; the sources are in the directory
+\texttt{lean/} accompanying this paper. An interval number is a
+structure with two extended-real endpoints and a proof that they are
+ordered, and the value maps, candidate sets, hulls and operations of
+Section~\ref{sec:operations} are defined literally as in this paper.
+The following results are proved: Proposition~\ref{prop:hull};
+Theorem~\ref{thm:closure}; Propositions~\ref{prop:embedding},
+\ref{prop:monotone} and~\ref{prop:non-assoc};
+Remark~\ref{rem:recip-nonmono}; Propositions~\ref{prop:add-monoid},
+\ref{prop:negation} and~\ref{prop:lattice};
+Theorem~\ref{thm:subdistrib} and Proposition~\ref{prop:non-distrib};
+the sign-reflection identity of Section~\ref{sec:algebraic-consistency}
+and the eight interval representations of
+Section~\ref{sec:classical-forms}; the reduction to the classical
+corner formula and the cases of scalar multiplication of
+Section~\ref{sec:multiplication}; and Examples~6.1 and~6.2. The build
+(\texttt{lake build}) reports no gaps (no \texttt{sorry}),
+\texttt{lake lint} passes, and \texttt{\#print axioms} confirms that
+every theorem depends only on the three axioms every Lean proof
+depends on (\texttt{propext}, \texttt{Classical.choice},
+\texttt{Quot.sound}). Each theorem's documentation names the paper
+item it proves, and \texttt{lean/README.md} tabulates the coverage.
+
+Mathlib's extended reals totalize the operations differently from
+Section~\ref{sec:interval-numbers} ($0 \cdot x = 0$ and
+$\infty + (-\infty) = -\infty$), so the paper's value maps are
+custom: the Mathlib value takes the role of the defined operation,
+and the rule's extra endpoint is added to it. This affects no result
+above, and it is where the lower sum $\oplus$ of
+Section~\ref{sec:further-structure} comes from.
+
+The formalization affected this paper in five ways. It replaced the
+finite check that supported Remark~\ref{rem:recip-nonmono} by a proof;
+it exposed the corner lemma in the proof of
+Proposition~\ref{prop:monotone}, which had been left implicit; it
+made the table of defined powers behind Definition~\ref{def:power}
+explicit; the results of Section~\ref{sec:further-structure} were
+obtained by asking the proof assistant for the laws that
+multiplication and addition do satisfy; and the counterexamples of
+Propositions~\ref{prop:non-assoc} and~\ref{prop:non-distrib} and the
+identity of Section~\ref{sec:algebraic-consistency} are regression
+tests in the C++ suite. Not formalized are
+Proposition~\ref{prop:foundation-tight} and the limit witnesses of
+Sections~\ref{sec:rule-justification} and~\ref{sec:classical-forms},
+which are statements about sequences, the claim of
+Definition~\ref{def:power} that the hull endpoints of a power are
+attained, and the reduction formulas for powers that follow it.
 
 %====================================================================
 \section{Worked Examples and Classical Forms}\label{sec:applications}
@@ -1430,6 +1852,37 @@ $0 \cdot (-\infty) = -\Omega$, $0/0 = \widetilde{\Omega}$,
 $\infty - \infty = \widetilde{\Omega}$, and
 $\infty/\infty = 0^0 = 1^\infty = \infty^0 = \Omega$.
 
+The table lists the classical forms, one representative per form. The
+definitions also assign values to sign-reflected variants, and two of
+these are not limit hulls.
+
+\begin{remark}[Sign-reflected quotients]\label{rem:sign-reflected}
+By Definitions~\ref{def:reciprocal} and~\ref{def:division},
+$1/(-\infty) = \inI{0,0}$, so Rule~I and Rule~II give
+\[
+\frac{+\infty}{-\infty} = \inI{\infty, \infty} \cdot \inI{0,0}
+= \inI{0, \infty},
+\qquad
+\frac{-\infty}{-\infty} = \inI{-\infty, -\infty} \cdot \inI{0,0}
+= \inI{-\infty, 0}.
+\]
+Neither interval contains the limits $-1$ and $1$ of the sequences
+$\tfrac{n}{-n}$ and $\tfrac{-n}{-n}$ that fit the two forms. The
+reason is structural: the reciprocal of a negative point is the
+\emph{unsigned} zero $\inI{0,0}$, so the product
+$(-\infty) \cdot \inI{0,0}$ cannot tell a left-hand approach
+$0^{-}$ from a right-hand approach $0^{+}$ to zero, and the
+directional convention of Section~\ref{sec:foundation-rules}---which
+is what distinguishes $\Omega$ from $-\Omega$---is lost in the
+division. Of the four quotients of infinite point intervals,
+$\infty/\infty$ and $(-\infty)/\infty = -\Omega$ contain the limits of
+the sequences fitting them, while the two above do not; they are
+formal assignments, consistent with the definitions but not with
+limits. A quotient of infinite point intervals is thus represented
+faithfully only up to overall sign. These two values are exercised by
+the test \texttt{Formalization\_\ab Sign\ab Reflected\ab Quotients}.
+\end{remark}
+
 \subsection{Worked Limits Justifying Selected Intervals}
 
 For $\dfrac{0}{0} = \inI{-\infty, \infty}$:
@@ -1479,13 +1932,16 @@ the extended real line $\Rext$, the basic arithmetic operations
 (addition, subtraction, multiplication, reciprocal, division,
 absolute value) are made total on $\Iset$, and exponentiation is
 defined on a precisely stated admissible domain. The induced
-multiplicative structure is a \textbf{unital magma}---closed, with
-two-sided identity $\inI{1,1}$, but neither associative nor
-monoidal---and supports consistent algebraic manipulation while
+multiplicative structure is a \textbf{commutative unital
+magma}---closed and commutative, with two-sided identity
+$\inI{1,1}$, but neither associative nor monoidal; addition is a
+commutative monoid, and multiplication is sub-distributive over it.
+Together these support consistent algebraic manipulation while
 preserving the intuitive interpretation of indeterminate forms as
-ranges of admissible limit values. A C++ reference implementation
-accompanied by a unit test suite exercises the framework
-computationally on representative cases.
+ranges of admissible limit values. The algebraic results are
+machine-checked in Lean~4 with Mathlib. A C++ reference
+implementation accompanied by a unit test suite of 118 tests exercises
+the framework computationally on representative cases.
 
 \subsection{Limitations and Open Questions}
 
@@ -1495,9 +1951,11 @@ framework are stated explicitly:
   \item \textbf{Multiplication is not associative.}
     Proposition~\ref{prop:non-assoc} exhibits a concrete
     counterexample. Consequently, the result of an interval-number
-    expression depends on its bracketing, and the framework only
-    enjoys unital-magma structure---not semigroup, monoid, or group
-    structure---on $\Iset$ as a whole.
+    expression depends on its bracketing, and multiplication only
+    enjoys commutative unital-magma structure---not semigroup,
+    monoid, or group structure---on $\Iset$ as a whole. Addition and
+    the interaction of the two operations are better behaved
+    (Section~\ref{sec:further-structure}).
 
   \item \textbf{Loss of tightness for division by zero-spanning
     intervals.} When the divisor strictly contains zero, the natural
@@ -1514,10 +1972,14 @@ framework are stated explicitly:
     convention motivated by directional limits, not an internal
     derivation.
 
-  \item \textbf{No proven distributivity.} Sub-distributivity of
-    multiplication over addition holds in classical interval
-    arithmetic~\cite{Moore1966}; full distributivity does not
-    transfer, and a precise statement for $\Iset$ is not given here.
+  \item \textbf{Sign-reflected quotients are not limit hulls.}
+    The definitions assign
+    $\infty/(-\infty) = \inI{0, \infty}$ and
+    $(-\infty)/(-\infty) = \inI{-\infty, 0}$, which do not contain
+    the limits of $n/(-n)$ and $(-n)/(-n)$
+    (Remark~\ref{rem:sign-reflected}): the reciprocal of a negative
+    point is an unsigned zero, so the directional convention cannot
+    act in a division.
 
   \item \textbf{Choice of limit witnesses.} The interval assigned to
     each indeterminate form is justified by exhibiting limit
@@ -1525,13 +1987,20 @@ framework are stated explicitly:
     that the chosen interval is \emph{optimal}---i.e., that no
     admissible value lies strictly outside it---is informal and rests
     on standard real-analytic intuition rather than a fully formal
-    argument.
+    argument. The Lean formalization (Section~\ref{sec:formalization})
+    covers the algebra, not these statements about sequences.
 
   \item \textbf{Floating-point realization.} Any numerical
     realization (such as the reference implementation) inherits the
     rounding behaviour of its arithmetic substrate. The mathematical
     claims are stated in $\Rext$; floating-point realizations are
-    approximate.
+    approximate. In particular, the inclusion laws hold only up to
+    rounding: $a \cdot (b + c)$ and $a \cdot b + a \cdot c$ round
+    along different paths and can differ by a few units in the last
+    place, as the test
+    \texttt{Formalization\_\ab Floating\ab Point\ab Holds\ab
+    Sub\ab Distributivity\ab Only\ab Up\ab To\ab Rounding}
+    documents. Restoring them exactly would require outward rounding.
 \end{enumerate}
 
 These limitations delineate the scope of the present contribution and
@@ -1542,11 +2011,36 @@ motivate the directions outlined in Section~\ref{sec:future}.
 The interval-number framework opens several avenues for further
 investigation:
 \begin{enumerate}[leftmargin=2em]
-  \item \textbf{Richer algebraic structure.} Investigate whether
-    interval numbers exhibit additional structure (associativity,
-    distributivity, identities, inverses) under suitable
-    restrictions---for example, on intervals not containing zero, or
-    on the set of point intervals.
+  \item \textbf{Richer algebraic structure.} Commutativity of
+    multiplication, the commutative-monoid structure of addition, the
+    lattice structure, and sub-distributivity are settled
+    (Section~\ref{sec:further-structure}); distributivity fails on all
+    of $\Iset$. Open is whether stronger axioms recover under suitable
+    restrictions---for example, associativity of multiplication on
+    intervals not containing zero, or on the set of point intervals.
+
+  \item \textbf{Extension to the complex plane.} A complex analogue
+    would replace closed intervals of $\Rext$ by compact connected
+    subsets of the Riemann sphere $\mathbb{C} \cup \{\infty\}$, with
+    hulls taken in that space. The construction does not transfer
+    unchanged. Rule~I selects $\Omega$ from the two-sided hull
+    $\widetilde{\Omega}$ by restricting the vanishing factor to a
+    one-sided approach $0^{+}$, which uses the order of $\Rext$; in
+    $\mathbb{C}$ there is no order, and the set of limits of
+    $z_n w_n$ with $z_n \to 0$ and $w_n \to \infty$ is the whole
+    sphere. A complex rule would have to select a different structure,
+    most naturally the argument: if the sums of the arguments of
+    $z_n$ and $w_n$ are confined to a sector, the products can be
+    expected to fill that sector together with $0$ and $\infty$, and
+    $\Omega$ then appears as the degenerate sector $[0, 0]$.
+    Likewise, the results that use the order (inclusion monotonicity,
+    the lattice structure, sub-distributivity) rest on the fact that
+    the intervals of $\Rext$ are linearly ordered by inclusion, which
+    convex subsets of the sphere are not; only the results that use
+    no order---closure, commutativity, and the identity---can be
+    expected to carry over unchanged. No complex extension is
+    developed here; we consider it the most natural next step for the
+    framework.
 
   \item \textbf{Measure-theoretic integration.} Reconcile
     interval-number operations with measure-theoretic conventions for
@@ -1558,8 +2052,6 @@ investigation:
     \begin{itemize}[leftmargin=2em]
       \item numerical analysis (controlled treatment of overflow and
         underflow),
-      \item complex analysis (extension to complex-valued interval
-        numbers),
       \item probability and statistics (representing imprecise
         probabilities).
     \end{itemize}
@@ -1577,9 +2069,15 @@ investigation:
     structural properties and connections with related frameworks
     (fuzzy sets, rough sets, interval-valued probabilities).
 
-  \item \textbf{Formal verification.} Mechanize the theory in a proof
-    assistant (Coq, Lean, Isabelle) to obtain machine-checked
-    guarantees of soundness for all operations and identities.
+  \item \textbf{Completing the formalization.} The algebraic core of
+    the theory is machine-checked in Lean~4 with Mathlib
+    (Section~\ref{sec:formalization}). Remaining are the statements
+    about limits---Proposition~\ref{prop:foundation-tight} and the
+    witnesses of Sections~\ref{sec:rule-justification}
+    and~\ref{sec:classical-forms}---and the analysis of
+    exponentiation in Definition~\ref{def:power} (attainment of the
+    hull endpoints, reduction formulas), which need a formal treatment
+    of convergence in $\Rext$ and of continuity of $x \mapsto x^{y}$.
 
   \item \textbf{Estimation of additional indeterminate intervals.}
     Other indeterminate forms---possibly arising in specific
@@ -1695,6 +2193,21 @@ J.~A. Bergstra and J.~V. Tucker.
 \newblock The rational numbers as an abstract data type.
 \newblock \emph{Journal of the ACM} 54(2), Article~7, 2007.
 \newblock \href{https://doi.org/10.1145/1219092.1219095}{doi:10.1145/1219092.1219095}.
+
+\bibitem{Moura2021Lean4}
+L.~de Moura and S.~Ullrich.
+\newblock The Lean 4 theorem prover and programming language.
+\newblock In \emph{Automated Deduction -- CADE 28}, Lecture Notes in
+Computer Science 12699, pp. 625--635. Springer, 2021.
+\newblock \href{https://doi.org/10.1007/978-3-030-79876-5_37}{doi:10.1007/978-3-030-79876-5\_37}.
+
+\bibitem{mathlib2020}
+The Mathlib Contributors.
+\newblock The Lean mathematical library (\texttt{mathlib4}), version
+v4.36.0.
+\newblock
+\href{https://github.com/leanprover-community/mathlib4}{github.com/leanprover-community/mathlib4},
+2020--.
 
 \end{thebibliography}
 

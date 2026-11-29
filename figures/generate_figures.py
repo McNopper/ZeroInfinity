@@ -376,7 +376,8 @@ def figure_non_associativity():
 def figure_algebraic_hierarchy():
     """Figure 5.2: Hasse-style hierarchy of algebraic structures with one binary
     operation, marking the position of (\\mathcal{I}, \\cdot, [1,1]_{in})
-    as a unital magma (closure + identity, but no associativity).
+    as a commutative unital magma (closure + commutativity + identity, but no
+    associativity).
     """
     fig, ax = plt.subplots(figsize=(7.0, 5.2))
 
@@ -417,20 +418,22 @@ def figure_algebraic_hierarchy():
     ax.annotate(
         r"$(\mathcal{I},\,\cdot,\,[1,1]_{in})$"
         "\n"
-        r"closure: yes, identity: yes, associativity: no",
-        xy=(-1.4, 1.2), xytext=(-3.2, 2.0),
+        r"closure: yes, commutativity: yes"
+        "\n"
+        r"identity: yes, associativity: no",
+        xy=(-1.4, 1.2), xytext=(-3.0, 2.5),
         ha="center", va="center", fontsize=10, color="#b8860b",
         arrowprops=dict(arrowstyle="->", color="#b8860b", lw=1.0),
         bbox=dict(boxstyle="round,pad=0.3", fc="#fff7d6", ec="#b8860b", lw=1.0),
     )
 
-    ax.set_xlim(-4.0, 3.5)
+    ax.set_xlim(-4.6, 3.5)
     ax.set_ylim(-0.7, 4.3)
     ax.set_axis_off()
     ax.set_title(
         r"Algebraic structures with one binary operation"
         "\n"
-        r"(arrows denote ``adds an axiom'' — strictly stronger structure)",
+        "(\u201carrows denote \u2018adds an axiom\u2019 \u2014 strictly stronger structure\u201d)",
         fontsize=11, fontweight="bold",
     )
 
