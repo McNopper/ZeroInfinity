@@ -669,13 +669,23 @@ TEST(IntervalNumber, Power_IndeterminateForm_BaseContainsPosInf_pow_0)
     EXPECT_EQ(result.getX1(), INF);
 }
 
-TEST(IntervalNumber, Power_IndeterminateForm_NegInfinity_pow_0)
+TEST(IntervalNumber, Power_NegativeInfinity_pow_0_IsOne)
 {
-    // [-∞,-∞]^0 = [0, ∞]in (formal V^ assignment for (-inf,0))
+    // (-inf)^0 = [1, 1]in. The point (-inf, 0) is not an indeterminate form:
+    // a real power of a negative base has an integer exponent, and x^0 = 1
+    // (paper §4.7 and Theorem 6.1; Lean: `bot_pow_zero`, `LpowInt_bot_zero_eq`).
     IntervalNumber a{-INF};
     auto result = a.pow(IntervalNumber{0.0});
-    EXPECT_EQ(result.getX0(), 0.0);
-    EXPECT_EQ(result.getX1(), INF);
+    EXPECT_EQ(result.getX0(), 1.0);
+    EXPECT_EQ(result.getX1(), 1.0);
+
+    // The same for every base interval that contains -inf but neither 0 nor +inf.
+    EXPECT_EQ(IntervalNumber(-INF, -1.0).pow(IntervalNumber{0.0}), IntervalNumber(1.0));
+    EXPECT_EQ(IntervalNumber(-INF, -2.0).pow(IntervalNumber{0.0}), IntervalNumber(1.0));
+
+    // A base that also contains 0 or +inf meets an indeterminate point.
+    EXPECT_EQ(IntervalNumber(-INF, 0.0).pow(IntervalNumber{0.0}), IntervalNumber(0.0, INF));
+    EXPECT_EQ(IntervalNumber(-INF, INF).pow(IntervalNumber{0.0}), IntervalNumber(0.0, INF));
 }
 
 TEST(IntervalNumber, Power_IndeterminateForm_1_pow_NegInfinity)
@@ -1637,6 +1647,90 @@ TEST(IntervalNumber, MeetAndJoin_SatisfyAbsorption)
 }
 
 // =====================================================================
+// The admissible domain of exponentiation (paper Def. 4.7). Lean proves
+// that the domain of Def. 4.7 consists exactly of the pairs (I, E) on
+// which every point of I x E has a value under V^, and that I^E is
+// undefined exactly off it (`admissible_iff`, `pow_eq_none_iff` in
+// lean/IntervalNumbers/Pow.lean). The test compares the NaN gating of the
+// implementation with the table of defined powers, transcribed once more
+// below, for all pairs of grid intervals. It is a finite conformance
+// check, not a proof.
+// =====================================================================
+
+namespace
+{
+
+// The table of defined powers of Section 4.7 at a single point, written
+// out independently of `IntervalNumber::pow`: true exactly when x^y is
+// defined in the extended reals, or (x, y) is one of the four
+// indeterminate-form points, which receive the value {0, +inf}.
+bool pointPowerDefined(double x, double y)
+{
+    if (x > 0.0)
+    {
+        return true;                                                // b > 0: every exponent
+    }
+    if (x == 0.0)
+    {
+        return y >= 0.0;                                            // 0 < e <= inf: 0; e = 0: indeterminate
+    }
+    if (x == INF)
+    {
+        return true;                                                // every exponent; inf^0 is indeterminate
+    }
+
+    // Remaining bases are negative, finite or -inf: integer exponents only
+    // (and (-inf)^0 = 1, a value).
+    return std::isfinite(y) && (std::floor(y) == y);
+}
+
+} // namespace
+
+TEST(IntervalNumber, PowerAdmissible_ExactlyThePairsOnWhichEveryPointHasAValue)
+{
+    // Sample points for the base and the exponent. The exponent samples
+    // include the half-integers, so that every grid interval of exponents
+    // that is not a point contributes a non-integer exponent.
+    const std::array<double, 11u> exponentSamples{{-INF, -2.0, -1.5, -1.0, -0.5, 0.0,
+                                                   0.5, 1.0, 1.5, 2.0, INF}};
+
+    std::size_t admissiblePairs = 0u;
+    for (const auto& base : gridIntervals())
+    {
+        for (const auto& exponent : gridIntervals())
+        {
+            bool undefinedPoint = false;
+            for (double x : kGrid)
+            {
+                for (double y : exponentSamples)
+                {
+                    if (base.getX0() <= x && x <= base.getX1() &&
+                        exponent.getX0() <= y && y <= exponent.getX1() &&
+                        !pointPowerDefined(x, y))
+                    {
+                        undefinedPoint = true;
+                    }
+                }
+            }
+
+            // A value exactly when no sampled point of I x E is undefined.
+            const bool hasValue = !base.pow(exponent).isNaN();
+            EXPECT_EQ(hasValue, !undefinedPoint)
+                << base.toString() << " ^ " << exponent.toString();
+            admissiblePairs += hasValue ? 1u : 0u;
+        }
+    }
+
+    // The grid has 28 intervals, so 784 pairs; this pins the size of the check.
+    EXPECT_EQ(gridIntervals().size(), 28u);
+    // Admissible pairs, counted by hand from the four cases of Def. 4.7:
+    // 84 (E = {n}, n in {0, 1, 2}) + 24 (E = {-1}, {-2}, 0 not in I)
+    // + 10 (E = {inf}, x0 >= 0) + 6 (E = {-inf}, x0 > 0)
+    // + 150 (21 non-point E: 6 with x0 > 0 each, and 4 x 6 with x0 = 0, y0 >= 0).
+    EXPECT_EQ(admissiblePairs, 274u);
+}
+
+// =====================================================================
 // Limit sets of the classical indeterminate forms
 // (lean/IntervalNumbers/ClassicalLimits.lean). For each form, Lean proves
 // that the set of limits of real sequences fitting the form is exactly the
@@ -1761,7 +1855,7 @@ TEST(IntervalNumber, LimitSet_SignReflectedQuotients)
     // With m = n + 1:
     //   (+inf)/(-inf):  a_n = -c m, b_n = -m  -> c  (c < 0)   a_n = m², b_n = -m  -> -inf
     //                   a_n = m,    b_n = -m² -> 0
-    //   (-inf)/(+inf):  a_n = c m,  b_n = m   -> c  (c < 0)   a_n = m,  b_n = m²   -> 0
+    //   (-inf)/(+inf):  a_n = c m,  b_n = m   -> c  (c < 0)   a_n = -m, b_n = m²   -> 0
     //                   a_n = -m²,  b_n = m   -> -inf
     //   (-inf)/(-inf):  a_n = c m,  b_n = -m  -> -c (c < 0)  a_n = -m, b_n = -m²  -> 0
     //                   a_n = -m², b_n = -m  -> +inf
@@ -1874,6 +1968,26 @@ TEST(IntervalNumber, LimitSet_InfinityPowZero)
     EXPECT_LT(far[1], near[1]);
     EXPECT_TRUE(liesIn(assigned, near[1]));
     EXPECT_TRUE(liesIn(assigned, far[0]));
+}
+
+TEST(IntervalNumber, LimitSet_NegativeInfinityPowZero)
+{
+    // (-inf)^0 = [1, 1].  A real power of a negative base has an integer
+    // exponent, and an integer exponent tending to 0 is 0 from some index on,
+    // so every fitting sequence is eventually a_n^0 = 1 (Lean:
+    // `LpowInt_bot_zero_eq`): the form is not indeterminate.  Witness with
+    // a_n = -(n + 1) and the integer sequence m_n = 0:
+    const IntervalNumber assigned = IntervalNumber(-INF).pow(IntervalNumber(0.0));
+    ASSERT_EQ(assigned, IntervalNumber(1.0));
+
+    const double m = kPowerOfTwo;
+    EXPECT_DOUBLE_EQ(std::pow(-(m + 1.0), 0.0), 1.0);
+    EXPECT_TRUE(liesIn(assigned, 1.0));
+
+    // No other value is a limit, and none is assigned.
+    EXPECT_FALSE(liesIn(assigned, 0.0));
+    EXPECT_FALSE(liesIn(assigned, 2.0));
+    EXPECT_EQ(assigned.getX0(), assigned.getX1());
 }
 
 TEST(IntervalNumber, LimitSet_OnePowInfinity)

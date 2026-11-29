@@ -515,8 +515,10 @@ public:
      * The result is the union of all possible powers: base^exp for all base in [x0,x1], exp in [y0,y1]
      * 
      * Handles indeterminate forms via the value map V^ at every reachable
-     * indeterminate-form corner (0,0), (1, +/- inf), (+/- inf, 0): whenever
+     * indeterminate-form corner (0,0), (1, +/- inf), (+inf, 0): whenever
      * such a corner lies in [x0,x1] x [y0,y1] the hull contains 0 and +inf.
+     * The corner (-inf, 0) is not indeterminate: (-inf)^0 = 1, as for every
+     * other nonzero base (paper §4.7, Theorem 6.1).
      * 
      * General approach: compute base^exp for all combinations of interval endpoints.
      * Scalar exponents are automatically converted to single-point intervals.
@@ -572,16 +574,17 @@ public:
         std::set<double> results{};
 
         // Value map V^ at the indeterminate-form corners reachable within
-        // I x E: (0,0), (1, +/-inf) and (+/-inf, 0). Whenever such a corner
-        // lies in I x E the hull contains both 0 and +inf.
+        // I x E: (0,0), (1, +/-inf) and (+inf, 0). Whenever such a corner
+        // lies in I x E the hull contains both 0 and +inf. The corner
+        // (-inf, 0) is not indeterminate: std::pow(-inf, 0) is 1.
         const bool baseContainsOne = (bLo <= 1.0 && bHi >= 1.0);
-        const bool baseContainsInf = (bHi == INF) || (bLo == -INF);
+        const bool baseContainsPosInf = (bHi == INF);
         const bool expContainsZero = (eLo <= 0.0 && eHi >= 0.0);
         const bool expContainsInf  = (eHi == INF) || (eLo == -INF);
 
         if ((baseContainsZero && expContainsZero) ||   // (0, 0)
             (baseContainsOne  && expContainsInf)  ||   // (1, +/-inf)
-            (baseContainsInf  && expContainsZero))     // (+/-inf, 0)
+            (baseContainsPosInf && expContainsZero))   // (+inf, 0)
         {
             results.insert(0.0);
             results.insert(INF);
