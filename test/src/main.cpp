@@ -487,27 +487,32 @@ TEST(IntervalNumber, AbsoluteValueNegativeInfinity)
     EXPECT_EQ(result.getX1(), INF);
 }
 
-// Test examples from README
+// The worked examples of the paper (Examples 6.1 and 6.2), computed through
+// the operations (Lean: `example_6_1`, `example_6_2`).
 
-TEST(IntervalNumber, ReadmeExample01)
+TEST(IntervalNumber, Example6_1_AbsOfZeroOverZeroPlusInfinity)
 {
     // |0/0| + ∞ = ∞
-    IntervalNumber zero_div_zero{-INF, INF};
+    auto zero_div_zero = IntervalNumber(0.0) / IntervalNumber(0.0);
     auto abs_result = abs(zero_div_zero);
     auto final_result = abs_result + INF;
 
+    EXPECT_EQ(zero_div_zero.getX0(), -INF);
+    EXPECT_EQ(zero_div_zero.getX1(), INF);
     EXPECT_EQ(abs_result.getX0(), 0.0);
     EXPECT_EQ(abs_result.getX1(), INF);
     EXPECT_EQ(final_result.getX0(), INF);
     EXPECT_EQ(final_result.getX1(), INF);
 }
 
-TEST(IntervalNumber, ReadmeExample02)
+TEST(IntervalNumber, Example6_2_InfinityOverInfinityPlusInfinity)
 {
     // (∞/∞) + ∞ = ∞
-    IntervalNumber inf_div_inf{0.0, INF};
+    auto inf_div_inf = IntervalNumber(INF) / IntervalNumber(INF);
     auto result = inf_div_inf + INF;
 
+    EXPECT_EQ(inf_div_inf.getX0(), 0.0);
+    EXPECT_EQ(inf_div_inf.getX1(), INF);
     EXPECT_EQ(result.getX0(), INF);
     EXPECT_EQ(result.getX1(), INF);
 }
@@ -529,7 +534,8 @@ TEST(IntervalNumber, DivisionIntervalContainingZero)
 
 TEST(IntervalNumber, MultiplicationZeroInterval)
 {
-    // [0,0] * anything = [0,0]
+    // [0,0] * I = [0,0] for a bounded I. For an unbounded I the product is
+    // not [0,0]: Rules I and II apply (see RuleI_ZeroTimesInfinity).
     IntervalNumber a{0.0};
     IntervalNumber b{-10.0, 10.0};
     
@@ -1671,15 +1677,13 @@ bool pointPowerDefined(double x, double y)
 {
     if (x > 0.0)
     {
-        return true;                                                // b > 0: every exponent
+        // 0 < b <= inf: every exponent. The points 1^(+-inf) and inf^0 are
+        // indeterminate and receive the value {0, +inf}.
+        return true;
     }
     if (x == 0.0)
     {
         return y >= 0.0;                                            // 0 < e <= inf: 0; e = 0: indeterminate
-    }
-    if (x == INF)
-    {
-        return true;                                                // every exponent; inf^0 is indeterminate
     }
 
     // Remaining bases are negative, finite or -inf: integer exponents only
@@ -2304,14 +2308,15 @@ TEST(IntervalNumber, Soundness_RandomExpressionsContainTheirRealValues)
 }
 
 // =====================================================================
-// Corner formula of the power, and associativity away from zero
+// Corner formula of the power, and associativity of multiplication
 // (lean/IntervalNumbers/PowAttainment.lean, lean/IntervalNumbers/Assoc.lean).
 // Lean proves that, on the admissible domain, I ^ E is the hull of the values
 // of the value map at the critical pairs (a critical base, an endpoint of I
 // or 0 when 0 lies in I, paired with a critical exponent), and that
 // multiplication is associative on every triple in which no factor contains
-// 0. The tests below compare the implementation with those statements on the
-// grid. They are finite conformance checks, not proofs.
+// 0 (Proposition 5.11) and on every triple of bounded interval numbers. The
+// tests below compare the implementation with those statements on the grid.
+// They are finite conformance checks, not proofs.
 // =====================================================================
 
 namespace
@@ -2447,6 +2452,59 @@ TEST(IntervalNumber, Formalization_MultiplicationIsAssociativeWhenNoFactorContai
 
     // 12 of the 28 grid intervals do not contain 0, and 12^3 = 1728.
     EXPECT_EQ(triples, 1728u);
+}
+
+TEST(IntervalNumber, Formalization_MultiplicationIsAssociativeOnBoundedIntervalNumbers)
+{
+    // Lean: `mul_assoc_of_bounded` (lean/IntervalNumbers/Assoc.lean; paper §5.4, the paragraph
+    // on bounded interval numbers): (a * b) * c = a * (b * c) when a, b and c have finite
+    // endpoints, whether or not they contain 0. Together with Proposition 5.11
+    // (`mul_assoc_of_notMem_zero`): a triple that is not associative has a factor that contains
+    // 0 and a factor that is unbounded.
+    const auto isBounded = [](const IntervalNumber& interval) {
+        return std::isfinite(interval.getX0()) && std::isfinite(interval.getX1());
+    };
+    const auto hasZero = [](const IntervalNumber& interval) {
+        return interval.getX0() <= 0.0 && 0.0 <= interval.getX1();
+    };
+
+    std::size_t triples = 0u;
+    std::size_t boundedTriples = 0u;
+    std::size_t notAssociative = 0u;
+    for (const IntervalNumber& a : gridIntervals())
+    {
+        for (const IntervalNumber& b : gridIntervals())
+        {
+            for (const IntervalNumber& c : gridIntervals())
+            {
+                const bool allBounded = isBounded(a) && isBounded(b) && isBounded(c);
+                const bool associative = sameInterval((a * b) * c, a * (b * c));
+                if (allBounded)
+                {
+                    EXPECT_TRUE(associative)
+                        << "(" << a.toString() << " * " << b.toString() << ") * " << c.toString();
+                    ++boundedTriples;
+                }
+                if (!associative)
+                {
+                    EXPECT_TRUE(hasZero(a) || hasZero(b) || hasZero(c))
+                        << "(" << a.toString() << " * " << b.toString() << ") * " << c.toString();
+                    EXPECT_FALSE(allBounded)
+                        << "(" << a.toString() << " * " << b.toString() << ") * " << c.toString();
+                    ++notAssociative;
+                }
+                ++triples;
+            }
+        }
+    }
+
+    // 15 of the 28 grid intervals are bounded, and 15^3 = 3375.
+    EXPECT_EQ(triples, 21952u);
+    EXPECT_EQ(boundedTriples, 3375u);
+    // 1580 of the 28^3 = 21952 triples are not associative; the counterexample of
+    // Proposition 5.5 is one of them. The number is an exact count on integers and infinities;
+    // an independent evaluation of Definition 4.1 gives the same.
+    EXPECT_EQ(notAssociative, 1580u);
 }
 
 // Negation and multiplication (paper Proposition 5.12; lean/IntervalNumbers/Assoc.lean). Lean
@@ -2715,8 +2773,10 @@ TEST(IntervalNumber, Conformance_RandomSoundness)
         ++runs;
     }
     EXPECT_EQ(runs, 20000u);
-    // 1 of the 393 values is 0: about 50 of the 20000 divisors are the point 0 (the exact
-    // number depends on the seed), so the division soundness is skipped for about 50 runs.
+    // The divisor point y is drawn from the values of the section that lie in J, so it is 0
+    // with a probability of about 0.0035 (0 must lie in J and be the value drawn): about 70 of
+    // the 20000 runs, for which the soundness of the division is skipped. The exact number
+    // depends on the seed and on the standard library.
     EXPECT_GT(zeroDivisors, 20u);
 }
 
@@ -2725,14 +2785,19 @@ TEST(IntervalNumber, Conformance_RandomLaws)
     // The laws of the paper on random interval numbers: commutativity and associativity of +,
     // commutativity of *, the identities, the laws of negation and of the absolute value
     // (`neg_neg`, `abs_neg`, `abs_mul`), the join-semilattice laws, sub-distributivity,
-    // associativity of * away from 0, negation and multiplication (`neg_mul_eq`), and
-    // inclusion monotonicity.
+    // associativity of * away from 0 and on bounded interval numbers
+    // (`mul_assoc_of_notMem_zero`, `mul_assoc_of_bounded`), negation and multiplication
+    // (`neg_mul_eq`), and inclusion monotonicity.
     std::mt19937_64 rng(2u);
     std::size_t triples = 0u;
     std::size_t intersecting = 0u;
     std::size_t associativeProducts = 0u;
+    std::size_t boundedProducts = 0u;
     std::size_t negatedProducts = 0u;
     std::size_t monotoneDivisions = 0u;
+    const auto isBounded = [](const IntervalNumber& interval) {
+        return std::isfinite(interval.getX0()) && std::isfinite(interval.getX1());
+    };
     for (std::size_t run = 0u; run < 20000u; ++run)
     {
         const IntervalNumber i = pickInterval(rng, exactValues());
@@ -2768,6 +2833,13 @@ TEST(IntervalNumber, Conformance_RandomLaws)
             EXPECT_TRUE(sameInterval((i * j) * k, i * (j * k))) << run;
             ++associativeProducts;
         }
+        // associativity on bounded interval numbers, whether or not they contain 0: the triple
+        // products of the endpoints are exact, so the equality is exact
+        if (isBounded(i) && isBounded(j) && isBounded(k))
+        {
+            EXPECT_TRUE(sameInterval((i * j) * k, i * (j * k))) << run;
+            ++boundedProducts;
+        }
         // negation and multiplication: when no endpoint of i is 0, or no endpoint of j is
         // infinite (the exception is pinned by
         // Formalization_NegationDoesNotCommuteWithMultiplication)
@@ -2796,6 +2868,8 @@ TEST(IntervalNumber, Conformance_RandomLaws)
     EXPECT_GT(intersecting, 5000u);
     // an interval avoids 0 with probability about 0.5, a triple with about 0.12
     EXPECT_GT(associativeProducts, 2000u);
+    // an interval is bounded with probability (391 / 393)^2, a triple with about 0.97
+    EXPECT_GT(boundedProducts, 19000u);
     EXPECT_GT(negatedProducts, 5000u);
     EXPECT_GT(monotoneDivisions, 19900u);
 }

@@ -509,18 +509,21 @@ public:
     }
 
     /**
-     * Power operation: [x0,x1]in ^ [y0,y1]in
-     * 
-     * Computes interval raised to an interval power.
-     * The result is the union of all possible powers: base^exp for all base in [x0,x1], exp in [y0,y1]
-     * 
-     * Handles indeterminate forms via the value map V^ at every reachable
-     * indeterminate-form corner (0,0), (1, +/- inf), (+inf, 0): whenever
-     * such a corner lies in [x0,x1] x [y0,y1] the hull contains 0 and +inf.
-     * The corner (-inf, 0) is not indeterminate: (-inf)^0 = 1, as for every
-     * other finite, nonzero base (paper §4.7, Theorem 6.1).
-     * 
-     * General approach: compute base^exp for all combinations of interval endpoints.
+     * Power operation: [x0,x1]in ^ [y0,y1]in (paper Def. 4.7)
+     *
+     * On the admissible domain the result is the hull of the image set, the
+     * values of the value map V^ at all points of [x0,x1] x [y0,y1]. By the
+     * corner formula (paper Proposition 4.8) this hull is determined by the
+     * values at the critical pairs: the four corners, and the points with
+     * base 0 or exponent 0 that lie in the rectangle. Outside the admissible
+     * domain the power is undefined and the result is NaN.
+     *
+     * The value map V^ returns {0, +inf} at the indeterminate-form points
+     * (0,0), (1, +/- inf) and (+inf, 0): whenever such a point lies in
+     * [x0,x1] x [y0,y1] the hull contains 0 and +inf. The point (-inf, 0) is
+     * not indeterminate: (-inf)^0 = 1, as for every finite, nonzero base
+     * (paper §4.7, Theorem 6.1).
+     *
      * Scalar exponents are automatically converted to single-point intervals.
      */
     IntervalNumber pow(const IntervalNumber& exponent) const noexcept
@@ -573,10 +576,10 @@ public:
 
         std::set<double> results{};
 
-        // Value map V^ at the indeterminate-form corners reachable within
-        // I x E: (0,0), (1, +/-inf) and (+inf, 0). Whenever such a corner
-        // lies in I x E the hull contains both 0 and +inf. The corner
-        // (-inf, 0) is not indeterminate: std::pow(-inf, 0) is 1.
+        // Value map V^ at the indeterminate-form points that lie in I x E:
+        // (0,0), (1, +/-inf) and (+inf, 0). Whenever such a point lies in
+        // I x E the hull contains both 0 and +inf. The point (-inf, 0) is
+        // not indeterminate: std::pow(-inf, 0) is 1.
         const bool baseContainsOne = (bLo <= 1.0 && bHi >= 1.0);
         const bool baseContainsPosInf = (bHi == INF);
         const bool expContainsZero = (eLo <= 0.0 && eHi >= 0.0);
@@ -590,12 +593,17 @@ public:
             results.insert(INF);
         }
 
-        // Endpoint (corner) values. On the admissible domain (x, y) -> x^y is
-        // monotone on each sign-constant subrectangle, so its extrema are
-        // attained at corners -- with the sole exception of the interior
-        // minimum of an even positive-integer power over a zero-spanning base,
-        // handled separately below. No corner can be NaN on the admissible
-        // domain (negative bases occur only with integer exponents).
+        // The values at the four corners. By the corner formula (paper
+        // Prop. 4.8) the hull is determined by the values at the critical
+        // pairs, and the critical pairs that are not corners need no
+        // evaluation of their own: an indeterminate-form point contributes
+        // {0, +inf} (inserted above); the base 0 inside I occurs only with a
+        // point integer exponent n, where 0^n = 0 lies between the corner
+        // values for odd n and is the interior minimum for even n > 0
+        // (inserted below); and the exponent 0 inside E occurs only with a
+        // positive base, where x^0 = 1 lies between the corner values. No
+        // corner can be NaN on the admissible domain (negative bases occur
+        // only with integer exponents).
         for (std::size_t i = 0u; i < 2u; i++)
         {
             for (std::size_t j = 0u; j < 2u; j++)
@@ -609,8 +617,8 @@ public:
         }
 
         // Interior minimum: x^n for an even integer n > 0 attains 0 inside a
-        // base interval that strictly spans zero (paper Def. 4.7, reduction
-        // to corner formulas, even-exponent case).
+        // base interval that strictly spans zero (paper §4.7, reduction to
+        // corner formulas, even-exponent case; Lean: `pow_even_span`).
         if (exponentIsPointInteger && eLo > 0.0 && bLo < 0.0 && bHi > 0.0 &&
             std::fmod(eLo, 2.0) == 0.0)
         {
