@@ -361,10 +361,13 @@ results or the empty set~\cite{HansenWalster2004}; in the definition of
 Ratz~\cite{Ratz1996} the quotient is $[-\infty, +\infty]$ when both
 operands contain $0$, and empty when the dividend does not contain $0$
 and the divisor is $\inI{0, 0}$; Ratz proves this division inclusion
-isotone. The set-based arithmetic of the IEEE standard gives
-$\inI{1,2} \div \inI{0,0} = \emptyset$ and
-$\inI{0,2} \div \inI{0,0} = \Rext$~\cite{IEEE1788}, as does the
-definition of Ratz. The algebraic construction of \emph{wheels}~\cite{Carlstroem2004} adds
+isotone. The IEEE standard~\cite{IEEE1788} distinguishes two
+operations. Its division returns the hull of the quotients $x/y$ with
+$y \ne 0$, so a quotient by $\inI{0,0}$ is empty, whatever the
+dividend. Its two-output division, the reverse of multiplication, is an
+extended division: for the divisor $\inI{0,0}$ it returns the empty set
+for the dividend $\inI{1,2}$ and the whole real line for the dividend
+$\inI{0,2}$, as the definition of Ratz does. The algebraic construction of \emph{wheels}~\cite{Carlstroem2004} adds
 a totalized reciprocal at the cost of weakening the field axioms, and
 the related construction of \emph{meadows}~\cite{BergstraTucker2007}
 provides a totalized inverse in a field-like setting. The present
@@ -504,9 +507,7 @@ Sums and products are commutative. Negation exchanges the infinities,
 $-(\pm\infty) = \mp\infty$, and the difference is $a - b := a + (-b)$
 wherever that sum is defined. For $r \in \mathbb{R}$ and
 $s \in \{-\infty, +\infty\}$:
-
-\begin{table}[htbp]
-\centering
+\begin{center}
 \begin{tabular}{@{}lll@{}}
 \toprule
 Operation & Result & Conditions \\
@@ -525,7 +526,7 @@ $r / \infty$ & $0$ & any $r \in \mathbb{R}$ \\
 $r / (-\infty)$ & $0$ & any $r \in \mathbb{R}$ \\
 \bottomrule
 \end{tabular}
-\end{table}
+\end{center}
 
 \paragraph{Indeterminate forms.}
 The following expressions are \emph{not} assigned a value in $\Rext$
@@ -613,9 +614,9 @@ $\Rext \hookrightarrow \Iset$, $r \mapsto \inI{r, r}$.
 The interval-number framework assigns to each indeterminate form a
 closed interval in $\Rext$. These assignments are formal algebraic
 conventions, motivated and supported by directional limit witnesses:
-in each case, the assigned interval is the convex hull of products of
-sequences in which the factor tending to zero is restricted to a
-specified sign. The two fundamental rules are stated as symbolic
+in each case, the assigned interval is the hull of the limits of
+products of sequences in which the factor tending to zero is restricted
+to a specified sign. The two fundamental rules are stated as symbolic
 identities and then made precise by definitions of the named
 foundation intervals.
 
@@ -896,8 +897,8 @@ r \cdot \inI{x_0, x_1} =
 \]
 The four $r = 0$ subcases follow from $\V$ applied to the factor pairs
 $(0, x_0)$ and $(0, x_1)$. For \emph{infinite} scalars
-$r \in \{-\infty, +\infty\}$ (which may produce indeterminate factor
-pairs $(r, 0)$ when $0 \in [x_0, x_1]$), no closed-form
+$r \in \{-\infty, +\infty\}$ (which produce an indeterminate factor
+pair $(r, 0)$ when an endpoint of $[x_0, x_1]$ is $0$), no closed-form
 simplification is asserted; the result is obtained directly from the
 candidate-set rule of Definition~\ref{def:multiplication}, e.g.
 \[
@@ -907,8 +908,9 @@ candidate-set rule of Definition~\ref{def:multiplication}, e.g.
 \;=\; \inI{0, +\infty}.
 \]
 
-\paragraph{Geometric interpretation.} The four endpoint products
-$x_i y_j$ are the values of $(x, y) \mapsto x \cdot y$ at the corners of
+\paragraph{Geometric interpretation.} When they are defined, the four
+endpoint products $x_i y_j$ are the values of
+$(x, y) \mapsto x \cdot y$ at the corners of
 the rectangle $I \times J = [x_0, x_1] \times [y_0, y_1]$ in the
 $xy$-plane, and $I \cdot J$ is the interval bounded by the least and
 the greatest of them. Figure~\ref{fig:interval-multiplication} shows
@@ -1058,10 +1060,12 @@ privileged for a point interval at zero.
 
 When $y_0 < 0 < y_1$, the pointwise reciprocal
 $\{\, 1/y : y \in J,\ y \ne 0 \,\} = (-\infty, 1/y_0] \cup [1/y_1, +\infty)$
-is not an interval. The framework returns its convex hull
-$\inI{-\infty, \infty}$, retaining closure within $\Iset$ at the cost
-of tightness: the hull adds the gap $(1/y_0, 1/y_1)$, which contains
-no reciprocal of a point of $J$
+is not an interval number: it contains neither $-\infty$ nor $+\infty$,
+and its two parts are separated by the gap $(1/y_0, 1/y_1)$, which is
+empty only for $J = \inI{-\infty, \infty}$. The framework returns its
+hull $\inI{-\infty, \infty}$, retaining closure within $\Iset$ at the
+cost of tightness: the hull adds the two infinite endpoints and the gap,
+which contains no reciprocal of a point of $J$
 (Figure~\ref{fig:reciprocal}).
 
 \begin{figure}[htbp]
@@ -1118,9 +1122,9 @@ no reciprocal of a point of $J$
   (thick), has the image $(-\infty, -\tfrac{1}{2}] \cup
   [\tfrac{1}{4}, +\infty)$, marked on the vertical axis next to the
   values $1/y_0$ and $1/y_1$; the two branches tend to $\mp\infty$ as
-  $y \to 0^{\mp}$. Definition~\ref{def:reciprocal} returns the convex
-  hull $\inI{-\infty, +\infty}$ of the image, which additionally
-  contains the gap $(-\tfrac{1}{2}, \tfrac{1}{4})$.}
+  $y \to 0^{\mp}$. Definition~\ref{def:reciprocal} returns the hull
+  $\inI{-\infty, +\infty}$ of the image, which additionally contains the
+  two infinite endpoints and the gap $(-\tfrac{1}{2}, \tfrac{1}{4})$.}
   \label{fig:reciprocal}
 \end{figure}
 
@@ -1347,8 +1351,8 @@ names begin with \texttt{PowerAdmissible\_\ab} compare this gating with
 the table of defined powers for all pairs of intervals with endpoints in
 a finite grid.
 
-The image set $\mathcal{S}(I, E)$ has infinitely many points, but its
-hull is determined by finitely many of them. Call the elements of
+The image set $\mathcal{S}(I, E)$ may have infinitely many points, but
+its hull is determined by finitely many of them. Call the elements of
 $X := \{x_0, x_1\} \cup (\{0\} \cap I)$ the \emph{critical bases} and
 those of $Y := \{y_0, y_1\} \cup (\{0\} \cap E)$ the \emph{critical
 exponents} of the pair $(I, E)$.
@@ -1391,14 +1395,14 @@ machine-checked (\texttt{lean/\ab IntervalNumbers/\ab PowAttainment.lean},
 
 \paragraph{Reduction to corner formulas.}
 By Proposition~\ref{prop:corner}, $I^{E}$ is always the hull of the
-corner values $\Vhat(x_i, y_j)$ together with the values at those
-points with base $0$ or exponent $0$ that lie in $I \times E$. If
+corner values $\Vhat(x_i, y_j)$ together with the values at the
+critical pairs with base $0$ or exponent $0$. If
 $0 \notin I$ and $0 \notin E$, only the four corners remain, and
 Definition~\ref{def:power} reduces to a four-corner endpoint formula.
-The other points are needed: for a point positive-integer exponent
-$E = \{n\}$ with a base interval crossing zero, $x \mapsto x^n$
+The other points are needed: for an even positive-integer exponent
+$E = \{n\}$ and a base interval crossing zero, $x \mapsto x^n$
 attains its minimum $0$ at the critical base $0$, in the interior of
-$I$:
+$I$. For a point positive-integer exponent the result is
 \[
 \inI{x_0, x_1}^{\{n\}} =
 \begin{cases}
@@ -1445,9 +1449,11 @@ endpoints in $\{-\infty, -2, -1, 0, 1, 2, +\infty\}$.
 For a strictly positive base interval $I$, $0 \notin I$. If also
 $0 \notin E$, Proposition~\ref{prop:corner} leaves the four corners:
 $I^{E}$ is the hull of the values $\Vhat(x_i, y_j)$, namely of the
-powers $x^{y} = \exp(y \log x)$ at the corners with finite base and
-exponent, together with the value $\{0, \infty\}$ at the corners
-$(1, \pm\infty)$ and $(+\infty, 0)$, when they occur.
+powers $x^{y} = \exp(y \ln x)$ at the corners with finite base and
+exponent, of the value $\{0, \infty\}$ at a corner $(1, \pm\infty)$,
+when one occurs, and of the values $0$ or $\infty$ that the table of
+defined powers gives at the other corners with an infinite base or
+exponent.
 
 \paragraph{Indeterminate forms.}
 \[
@@ -1580,8 +1586,10 @@ $\V(r, s) = \{r \cdot s\}$, so $\iota(r) \cdot \iota(s) =
 = \iota(r \cdot s)$. If $\{r, s\} = \{0, +\infty\}$ (resp.\
 $\{0, -\infty\}$), then $\V(r, s) = \{0, \infty\}$ (resp.\
 $\{-\infty, 0\}$), and the hull yields $\Omega$ (resp.\ $-\Omega$).
-The arguments for $\pm$ are analogous, with $\V_{+}$ (resp.\
-$\V_{-}$) on $\{+\infty, -\infty\}$ producing the full-range
+The arguments for $\pm$ are analogous: at an indeterminate pair, which
+is $\{r, s\} = \{+\infty, -\infty\}$ for the sum and
+$r = s \in \{+\infty, -\infty\}$ for the difference, $\V_{+}$ (resp.\
+$\V_{-}$) returns $\{-\infty, \infty\}$, whose hull is the full-range
 foundation interval $\widetilde{\Omega}$.
 \end{proof}
 
@@ -1613,9 +1621,9 @@ value map (Definitions~\ref{def:multiplication}--\ref{def:subtraction}).
 The proof has three parts.
 
 \emph{(1) Corner lemma.} \emph{For all $x \in I$, $y \in J$ and
-$v \in \V_{\circ}(x, y)$ there are two corners of $I \times J$ that
-belong to the candidate set $\Cand_{\circ}(I, J)$, whose value maps
-contain values $c$ and $c'$ with $c \le v \le c'$.}
+$v \in \V_{\circ}(x, y)$ there are two corners of $I \times J$, among
+those that define the candidate set $\Cand_{\circ}(I, J)$, whose value
+maps contain values $c$ and $c'$ with $c \le v \le c'$.}
 Call the \emph{main value} of a pair the result of the operation where
 it is defined, and at an indeterminate pair the value $0$ for a product
 and $-\infty$ for a sum or a difference. The main value is always one of
@@ -1730,14 +1738,16 @@ $I = \inI{x_0, x_1}$. The left-hand side has the lower endpoint
 $-\infty$ if $x_1 = \infty$ and $0$ otherwise, and the upper endpoint
 $\infty$ if $x_0 = -\infty$ and $0$ otherwise. The candidate set of
 $I \cdot K$ contains a value matching or undercutting the lower
-endpoint: the corner value $x_1 k_0$ if $x_1 \ge 0$, which is
-$-\infty$ when $x_1 = \infty$ and non-positive otherwise; and the
-corner value $x_1 k_1$ if $x_1 < 0$, which is non-positive (Rule~II
+endpoint: at the corner $(x_1, k_0)$ if $x_1 \ge 0$, where the value is
+$-\infty$ when $x_1 = \infty$ and non-positive otherwise (Rule~II
+supplies $-\infty$ and $0$ when $x_1 = 0$ and $k_0 = -\infty$); and at
+the corner $(x_1, k_1)$ if $x_1 < 0$, where it is non-positive (Rule~II
 supplies $0$ and $-\infty$ when $x_1 = -\infty$ and $k_1 = 0$).
 Symmetrically, it contains a value matching or exceeding the upper
-endpoint: the corner value $x_0 k_0$ if $x_0 \le 0$, which is
-$\infty$ when $x_0 = -\infty$ and non-negative otherwise; and the
-corner value $x_0 k_1$ if $x_0 > 0$, which is non-negative (Rule~I
+endpoint: at the corner $(x_0, k_0)$ if $x_0 \le 0$, where the value is
+$\infty$ when $x_0 = -\infty$ and non-negative otherwise (Rule~II
+supplies the value $0$ when $x_0 = 0$ and $k_0 = -\infty$); and at the
+corner $(x_0, k_1)$ if $x_0 > 0$, where it is non-negative (Rule~I
 supplies $0$ and $\infty$ when $x_0 = \infty$ and $k_1 = 0$). This
 proves \eqref{eq:signed-zero}. The obstruction is therefore confined
 to the single degenerate divisor $\inI{0,0}$. (An earlier version
@@ -2056,18 +2066,35 @@ $a = 0$, the convention of the formalization
 product, which is then $0$, are exactly the endpoints added by
 Rules~I and~II. For finite $i \ne 0$ and finite $a, b$ both
 inequalities of \eqref{eq:scalar-subdistrib} are equalities, by the
-distributive law $i \cdot (a + b) = i \cdot a + i \cdot b$. All other
-cases have at least one of $i$, $a$, $b$ equal to $0$ or $\pm\infty$;
-one distinguishes the five classes $\{-\infty, <0, 0, >0, \infty\}$ of
-each of them and reads off the inequality from the closed forms. Three
-observations make every case immediate. First, $i \cdot a$ is
-monotone in $a$ for $i > 0$ and antitone for $i < 0$. Second, at an
-indeterminate sum $a \oplus b = -\infty$ and $H(a, b) = \infty$, so
-the inequalities are trivial there. Third, a defined sum has the sign
-of one of its summands, so whenever the right-hand side is a product
-$i \cdot s$ that is not dominated automatically, the summand of that
-sign supplies the same value on the left. The $125$ cases are
-routine; the complete argument is formalized in
+distributive law $i \cdot (a + b) = i \cdot a + i \cdot b$. In the
+other cases $i$ is $0$ or $\pm\infty$, or one of $a$, $b$ is infinite,
+and the inequalities are read off from the closed forms; note that
+$-\infty$ is absorbing for $\oplus$ and $+\infty$ for $H$.
+
+Let $i$ be finite and nonzero and, say, $a$ infinite. If $b = -a$, then
+$i \cdot b = -(i \cdot a)$, so the left-hand side of the first
+inequality is $-\infty$ and the right-hand side of the second is
+$\infty$. Otherwise $s = a$ and
+$i \cdot a \oplus i \cdot b = i \cdot a = H(i \cdot a, i \cdot b)$, so
+both inequalities are equalities.
+
+Let $i = \infty$. The first inequality holds if $s > 0$, where its
+right-hand side is $\infty$; if $s < 0$, where one of $a$, $b$ is
+negative, two nonnegative summands having a nonnegative sum, and
+contributes $-\infty$ to the left-hand side; and if $s = 0$, where
+either $a = b = 0$ and both sides are $0$, or again one of $a$, $b$ is
+negative. The second inequality holds if $s < 0$, where its left-hand
+side is $-\infty$, and if $s \ge 0$, where one of $a$, $b$ is
+nonnegative and contributes $\infty$ to the right-hand side. The case
+$i = -\infty$ follows: since $\V(-\infty, a) = -\V(\infty, a)$ and
+$-(x \oplus y) = H(-x, -y)$, the first inequality for $-\infty$ is the
+second for $\infty$, and conversely.
+
+Let $i = 0$. Then $\underline{\V}(0, a) \le 0$ for every $a$, so the
+first inequality holds unless $\underline{\V}(0, s) = -\infty$, that
+is, unless $s = -\infty$; then one of $a$, $b$ is $-\infty$ and
+contributes $-\infty$ to the left-hand side. The second inequality is
+the mirror image. The complete argument is formalized in
 \texttt{lean/IntervalNumbers/Distrib.lean}.
 \end{proof}
 
@@ -2375,7 +2402,7 @@ Theorem~\ref{thm:soundness} (\texttt{Soundness.lean}). The build
 no gaps (no \texttt{sorry}) and no warning, a lint pass with the
 compiler's linters enabled reports nothing either, and
 \texttt{\#print axioms} confirms that every theorem depends only on the
-three axioms every Lean proof depends on (\texttt{propext},
+three standard axioms of Lean (\texttt{propext},
 \texttt{Classical.choice}, \texttt{Quot.sound}). The documentation of
 each theorem that proves a numbered result of this paper names that
 result, and \texttt{lean/README.md} tabulates the coverage. The inline
@@ -2619,7 +2646,8 @@ no smaller closed interval would do.
 \end{theorem}
 
 \begin{proof}
-The products are Proposition~\ref{prop:foundation-tight}. For the
+The products are Proposition~\ref{prop:foundation-tight}, whose proof
+shows that $L^{+}$ and $L^{-}$ are the intervals themselves. For the
 other forms we give the containment and the witnesses. The witnesses
 are stated with the index shifts $x = n + 2$ and $m = n + 1$, which
 make every denominator and logarithm defined; they are the sequences
@@ -2701,15 +2729,16 @@ $\Vhat(-\infty, 0) = \{(-\infty)^{0}\} = \{1\}$, which is $\inI{1, 1}$.
 The theorem is what fixes the exception in
 Definition~\ref{def:division}. Under the unsigned rule
 $I \div (-\infty) = I \cdot \inI{0,0}$, Rule~I would give
-$\infty/(-\infty) = \inI{0, \infty} \not\ni -1$ and
+$\infty/(-\infty) = \inI{0, \infty} \not\ni -1$ and Rule~II
 $(-\infty)/(-\infty) = \inI{-\infty, 0} \not\ni 1$, so two of the
 four quotients of infinite point intervals would fail to be limit
 hulls; with the signed zero all four are. Likewise, the theorem fixes
 the value of $(-\infty)^{0}$: assigned $\inI{0, \infty}$ by symmetry
 with $(+\infty)^{0}$, the form would not have its limit set assigned,
 since every fitting sequence tends to $1$; with $\inI{1, 1}$ it does.
-So every value that $\Vhat$ takes at an indeterminate-form point, and
-at the two signed variants, is the exact set of limits of its form.
+So at every indeterminate-form point, and at the signed variant
+$(-\infty)^{0}$, the hull of the value of $\Vhat$ is the exact set of
+limits of the form.
 The interval values and the
 witnesses are exercised by the C++ tests whose names begin with
 \texttt{SignedZero\_\ab} and \texttt{LimitSet\_\ab}.
@@ -2930,15 +2959,14 @@ investigation:
     multiplication, the commutative-monoid structure of addition, the
     join-semilattice structure with its partial meet, and
     sub-distributivity are settled (Section~\ref{sec:further-structure});
-    distributivity fails on all of $\Iset$, and associativity of
+    distributivity does not hold on $\Iset$, and associativity of
     multiplication holds on the interval numbers not containing $0$
     (Proposition~\ref{prop:assoc}) and on the bounded ones. Neither
     family is the largest on which multiplication is associative: they
     are not comparable, and no family containing both is associative
-    (Section~\ref{sec:limitations}). Open is a characterization of the
-    triples $(P, Q, K)$ with
-    $(P \cdot Q) \cdot K = P \cdot (Q \cdot K)$ among those that have a
-    factor containing $0$ and a factor with an infinite endpoint.
+    (Section~\ref{sec:limitations}). Which of the triples that have a
+    factor containing $0$ and a factor with an infinite endpoint are
+    associative is not determined here.
 
   \item \textbf{Complex numbers.} The framework is confined to the real
     numbers, for a reason that is proved. For every complex number $c$,
