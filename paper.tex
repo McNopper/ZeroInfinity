@@ -242,7 +242,7 @@ The main contributions of this work are:
     (Proposition~\ref{prop:corner}), and associativity of multiplication
     away from zero (Proposition~\ref{prop:assoc}).
   \item A functional C++ reference implementation accompanied by a unit
-    test suite of 144 tests.
+    test suite of 145 tests.
 \end{enumerate}
 
 \paragraph{Scope and main results.} To distinguish what is
@@ -500,7 +500,10 @@ The standard operations on $\Rext$ adopted in this work are summarized
 below.
 
 \paragraph{Defined operations.}
-For $r \in \mathbb{R}$ and $s \in \{-\infty, +\infty\}$:
+Sums and products are commutative. Negation exchanges the infinities,
+$-(\pm\infty) = \mp\infty$, and the difference is $a - b := a + (-b)$
+wherever that sum is defined. For $r \in \mathbb{R}$ and
+$s \in \{-\infty, +\infty\}$:
 
 \begin{table}[htbp]
 \centering
@@ -517,6 +520,7 @@ $r \cdot (-\infty)$ & $-\infty$ & $r > 0$ \\
 $r \cdot (-\infty)$ & $\infty$ & $r < 0$ \\
 $\infty \cdot \infty$ & $\infty$ & \\
 $\infty \cdot (-\infty)$ & $-\infty$ & \\
+$(-\infty) \cdot (-\infty)$ & $\infty$ & \\
 $r / \infty$ & $0$ & any $r \in \mathbb{R}$ \\
 $r / (-\infty)$ & $0$ & any $r \in \mathbb{R}$ \\
 \bottomrule
@@ -568,10 +572,14 @@ the infimum and supremum are attained, so
 $\mathrm{Hull}(S) = [\min S, \max S]$.
 \end{proof}
 
-The hull operator is the common building block of every operation
-defined in Section~\ref{sec:operations}: each operation is expressed
-as the hull of a finite candidate set obtained by applying a
-value map to the endpoint combinations of its operands.
+The hull operator is the common building block of the operations
+defined in Section~\ref{sec:operations}. Multiplication, addition and
+subtraction are each the hull of a finite candidate set, obtained by
+applying a value map to endpoint combinations of the operands;
+exponentiation is the hull of an image set, which
+Proposition~\ref{prop:corner} reduces to finitely many values; the
+reciprocal and the absolute value are defined by cases on the
+endpoints, and division through the reciprocal.
 
 \subsection{Definition of an Interval Number}
 
@@ -900,7 +908,7 @@ candidate-set rule of Definition~\ref{def:multiplication}, e.g.
 \]
 
 \paragraph{Geometric interpretation.} The four endpoint products
-$x_i y_j$ are the values of $x \mapsto x \cdot y$ at the corners of
+$x_i y_j$ are the values of $(x, y) \mapsto x \cdot y$ at the corners of
 the rectangle $I \times J = [x_0, x_1] \times [y_0, y_1]$ in the
 $xy$-plane, and $I \cdot J$ is the interval bounded by the least and
 the greatest of them. Figure~\ref{fig:interval-multiplication} shows
@@ -1253,8 +1261,8 @@ pairs $(b, e)$ are exactly the following:
 \toprule
 Base $b$ & Exponent $e$ & $b^{e}$ \\
 \midrule
-$b > 0$ & $e \in \mathbb{R}$ & $\exp(e \ln b)$ \\
-$b > 1$ & $e = \pm\infty$ & $b^{\infty} = \infty$, \ $b^{-\infty} = 0$ \\
+$0 < b < \infty$ & $e \in \mathbb{R}$ & $\exp(e \ln b)$ \\
+$1 < b < \infty$ & $e = \pm\infty$ & $b^{\infty} = \infty$, \ $b^{-\infty} = 0$ \\
 $0 < b < 1$ & $e = \pm\infty$ & $b^{\infty} = 0$, \ $b^{-\infty} = \infty$ \\
 $b = 0$ & $0 < e \le \infty$ & $0$ \\
 $b < 0$, $b$ finite & $e = n \in \mathbb{Z}$ & $b^{n}$ \\
@@ -1608,26 +1616,39 @@ The proof has three parts.
 $v \in \V_{\circ}(x, y)$ there are two corners of $I \times J$ that
 belong to the candidate set $\Cand_{\circ}(I, J)$, whose value maps
 contain values $c$ and $c'$ with $c \le v \le c'$.}
-For the main value of the map ($x \cdot y$, $x + y$ or $x - y$ of a
-defined operation), the result is monotone in its first argument and
-monotone (product, sum) or antitone (difference) in its second
-argument, so moving $x$ and $y$ to the endpoints of $I$ and $J$ that
-decrease, respectively increase, the result gives two corners whose
-main values bracket $v$; where such a corner pair is itself
-indeterminate, its value map supplies the required $-\infty$ or
-$+\infty$. An extra endpoint supplied by a rule is an endpoint of
-$\Rext$ and only needs a witness on its inner side. If
-$v = y = \pm\infty$ is supplied by Rule~I or~II ($x = 0$), then $y$ is
-an endpoint of $J$, say $y = y_1 = +\infty$; as $x_1 \ge x = 0$, the
-value map at the corner $(x_1, y_1)$ contains $y$: by the rule itself
-if $x_1 = 0$, and as the product $x_1 \cdot (+\infty)$ if $x_1 > 0$
-(the other three cases are symmetric). If $v = +\infty$ is supplied at
-$x = \pm\infty$, $y = \mp\infty$ by $\V_{+}$, or at $x = y = \pm\infty$
-by $\V_{-}$, then $I$ or $J$ is a point interval, and the corner
-$(x_1, y_1)$, $(x_0, y_0)$ or $(x_0, y_1)$ is the same indeterminate
-pair or has main value $+\infty$. (This lemma is the content of
-\texttt{exists\_corner\_of\_mem\_V} in
-\texttt{lean/IntervalNumbers/Monotone.lean}.)
+Call the \emph{main value} of a pair the result of the operation where
+it is defined, and at an indeterminate pair the value $0$ for a product
+and $-\infty$ for a sum or a difference. The main value is always one of
+the values of the value map, which contains at most one further value,
+added by a rule: the infinite factor for a product, and $+\infty$ for a
+sum or a difference. With this convention the main value is monotone at
+the indeterminate pairs too: the sum is increasing in both arguments,
+the difference is increasing in its first argument and decreasing in
+its second, and the product is, for a fixed value $y$ of one argument,
+increasing in the other if $y \ge 0$ and decreasing if $y \le 0$. So
+moving first $x$ and then $y$ to the endpoints of $I$ and $J$ that
+decrease, respectively increase, the main value gives two corners whose
+main values bracket the main value at $(x, y)$; for the sum these are
+$(x_0, y_0)$ and $(x_1, y_1)$ and for the difference $(x_0, y_1)$ and
+$(x_1, y_0)$, the corners of the candidate set. A value added by a rule
+is $+\infty$ or $-\infty$, so one of the two inequalities holds for
+every corner, and the other one needs a corner whose value map contains
+the same infinite value. If $v = y = \pm\infty$ is added by Rule~I
+or~II ($x = 0$), then $y$ is an endpoint of $J$, say
+$y = y_1 = +\infty$; as $x_1 \ge x = 0$, the value map at the corner
+$(x_1, y_1)$ contains $y$: by the rule itself if $x_1 = 0$, and as the
+product $x_1 \cdot (+\infty)$ if $x_1 > 0$ (the other three cases are
+symmetric: the corner is taken at the upper endpoint of the operand
+that contains the factor $0$). If $v = +\infty$ is added by $\V_{+}$ at
+$x = \pm\infty$, $y = \mp\infty$, then $x_1 = +\infty$ or
+$y_1 = +\infty$, and the corner $(x_1, y_1)$ is an indeterminate pair
+itself or has the sum $+\infty$. If $v = +\infty$ is added by $\V_{-}$
+at $x = y = \pm\infty$, then $x_1 = +\infty$ or $y_0 = -\infty$, and the
+corner $(x_1, y_0)$ is an indeterminate pair itself or has the
+difference $+\infty$. (The lemma is
+\texttt{exists\_corner\_of\_mem\_V} for the product and
+\texttt{brackets\_add}, \texttt{brackets\_sub} for the sum and the
+difference, in \texttt{lean/IntervalNumbers/Monotone.lean}.)
 
 \emph{(2) The candidate set and the full image set have the same
 hull.} By (1), every value of $\mathcal{S}_{\circ}(I, J)$ lies between
@@ -1773,11 +1794,13 @@ applied once, at the root. In the right bracketing Rule~II is applied
 at the inner node, $b \cdot c = -\Omega$, and the root multiplies this
 interval by $a = -1$. The
 failure is therefore not inherited from real multiplication or from
-classical (Moore) interval multiplication, both of which are
-associative; it is specific to the rule by which indeterminate
+classical (Moore) interval multiplication~\cite{Moore2009}, both of
+which are associative; it is specific to the rule by which indeterminate
 symbolic forms are mapped to intervals.
-Proposition~\ref{prop:assoc} makes this precise: associativity can
-fail only when one of the three factors contains $0$.
+Proposition~\ref{prop:assoc} and the paragraph on bounded interval
+numbers that follows it make this precise: associativity can fail only
+for a triple that has a factor containing $0$ and a factor with an
+infinite endpoint.
 
 \begin{figure}[htbp]
   \centering
@@ -1868,10 +1891,10 @@ The lower endpoint is the minimum of
 $\V_{+}(x_0, y_0) \cup \V_{+}(x_1, y_1)$, and it equals
 $x_0 \oplus y_0$: if the lower pair is indeterminate, the candidate
 set contains $-\infty$, which is its minimum; otherwise
-$x_0 + y_0$ is a candidate, and the upper pair is defined as well (an
-indeterminate upper pair would force an indeterminate lower pair,
-since $x_0 \le x_1$ and $y_0 \le y_1$) with
-$x_0 + y_0 \le x_1 + y_1$, so $x_0 + y_0$ is the minimum. For the
+$x_0 + y_0$ is a candidate, and it is the minimum: if the upper pair is
+defined as well, then $x_0 + y_0 \le x_1 + y_1$; and if the upper pair
+is indeterminate, then one of $x_1$, $y_1$ is $-\infty$, hence so is the
+lower endpoint of the same operand, and $x_0 + y_0 = -\infty$. For the
 upper endpoint, an indeterminate lower pair forces $x_1 = \infty$ or
 $y_1 = \infty$, so the upper pair is either indeterminate as well or
 has sum $\infty$; hence the maximum of the candidate set is $\infty$
@@ -1882,8 +1905,8 @@ of $\oplus$ and $H$. For associativity, the lower endpoint of both
 sides is $x_0 \oplus y_0 \oplus z_0$, the upper endpoint is
 $H(H(x_1, y_1), z_1)$ on the left and $H(x_1, H(y_1, z_1))$ on the
 right; $\oplus$ and $H$ are associative, since both equal the ordinary
-sum unless one of the three pairs that occur is indeterminate, in which
-case both sides are $-\infty$, respectively $\infty$. Finally
+sum unless $+\infty$ and $-\infty$ both occur among the three summands,
+in which case both sides are $-\infty$, respectively $\infty$. Finally
 $a \oplus 0 = H(a, 0) = a$.
 \end{proof}
 
@@ -2027,8 +2050,10 @@ $0$ & $-\infty$ if $a = -\infty$, \ $0$ otherwise & $\infty$ if $a = \infty$, \ 
 \end{tabular}
 \end{center}
 where $i \cdot a$ for infinite $i$ is the defined product of
-Section~\ref{sec:interval-numbers} (so $i \cdot 0 = 0$), and the
-exceptions on the value $0$ are exactly the endpoints added by
+Section~\ref{sec:interval-numbers} for $a \ne 0$ and is read as $0$ for
+$a = 0$, the convention of the formalization
+(Section~\ref{sec:formalization}); the entries that differ from this
+product, which is then $0$, are exactly the endpoints added by
 Rules~I and~II. For finite $i \ne 0$ and finite $a, b$ both
 inequalities of \eqref{eq:scalar-subdistrib} are equalities, by the
 distributive law $i \cdot (a + b) = i \cdot a + i \cdot b$. All other
@@ -2086,8 +2111,8 @@ Multiplicative identity & \textbf{holds globally}
   & $\inI{1, 1}$ is a two-sided identity \\
 Associativity & \textbf{fails}
   & Proposition~\ref{prop:non-assoc}; it holds when no factor contains
-    $0$ (Proposition~\ref{prop:assoc}); addition is associative
-    (Proposition~\ref{prop:add-monoid}) \\
+    $0$ (Proposition~\ref{prop:assoc}) and when all factors are bounded;
+    addition is associative (Proposition~\ref{prop:add-monoid}) \\
 Multiplicative inverses & fails
   & intervals containing $0$ strictly admit no inverse in $\Iset$ \\
 Additive inverses & fails
@@ -2112,8 +2137,9 @@ Section~\ref{sec:further-structure}: a commutative monoid under $+$,
 a join-semilattice under inclusion, with a meet whenever two intervals
 intersect, and sub-distributivity of $\cdot$ over
 $+$. Associativity itself holds on the interval numbers that do not
-contain $0$, and negation commutes with multiplication as soon as no
-endpoint of the first factor is $0$ or the second factor is bounded
+contain $0$ and on the bounded ones, and negation commutes with
+multiplication as soon as no endpoint of the first factor is $0$ or the
+second factor is bounded
 (Propositions~\ref{prop:assoc} and~\ref{prop:neg-mul}).
 
 \begin{proposition}[Associativity away from zero]\label{prop:assoc}
@@ -2162,6 +2188,34 @@ $12^{3} = 1728$ triples of grid intervals none of which contains $0$
 by the test
 \texttt{Formalization\_\ab Multiplication\ab Is\ab Associative\ab When\ab No\ab
 Factor\ab Contains\ab Zero}.
+
+\paragraph{Bounded interval numbers.} The hypothesis of
+Proposition~\ref{prop:assoc} serves one purpose in its proof: no corner
+of a product that occurs is an indeterminate pair. That is also the
+case when $P$, $Q$ and $K$ are \emph{bounded}, that is, have finite
+endpoints, whether or not they contain $0$: every corner product is
+then finite, so every product is the classical one of
+Section~\ref{sec:multiplication} and is bounded again, and the rest of
+the proof applies without change. So
+\[
+(P \cdot Q) \cdot K \;=\; P \cdot (Q \cdot K)
+\qquad \text{for all bounded } P, Q, K \in \Iset
+\]
+as well. This is the associativity of classical interval
+multiplication~\cite{Moore2009}; it is machine-checked here
+(\texttt{mul\_\ab assoc\_\ab of\_\ab bounded}, in the same file).
+Associativity can therefore fail only for a triple that has a factor
+containing $0$ and a factor with an infinite endpoint. Neither of the
+two families contains the other, and no family that contains both is
+associative: the counterexample of Proposition~\ref{prop:non-assoc}
+takes its factor $0$ from the bounded interval numbers and its factor
+$-\infty$ from those not containing $0$, and its factor $-1$ lies in
+both. The bounded case is exercised on all $15^{3} = 3375$ triples of
+bounded grid intervals by the test
+\texttt{Formalization\_\ab Multiplication\ab Is\ab Associative\ab On\ab
+Bounded\ab Interval\ab Numbers}, which also checks that each of the
+$1580$ triples of grid intervals that are not associative has a factor
+containing $0$ and an unbounded factor.
 
 \begin{proposition}[Negation and multiplication]\label{prop:neg-mul}
 Let $I$ and $J$ be interval numbers. If no endpoint of $I$ is $0$, or
@@ -2346,7 +2400,9 @@ places:
     was not stated; the paper now states it (the corner lemma).
   \item Definition~\ref{def:power} referred to powers ``defined in
     $\Rext$'' without saying which; the table of defined powers is now
-    explicit.
+    explicit, and the reduction formulas for point integer exponents
+    are stated for arbitrary endpoints in $\Rext$, with $(-\infty)^{k}$
+    read from the table.
   \item The results of Section~\ref{sec:further-structure} were obtained
     by asking the proof assistant which laws multiplication and addition
     do satisfy; they were not part of the earlier version.
@@ -2382,7 +2438,8 @@ Two further results are proved because they delimit the framework:
 the soundness of every composite expression
 (Theorem~\ref{thm:soundness}), and associativity of multiplication away
 from zero (Proposition~\ref{prop:assoc}), which answers a question the
-earlier version left open. Proposition~\ref{prop:neg-mul} was added
+earlier version left open, together with associativity on the bounded
+interval numbers (Section~\ref{sec:limitations}). Proposition~\ref{prop:neg-mul} was added
 when the randomized conformance tests of the reference implementation,
 written under the assumption that negation commutes with
 multiplication, refuted that assumption. The reason given in
@@ -2569,11 +2626,11 @@ make every denominator and logarithm defined; they are the sequences
 of the formalization (Section~\ref{sec:formalization}).
 
 \emph{$\infty - \infty$ and $0/0$.} Nothing has to be contained. The
-pairs $(x + c, x)$ and $(c/x, 1/x)$ fit the two forms and have the
+pairs $(x + c, x)$ and $(c/m, 1/m)$ fit the two forms and have the
 values $c$, for every $c \in \mathbb{R}$; the pairs $(x^2, x)$ and
-$(1/x, 1/x^2)$ have the values $x^2 - x$ and $x$, which tend to
-$\infty$; and the pairs $(x, x^2)$ and $(-1/x, 1/x^2)$ have the
-values $x - x^2$ and $-x$, which tend to $-\infty$. Hence
+$(1/m, 1/m^2)$ have the values $x^2 - x$ and $m$, which tend to
+$\infty$; and the pairs $(x, x^2)$ and $(-1/m, 1/m^2)$ have the
+values $x - x^2$ and $-m$, which tend to $-\infty$. Hence
 $L(\infty - \infty) = L(0/0) = \Rext$.
 
 \emph{Quotients of infinite points.} A sequence fitting
@@ -2615,7 +2672,7 @@ $(1 + m^{3/2})^{-1} \to 0$ bound the two endpoint sequences.
 \emph{The form $(-\infty)^{0}$.} An integer sequence tending to $0$ is
 $0$ from some index on, so a fitting sequence satisfies
 $a_n^{b_n} = a_n^{0} = 1$ from some index on and tends to $1$; and the
-pair $(-x, 0)$ fits the form and has the value $1$. Hence
+pair $(-m, 0)$ fits the form and has the value $1$. Hence
 $L\bigl((-\infty)^{0}\bigr) = \{1\}$.
 
 \emph{The assigned values.} By Definitions~\ref{def:reciprocal}
@@ -2790,7 +2847,7 @@ limits of the sequences fitting the form
 (Theorem~\ref{thm:soundness}). Every numbered result is
 machine-checked in Lean~4 with Mathlib
 (Section~\ref{sec:formalization}). A C++ reference implementation
-accompanied by a unit test suite of 144 tests exercises the framework
+accompanied by a unit test suite of 145 tests exercises the framework
 computationally on representative cases.
 
 \subsection{Limitations and Open Questions}\label{sec:open-questions}
@@ -2804,7 +2861,8 @@ framework are stated explicitly:
     expression depends on its bracketing in general, and multiplication
     enjoys commutative unital-magma structure---not semigroup, monoid,
     or group structure---on $\Iset$ as a whole. Associativity holds
-    once no factor contains $0$ (Proposition~\ref{prop:assoc}).
+    once no factor contains $0$ (Proposition~\ref{prop:assoc}), and
+    when all factors are bounded.
     Negation does not commute with multiplication in general either:
     since $-I = (-1) \cdot I$, the law $(-I) \cdot J = -(I \cdot J)$
     is the associativity of the factors $(-1)$, $I$ and $J$; it holds
@@ -2874,9 +2932,13 @@ investigation:
     sub-distributivity are settled (Section~\ref{sec:further-structure});
     distributivity fails on all of $\Iset$, and associativity of
     multiplication holds on the interval numbers not containing $0$
-    (Proposition~\ref{prop:assoc}). Open is whether this is the largest
-    subfamily of interval numbers on which multiplication is
-    associative.
+    (Proposition~\ref{prop:assoc}) and on the bounded ones. Neither
+    family is the largest on which multiplication is associative: they
+    are not comparable, and no family containing both is associative
+    (Section~\ref{sec:limitations}). Open is a characterization of the
+    triples $(P, Q, K)$ with
+    $(P \cdot Q) \cdot K = P \cdot (Q \cdot K)$ among those that have a
+    factor containing $0$ and a factor with an infinite endpoint.
 
   \item \textbf{Complex numbers.} The framework is confined to the real
     numbers, for a reason that is proved. For every complex number $c$,
