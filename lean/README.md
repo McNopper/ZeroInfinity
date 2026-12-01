@@ -32,16 +32,17 @@ lake env lean /tmp/Axioms.lean \
   | sed -E 's/.*depends on axioms: //' | sort | uniq -c
 ```
 
-At the time of writing, the output is one line per theorem, 635 in total:
+At the time of writing, the output is one line per theorem, 643 in total:
 
 ```text
-    634 [propext, Classical.choice, Quot.sound]
+    642 [propext, Classical.choice, Quot.sound]
       1 [propext, Quot.sound]
 ```
 
 Every theorem depends only on `propext`, `Classical.choice` and
-`Quot.sound`, the standard axioms of Lean (one theorem needs no description
-and lists two of them).
+`Quot.sound`, the standard axioms of Lean (one theorem, `not_even_of_odd`,
+does not use `Classical.choice` and lists the other two). No name is
+declared twice, so the lines are 643 different theorems.
 
 ## What is proved
 
@@ -58,7 +59,7 @@ and lists two of them).
 | Prop. 4.8 (corner formula and attainment: `I ^ E` is the hull of the values of the value map at the critical pairs) | proved (`pow_eq_hullSet_candPow`, `pow_endpoints_mem`) | `PowAttainment.lean` |
 | Prop. 5.2 (embedding of the extended reals) | proved | `Embedding.lean` |
 | Thm. 5.1 (commutative unital magma: closure, commutativity, identity, uniqueness) | proved | `Mul.lean`, `Algebra.lean` |
-| Prop. 5.3 (inclusion monotonicity), for ·, +, −, ^, \|·\|, with its corner lemma | proved | `Monotone.lean` |
+| Prop. 5.3 (inclusion monotonicity), for ·, +, −, ^, \|·\|, with its corner lemma (`exists_corner_of_mem_V`, `brackets_add`, `brackets_sub`) | proved | `Monotone.lean` |
 | Remark 5.4 (reciprocal and division: only `[0,0]` breaks monotonicity) | proved, with a proof instead of the finite check | `Reciprocal.lean`, `Algebra.lean` |
 | Prop. 5.5 (not associative), the counterexample | proved | `ClassicalForms.lean` |
 | Prop. 5.6 (addition is a commutative monoid) | proved | `Algebra.lean` |
@@ -69,7 +70,8 @@ and lists two of them).
 | Prop. 5.11 (**associativity away from zero**: `(P · Q) · K = P · (Q · K)` when no factor contains `0`; the interval numbers not containing `0` form a `CommMonoid`) | proved (`mul_assoc_of_notMem_zero`, `WithoutZero`) | `Assoc.lean` |
 | Prop. 5.12 (**negation and multiplication**: `(-I) · J = -(I · J)` when no endpoint of `I` is `0` or no endpoint of `J` is infinite; not in general: `I[0, 2] · I[-∞, -1]` is a counterexample, and at point intervals the failure is the counterexample of Prop. 5.5) | proved (`neg_mul_eq`, `neg_mul_ne`, `neg_mul_ne_point`) | `Monotone.lean`, `Assoc.lean` |
 | Not a numbered item. §4.5, "The reciprocal as an inverse": `1 / (1 / J) = J` and `I ≤ (I ÷ J) · J` for a divisor that avoids `0` and is not an infinite point; §4.6: `\|I · J\| = \|I\| · \|J\|`; and `\|-I\| = \|I\|` | proved (`recip_recip`, `le_div_mul`; `abs_mul`; `abs_neg`) | `Reciprocal.lean`, `AbsoluteValue.lean`, `Algebra.lean` |
-| Thm. 6.1 (limit sets of the classical forms: `L(0/0) = [-∞, ∞]`, `L(∞/∞) = L((-∞)/(-∞)) = [0, ∞]`, `L(∞/(-∞)) = L((-∞)/∞) = [-∞, 0]`, `L(0⁰) = L(1^±∞) = L(∞⁰) = [0, ∞]`, `L((-∞)⁰) = {1}`) | proved | `ClassicalLimits.lean` |
+| Not a numbered item. §5.4, "Bounded interval numbers": `(P · Q) · K = P · (Q · K)` when `P`, `Q` and `K` have finite endpoints, so that associativity can fail only for a triple with a factor containing `0` and an unbounded factor | proved (`mul_assoc_of_bounded`, with `bounded_mul`; both cases from `mul_assoc_of_cornersDefined`) | `Assoc.lean` |
+| Thm. 6.1 (limit sets of the classical forms: `L(0/0) = L(∞ - ∞) = [-∞, ∞]`, `L(∞/∞) = L((-∞)/(-∞)) = [0, ∞]`, `L(∞/(-∞)) = L((-∞)/∞) = [-∞, 0]`, `L(0⁰) = L(1^±∞) = L(∞⁰) = [0, ∞]`, `L((-∞)⁰) = {1}`; the two products are Prop. 3.5) | proved | `ClassicalLimits.lean` |
 | Thm. 6.2 (**soundness of composite expressions**: the interval value of an expression over `+, -, ·, ÷, \|·\|` and an admissible power contains its real value, and the limits of the real values; the real value is chosen per occurrence of a leaf, so two occurrences of one interval number may carry different values) | proved (`Valuation`, `Expr`, `ival`, `rval`, `sound`, `sound_of_tendsto`) | `Soundness.lean` |
 | §6.1 sign-reflection identity, §6.3 table of classical forms | proved | `ClassicalForms.lean` |
 | §4.1 reduction to the classical formula, scalar multiplication | proved | `Examples.lean` |
@@ -91,15 +93,21 @@ python lean/tools/check_citations.py
 
 It checks that every numbered item of the paper (read from `paper.aux`, so
 build the paper first) is named in a Lean docstring with its kind, that every
-Lean file, Lean declaration and test the paper cites exists, and that the
-number of tests the paper states is the number of tests in the suite. It
-exits with `0` and prints `OK` when everything agrees.
+Lean file, Lean declaration and test the paper cites exists, that the
+number of tests the paper states is the number of tests in the suite, and
+that every bibliography entry is cited. Two checks concern the texts other
+than the paper: every declaration, Lean file and test that the documentation
+comments of the library, the two README files and the test sources quote in
+backticks exists, and no name is declared twice in the library. A cited or
+quoted declaration must be declared in code; a mention in a comment does not
+count. The script exits with `0` and prints `OK` when everything agrees.
 
 Only the documentation comments of Lean count for the first check, the
 docstrings `/-- ... -/` and the module docstrings `/-! ... -/`; line comments,
 plain block comments, string literals and quoted names do not. The script
 reads the Lean sources with a small lexer for exactly these constructs; it is
-not a complete Lean parser, and its self-test lists the cases it handles:
+not a complete Lean parser, and its self-test lists the cases it handles,
+together with the cases of the two checks on quoted names and declarations:
 
 ```sh
 python lean/tools/check_citations.py --selftest
@@ -133,42 +141,57 @@ open. Asking the proof assistant which laws *do* hold produced
 
 ## Findings that changed the paper
 
-- The proof of Prop. 5.3 uses a lemma the paper did not state
-  (`IntervalNumber.exists_corner_of_mem_V`); the paper now states it as the
-  corner lemma.
-- Remark 5.4 was supported by a finite grid check; `Reciprocal.lean` gives a
-  proof, and the paper now gives it too.
-- Def. 4.7 used "`b ^ e` defined in the extended reals" without defining it;
-  `Pow.lean` supplies the table, now in the paper.
-- The limitation "no proven distributivity" is replaced by
-  `Distrib.lean`: sub-distributivity holds, distributivity fails.
-- Formalizing the limit sets (`ClassicalLimits.lean`) showed that under
-  `I ÷ J := I · (1 / J)` the sign-reflected quotients `(+∞) / (-∞) = I[0, ∞]`
-  and `(-∞) / (-∞) = I[-∞, 0]` do not contain the limits of `n / (-n)` and
-  `(-n) / (-n)`. `Div.lean` now implements the signed zero of Def. 4.5,
-  `I ÷ I[-∞, -∞] := (-I) · I[0, 0]`, with which all four quotients of
-  infinite point intervals are limit hulls (Thm. 6.1).
-- Stating the limit theorem for the signed variant `(-∞) ^ 0` showed
-  that the value `I[0, ∞]`, which an earlier version of the paper
-  assigned to it by symmetry with `(+∞) ^ 0`, is not the set of limits
-  of the form: a real power of a negative base has an integer exponent,
-  integer exponents tending to `0` are `0` eventually, and `x ^ 0 = 1` for
-  real `x`. The paper now assigns `(-∞) ^ 0 = I[1, 1]`
-  (`ClassicalLimits.lean`, `LpowInt_bot_zero_eq`).
-- Formalizing the reduction formulas of §4.7 (`PowReduction.lean`) showed
-  that they hold for arbitrary endpoints in `ℝ ∪ {±∞}` once `(-∞) ^ k` is
-  read from the table of defined powers; the paper now says so.
-- Stating the admissible domain of Def. 4.7 in Lean showed that the earlier
-  formal `pow`, the hull of the image set without a guard, still returned a
-  value for pairs outside the domain (`I[-∞, -1] ^ I[1, 2]` gave `I[-∞, ∞]`,
-  although `(-∞)^y` is undefined for `y = 3/2`). `Pow.lean` now proves that
-  the domain consists exactly of the pairs on which every point has a power
-  (`admissible_iff`) and guards `pow` with it (`pow_eq_none_iff`), as the C++
-  implementation already did; a C++ test pins the agreement.
-- Proving that the hull endpoints of a power are attained gave more than the
-  paper asked for: the corner formula of Prop. 4.8, which reduces `I ^ E` to
-  the values of the value map at at most nine pairs. The paper states it as
-  a proposition, and a C++ test compares the implementation with it.
+The paper lists nine places in which the formalization changed it (its
+§5.6). In the paper's order:
+
+1. Remark 5.4 was supported by a finite grid check; `Reciprocal.lean` gives a
+   proof, and the paper now gives it too.
+2. The proof of Prop. 5.3 uses a lemma the paper did not state
+   (`IntervalNumber.exists_corner_of_mem_V`); the paper now states it as the
+   corner lemma.
+3. Def. 4.7 used "`b ^ e` defined in the extended reals" without defining it;
+   `Pow.lean` supplies the table, now in the paper. Formalizing the reduction
+   formulas of §4.7 (`PowReduction.lean`) showed that they hold for arbitrary
+   endpoints in `ℝ ∪ {±∞}` once `(-∞) ^ k` is read from that table; the paper
+   now says so.
+4. The results of the paper's §5.3 were obtained by asking the proof assistant
+   which laws addition and multiplication do satisfy (`Algebra.lean`,
+   `Distrib.lean`); they were not part of the earlier version. In particular
+   its limitation "no proven distributivity" is replaced by a theorem and a
+   counterexample: sub-distributivity holds, distributivity fails.
+5. Formalizing the limit sets (`ClassicalLimits.lean`) showed that under
+   `I ÷ J := I · (1 / J)` the sign-reflected quotients `(+∞) / (-∞) = I[0, ∞]`
+   and `(-∞) / (-∞) = I[-∞, 0]` do not contain the limits of `n / (-n)` and
+   `(-n) / (-n)`. `Div.lean` now implements the signed zero of Def. 4.5,
+   `I ÷ I[-∞, -∞] := (-I) · I[0, 0]`, with which all four quotients of
+   infinite point intervals are limit hulls (Thm. 6.1).
+6. Stating the limit theorem for the signed variant `(-∞) ^ 0` showed
+   that the value `I[0, ∞]`, which an earlier version of the paper
+   assigned to it by symmetry with `(+∞) ^ 0`, is not the set of limits
+   of the form: a real power of a negative base has an integer exponent,
+   integer exponents tending to `0` are `0` eventually, and `x ^ 0 = 1` for
+   real `x`. The paper now assigns `(-∞) ^ 0 = I[1, 1]`
+   (`ClassicalLimits.lean`, `LpowInt_bot_zero_eq`).
+7. In Lean the meet of two interval numbers is an optional value
+   (`IntervalNumber.meet`): two disjoint interval numbers have none. An
+   earlier version of the paper called `ℐ` a lattice; Prop. 5.8 now states
+   the exact structure, a join-semilattice whose meet exists whenever two
+   intervals intersect.
+8. Stating the admissible domain of Def. 4.7 in Lean showed that the earlier
+   formal `pow`, the hull of the image set without a guard, still returned a
+   value for pairs outside the domain (`I[-∞, -1] ^ I[1, 2]` gave `I[-∞, ∞]`,
+   although `(-∞)^y` is undefined for `y = 3/2`). `Pow.lean` now proves that
+   the domain consists exactly of the pairs on which every point has a power
+   (`admissible_iff`) and guards `pow` with it (`pow_eq_none_iff`), as the C++
+   implementation already did; a C++ test pins the agreement.
+9. Proving that the hull endpoints of a power are attained gave more than the
+   paper asked for: the corner formula of Prop. 4.8, which reduces `I ^ E` to
+   the values of the value map at at most nine pairs. The paper states it as
+   a proposition, and a C++ test compares the implementation with it.
+
+Further results and changes, which the paper reports after that list or in
+the sections named:
+
 - The earlier version of the paper left associativity of multiplication on
   intervals bounded away from zero as future work. `Assoc.lean` proves it,
   and a little more: the interval numbers not containing `0` form a
@@ -198,3 +221,22 @@ open. Asking the proof assistant which laws *do* hold produced
   They are proved now (`Reciprocal.lean`, `Algebra.lean`), and the paper
   states the first two in §4.5. A fourth, `|I · J| = |I| · |J|`, is proved
   as well (`AbsoluteValue.lean`), and the paper states it in §4.6.
+- A later review compared the paper's proof sketches with the Lean proofs
+  step by step. Two sketches contained a step that the Lean proof does not
+  take and that is false as stated: in the proof of Prop. 5.6, that an
+  indeterminate pair of upper endpoints forces an indeterminate pair of
+  lower endpoints (`I[0, ∞] + I[-∞, -∞]` has the first and not the second);
+  and in the corner lemma of Prop. 5.3, that an indeterminate sum at a point
+  of `I × J` makes `I` or `J` a point interval (`I[0, ∞] + I[-∞, 0]`). The
+  results are unaffected; the paper now gives the steps of the Lean proofs
+  (`add_closed`, `brackets_add`, `brackets_sub`).
+- The same review found that a question the paper called open, whether the
+  interval numbers not containing `0` are the largest family on which
+  multiplication is associative, is answered by classical interval
+  arithmetic: multiplication is associative on the bounded interval numbers
+  too (`mul_assoc_of_bounded`), the two families are not comparable, and
+  their union is not associative (Prop. 5.5). `Assoc.lean` derives both
+  cases from one statement, `mul_assoc_of_cornersDefined`: associativity
+  holds when no corner of a product that occurs is an indeterminate pair.
+  So a triple that is not associative has a factor containing `0` and an
+  unbounded factor; which of those triples are associative is open.

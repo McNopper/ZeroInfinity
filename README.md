@@ -11,9 +11,10 @@ $$0 \cdot \infty \;=\; \Omega \;:=\; [0, \infty]_{\mathrm{in}},$$
 
 with companion $-\Omega := [-\infty, 0]_{\mathrm{in}}$ for $0 \cdot (-\infty)$,
 defines closed intervals in the extended real line $\overline{\mathbb{R}}$ as
-*interval numbers*. On this basis the paper develops a complete arithmetic on
+*interval numbers*. On this basis the paper develops an arithmetic on
 the set $\mathcal{I}$ — addition, subtraction, multiplication, division,
-reciprocal, absolute value, and exponentiation — and proves that
+reciprocal and absolute value, all total, and exponentiation on a stated
+admissible domain — and proves that
 $(\mathcal{I}, \cdot)$ is a *commutative* unital magma with identity
 $[1,1]_{\mathrm{in}}$: closed under multiplication, but neither associative
 (an explicit counterexample is given) nor monoidal. Addition makes
@@ -23,7 +24,7 @@ real arithmetic on degenerate intervals while assigning consistent algebraic
 meaning to the seven classical indeterminate forms $0 \cdot \infty$,
 $\infty - \infty$, $\tfrac{0}{0}$, $\tfrac{\infty}{\infty}$, $0^0$,
 $1^\infty$, and $\infty^0$. The foundation rule is a *directional
-refinement* of containment-set (cset) arithmetic (Walster 1998;
+refinement* of containment-set (cset) arithmetic (Hansen & Walster 2004;
 Pryce & Corliss 2006), which assigns the two-sided hull
 $[-\infty, \infty]$ to $0 \cdot \infty$; the tighter one-sided
 intervals are what give the algebraic-structure analysis its content.
@@ -40,7 +41,7 @@ corner formula of the power, associativity of multiplication on the
 interval numbers that do not contain $0$, and the extent to which
 negation commutes with multiplication: every numbered result of the
 paper is machine-checked. A C++ reference implementation (C++23) with a
-Google Test suite (144 tests) is provided as a conformance artefact.
+Google Test suite (145 tests) is provided as a conformance artefact.
 
 ## The paper
 
@@ -90,7 +91,9 @@ addition,
   leaf;
 - `Assoc.lean` proves the paper's Propositions 5.11 and 5.12:
   multiplication is associative on interval numbers none of which
-  contains $0$, which form a commutative monoid; and negation commutes
+  contains $0$, which form a commutative monoid, and also on bounded
+  interval numbers, so that it can fail only for a triple with a factor
+  containing $0$ and an unbounded factor; and negation commutes
   with multiplication, $(-I) \cdot J = -(I \cdot J)$, when no endpoint
   of $I$ is $0$ or no endpoint of $J$ is infinite. It does not in
   general, as the conformance tests had assumed before they refuted it;
@@ -112,8 +115,10 @@ lake lint --linters .unusedVariables,.deprecated   # lint pass; no warning
 
 The correspondence between the paper and the formalization is checked by
 a script: every numbered item of the paper is named in a Lean docstring,
-every Lean file, declaration and test the paper cites exists, and the
-number of tests the paper states is the number of tests in the suite.
+every Lean file, declaration and test the paper cites exists, the
+number of tests the paper states is the number of tests in the suite, and
+every declaration that the Lean documentation, the README files and the
+test sources quote exists and is declared once.
 
 ```sh
 python lean/tools/check_citations.py
@@ -130,7 +135,7 @@ findings that changed the paper.
 ## Reference implementation
 
 The C++ reference implementation lives in [`test/`](test/) and provides an
-`IntervalNumber` class plus 144 Google Test unit tests verifying the
+`IntervalNumber` class plus 145 Google Test unit tests verifying the
 operations and identities stated in the paper: exhaustively on the 28
 interval numbers with endpoints in $\{-\infty, -2, -1, 0, 1, 2, +\infty\}$,
 and on 20000 random interval numbers per family of laws, drawn with a
