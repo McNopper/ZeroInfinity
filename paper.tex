@@ -218,7 +218,12 @@ The main contributions of this work are:
     commutative monoid; and multiplication is sub-distributive over
     addition, while full distributivity fails by a concrete
     counterexample; negation commutes with multiplication under a
-    stated hypothesis and not in general (Sections~\ref{sec:further-structure}
+    stated hypothesis and not in general; the associativity of a triple
+    is decided by the signs of its endpoints, and an enumeration of
+    the sets of signs finds the seven maximal families on which
+    multiplication is associative; and the
+    elements that have an inverse are determined
+    (Sections~\ref{sec:further-structure}
     and~\ref{sec:limitations}).
   \item A machine-checked formalization in Lean~4 with Mathlib
     (directory \texttt{lean/}, Section~\ref{sec:formalization}) of
@@ -242,7 +247,7 @@ The main contributions of this work are:
     (Proposition~\ref{prop:corner}), and associativity of multiplication
     away from zero (Proposition~\ref{prop:assoc}).
   \item A functional C++ reference implementation accompanied by a unit
-    test suite of 145 tests.
+    test suite of 150 tests.
 \end{enumerate}
 
 \paragraph{Scope and main results.} To distinguish what is
@@ -281,7 +286,10 @@ positions:
     associativity of multiplication on the interval numbers not
     containing $0$ (Proposition~\ref{prop:assoc}), with the law of
     negation and multiplication and its counterexample
-    (Proposition~\ref{prop:neg-mul}).
+    (Proposition~\ref{prop:neg-mul}), the criterion that decides the
+    associativity of a triple by the signs of its endpoints
+    (Proposition~\ref{prop:assoc-sign}), and the elements that have an
+    inverse (Proposition~\ref{prop:inverses}).
   \item \textbf{Limit witnesses}
     (Sections~\ref{sec:rule-justification}
     and~\ref{sec:classical-forms}): explicit and parametric directional
@@ -334,8 +342,7 @@ Classical interval arithmetic was established by Moore's dissertation
 and monograph~\cite{Moore1966}; earlier, independent formulations are
 recalled in the historical notes of Moore, Kearfott and
 Cloud~\cite{Moore2009}. The subject is presented in modern
-references~\cite{Moore2009,Neumaier1990} and in the IEEE 1788-2015
-standard~\cite{IEEE1788}. It provides
+references~\cite{Moore2009,Neumaier1990}. It provides
 methods for computing with sets of real numbers represented as closed
 intervals. The fundamental motivation---controlling rounding error in
 numerical computation---differs from the focus of the present work on
@@ -361,13 +368,7 @@ results or the empty set~\cite{HansenWalster2004}; in the definition of
 Ratz~\cite{Ratz1996} the quotient is $[-\infty, +\infty]$ when both
 operands contain $0$, and empty when the dividend does not contain $0$
 and the divisor is $\inI{0, 0}$; Ratz proves this division inclusion
-isotone. The IEEE standard~\cite{IEEE1788} distinguishes two
-operations. Its division returns the hull of the quotients $x/y$ with
-$y \ne 0$, so a quotient by $\inI{0,0}$ is empty, whatever the
-dividend. Its two-output division, the reverse of multiplication, is an
-extended division: for the divisor $\inI{0,0}$ it returns the empty set
-for the dividend $\inI{1,2}$ and the whole real line for the dividend
-$\inI{0,2}$, as the definition of Ratz does. The algebraic construction of \emph{wheels}~\cite{Carlstroem2004} adds
+isotone. The algebraic construction of \emph{wheels}~\cite{Carlstroem2004} adds
 a totalized reciprocal at the cost of weakening the field axioms, and
 the related construction of \emph{meadows}~\cite{BergstraTucker2007}
 provides a totalized inverse in a field-like setting. The present
@@ -423,7 +424,9 @@ substantive respects.
     factor contains $0$ (Proposition~\ref{prop:assoc}), and negation
     commutes with multiplication when no endpoint of the first factor
     is $0$ or the second factor is bounded, and not in general
-    (Proposition~\ref{prop:neg-mul}).
+    (Proposition~\ref{prop:neg-mul}). For every triple, associativity is
+    decided by the signs of the endpoints
+    (Proposition~\ref{prop:assoc-sign}).
   \item \emph{Structural results.} Inclusion monotonicity has been
     studied for extended interval division with zero-containing
     divisors: Ratz~\cite{Ratz1996} observes that the point divisor
@@ -1810,7 +1813,8 @@ symbolic forms are mapped to intervals.
 Proposition~\ref{prop:assoc} and the paragraph on bounded interval
 numbers that follows it make this precise: associativity can fail only
 for a triple that has a factor containing $0$ and a factor with an
-infinite endpoint.
+infinite endpoint. Proposition~\ref{prop:assoc-sign} decides for every
+triple whether it does.
 
 \begin{figure}[htbp]
   \centering
@@ -1921,7 +1925,8 @@ $a \oplus 0 = H(a, 0) = a$.
 \end{proof}
 
 Addition is not a group operation: $\inI{0,1} + \inI{-1,0} = \inI{-1,1}$
-contains $\inI{0,0}$ strictly. (Formalized in
+contains $\inI{0,0}$ strictly; only the point intervals of the reals
+have an additive inverse (Proposition~\ref{prop:inverses}). (Formalized in
 \texttt{lean/IntervalNumbers/Algebra.lean}, which installs the
 \texttt{AddCommMonoid} instance; exercised by the tests
 \texttt{Formalization\_\ab Addition\ab Is\ab Associative} and
@@ -2138,13 +2143,17 @@ Multiplicative identity & \textbf{holds globally}
   & $\inI{1, 1}$ is a two-sided identity \\
 Associativity & \textbf{fails}
   & Proposition~\ref{prop:non-assoc}; it holds when no factor contains
-    $0$ (Proposition~\ref{prop:assoc}) and when all factors are bounded;
+    $0$ (Proposition~\ref{prop:assoc}) and when all factors are bounded,
+    and is decided by the signs of the endpoints
+    (Proposition~\ref{prop:assoc-sign});
     addition is associative (Proposition~\ref{prop:add-monoid}) \\
 Multiplicative inverses & fails
-  & intervals containing $0$ strictly admit no inverse in $\Iset$ \\
+  & only the point intervals $\inI{r, r}$ with real $r \ne 0$ have one
+    (Proposition~\ref{prop:inverses}) \\
 Additive inverses & fails
-  & $\inI{0,1} + \inI{-1,0} = \inI{-1,1} \ne \inI{0,0}$
-    (Proposition~\ref{prop:negation}) \\
+  & only the point intervals $\inI{r, r}$ with real $r$ have one
+    (Proposition~\ref{prop:inverses});
+    $\inI{0,1} + (-\inI{0,1}) = \inI{-1,1}$ \\
 Distributivity over $+$ & fails
   & Proposition~\ref{prop:non-distrib}; sub-distributivity holds
     (Theorem~\ref{thm:subdistrib}), as in classical interval
@@ -2167,7 +2176,11 @@ $+$. Associativity itself holds on the interval numbers that do not
 contain $0$ and on the bounded ones, and negation commutes with
 multiplication as soon as no endpoint of the first factor is $0$ or the
 second factor is bounded
-(Propositions~\ref{prop:assoc} and~\ref{prop:neg-mul}).
+(Propositions~\ref{prop:assoc} and~\ref{prop:neg-mul}). For an
+arbitrary triple, associativity is decided by the signs of its
+endpoints (Proposition~\ref{prop:assoc-sign}), and the elements that
+have an inverse are the real points
+(Proposition~\ref{prop:inverses}).
 
 \begin{proposition}[Associativity away from zero]\label{prop:assoc}
 Let $P$, $Q$ and $K$ be interval numbers, none of which contains $0$.
@@ -2300,6 +2313,171 @@ Under\ab Its\ab Hypothesis}, and its counterexample by
 \texttt{Formalization\_\ab Negation\ab Does\ab Not\ab Commute\ab With\ab
 Multiplication}.
 
+\paragraph{Signs.} Whether a triple is associative, which
+Propositions~\ref{prop:assoc} and~\ref{prop:neg-mul} and the bounded
+case settle for particular triples, is decided for every triple by the
+signs of its endpoints. For $x \in \Rext$ let the \emph{sign}
+$\sigma(x)$ be $x$ itself if $x$ is $-\infty$, $0$ or $+\infty$, and
+$-1$ or $1$ if $x$ is a negative or a positive real number; the
+infinities are thus kept apart from the reals. The map $\sigma$ is
+nondecreasing, so for $I = \inI{x_0, x_1}$ the sign
+$\sigma(I) := \inI{\sigma(x_0), \sigma(x_1)}$ is an interval number,
+one of the $15$ with endpoints in $\{-\infty, -1, 0, 1, +\infty\}$.
+
+\begin{proposition}[Associativity is decided by signs]\label{prop:assoc-sign}
+For all interval numbers $I$ and $J$,
+\[
+\sigma(I \cdot J) \;=\; \sigma(I) \cdot \sigma(J),
+\]
+and for all interval numbers $P$, $Q$ and $K$,
+\[
+(P \cdot Q) \cdot K = P \cdot (Q \cdot K)
+\quad\Longleftrightarrow\quad
+\bigl(\sigma(P) \cdot \sigma(Q)\bigr) \cdot \sigma(K)
+= \sigma(P) \cdot \bigl(\sigma(Q) \cdot \sigma(K)\bigr).
+\]
+\end{proposition}
+
+\begin{proof}
+In this proof a product $a \cdot b$ of extended reals with a factor $0$
+is read as $0$, as in the proof of Theorem~\ref{thm:subdistrib}. This
+product is commutative and associative, and $\V(a, b)$ consists of
+$a \cdot b$ and, at an indeterminate pair, of the infinite factor, which
+the rule adds.
+
+\emph{The sign is a homomorphism.} The sign is multiplicative,
+$\sigma(a \cdot b) = \sigma(a) \cdot \sigma(b)$: both sides are $0$ if a
+factor is $0$; otherwise $a \cdot b$ is positive exactly when $a$ and
+$b$ have the same sign, and infinite exactly when a factor is, and the
+same holds for $\sigma(a) \cdot \sigma(b)$. A pair $(a, b)$ is
+indeterminate exactly when $(\sigma(a), \sigma(b))$ is, and the value
+that a rule adds is infinite, hence its own sign. So $\sigma$ maps
+$\V(a, b)$ onto $\V(\sigma(a), \sigma(b))$, and the candidate set of
+$I \cdot J$ onto that of $\sigma(I) \cdot \sigma(J)$. A nondecreasing
+map takes the least and the greatest element of a finite set to those
+of its image; hence $\sigma(I \cdot J) = \sigma(I) \cdot \sigma(J)$.
+
+\emph{The endpoints of a triple product.} Let $T$ be the set of the
+eight products $x_i \cdot y_j \cdot k_l$ of an endpoint of $P$, one of
+$Q$ and one of $K$. An endpoint of $(P \cdot Q) \cdot K$ is a candidate:
+a value added by a rule, which is infinite, or a product $a \cdot k_l$
+with an endpoint $a$ of $P \cdot Q$, where $a$ in turn is infinite or a
+product $x_i \cdot y_j$. A product with an infinite factor is $-\infty$,
+$0$ or $+\infty$. So every endpoint of $(P \cdot Q) \cdot K$ is
+$-\infty$, $0$, $+\infty$ or an element of $T$. On the other hand $T$
+is contained in $(P \cdot Q) \cdot K$: the product $x_i \cdot y_j$ is a
+value of $\V$ at a corner of $P \times Q$ and therefore a point of
+$P \cdot Q$, and $(x_i \cdot y_j) \cdot k_l$ is a value of $\V$ at a
+point of $(P \cdot Q) \times K$ and therefore a point of
+$(P \cdot Q) \cdot K$, by the corner lemma in the proof of
+Proposition~\ref{prop:monotone}. Consequently, a lower endpoint of
+$(P \cdot Q) \cdot K$ that is real and not $0$ is the least element of
+$T$, and such an upper endpoint is the greatest. The same holds for
+$P \cdot (Q \cdot K)$, with the same set $T$, since the product of
+extended reals is associative.
+
+\emph{The equivalence.} If the triple is associative, apply $\sigma$ to
+both sides. Conversely, let the triple of the signs be associative.
+Since $\sigma$ is a homomorphism, $(P \cdot Q) \cdot K$ and
+$P \cdot (Q \cdot K)$ then have the same sign: their lower endpoints
+have equal signs, and so have their upper endpoints. Two endpoints with
+the sign $-\infty$, $0$ or $+\infty$ are equal to it. Two lower
+endpoints with the sign $-1$ or $1$ are real and not $0$, so both are
+the least element of $T$; two such upper endpoints are both the
+greatest. Hence the two intervals are equal. The proof is
+machine-checked (\texttt{lean/\ab IntervalNumbers/\ab AssocSign.lean},
+\texttt{sgnI\_\ab mul} and \texttt{mul\_\ab assoc\_\ab iff\_\ab sgnI}).
+\end{proof}
+
+So the two bracketings of a triple can differ only at an endpoint that
+is $-\infty$, $0$ or $+\infty$ in one of them, and whether they differ
+is a question about one of the $15^{3} = 3375$ triples of signs. An
+enumeration finds that $326$ of them are not associative. Moreover, a
+family of interval numbers is associative, in the sense that all its
+triples are, exactly when the set of its signs is. The maximal
+associative families are therefore the families of all interval numbers
+whose sign lies in a maximal associative set of signs, and an
+enumeration of the $2^{15}$ sets of signs finds exactly seven such
+sets, with $10$, $10$, $10$, $9$, $7$, $7$ and $7$ signs. Three of the
+seven families have a simple description. The first consists of the
+interval numbers no endpoint of which is $0$. No corner of a product of
+two of them is an indeterminate pair, and no endpoint of the product is
+$0$; so the proof of Proposition~\ref{prop:assoc} applies to them as it
+does to the bounded interval numbers
+(\texttt{mul\_\ab assoc\_\ab of\_\ab endpointsNeZero} in
+\texttt{AssocSign.lean}). A triple that is not associative therefore
+has a factor with an endpoint $0$, and not only one that contains $0$.
+The second family consists of the bounded interval numbers and
+$\inI{-\infty, \infty}$, and the third of the interval numbers within
+$\inI{0, \infty}$, among them $\Omega$, and those of the form
+$\inI{-\infty, b}$ with $b \ge 0$. Each of the three is closed under
+multiplication and is thus a commutative monoid; the first contains the
+one of the interval numbers not containing $0$. So there is no largest
+family on which multiplication is associative, and the interval numbers
+not containing $0$ are not a maximal one. The two enumerations are
+those of the tests
+\texttt{Formalization\_\ab Associativity\ab Is\ab Decided\ab By\ab The\ab
+Signs\ab Of\ab The\ab Endpoints} and
+\texttt{Formalization\_\ab Seven\ab Maximal\ab Associative\ab Families\ab
+Of\ab Signs}. The first also compares every triple of grid interval
+numbers with the triple of its signs, and
+\texttt{Conformance\_\ab Random\ab Signs\ab Decide\ab Associativity} does
+so for $20000$ random triples.
+
+\paragraph{Inverses.} The elements that have an inverse can be named as
+well.
+
+\begin{proposition}[Invertible elements]\label{prop:inverses}
+Let $I$ and $J$ be interval numbers. Then
+\begin{align*}
+I \cdot J = \inI{1, 1}
+&\quad\Longleftrightarrow\quad
+I = \inI{r, r} \text{ and } J = \inI{1/r,\, 1/r}
+\text{ for some } r \in \mathbb{R} \setminus \{0\}, \\
+I + J = \inI{0, 0}
+&\quad\Longleftrightarrow\quad
+I = \inI{r, r} \text{ and } J = \inI{-r,\, -r}
+\text{ for some } r \in \mathbb{R}.
+\end{align*}
+So the interval numbers that have a multiplicative inverse are the
+point intervals of the nonzero reals, and those that have an additive
+inverse are the point intervals of the reals.
+\end{proposition}
+
+\begin{proof}
+The implications from right to left are
+Proposition~\ref{prop:embedding}. For the converse, write
+$I = \inI{x_0, x_1}$ and $J = \inI{y_0, y_1}$.
+
+\emph{Product.} Let $I \cdot J = \inI{1, 1}$. The hull of the candidate
+set is a point only if every candidate is that point, so every value
+$\V(x_i, y_j)$ is $\{1\}$. An indeterminate pair has the values $0$ and
+$\pm\infty$; so each $x_i \cdot y_j$ is a defined product, and it is
+$1$. A defined product with an infinite factor is infinite, and one
+with a factor $0$ is $0$; hence all four endpoints are real and not
+$0$. Now $x_0 y_0 = 1 = x_1 y_0$ gives $x_0 = x_1 =: r$, and
+$x_0 y_0 = 1 = x_0 y_1$ gives $y_0 = y_1 = 1/r$.
+
+\emph{Sum.} Let $I + J = \inI{0, 0}$. By \eqref{eq:add-closed},
+$x_0 \oplus y_0 = 0$ and $H(x_1, y_1) = 0$. At an indeterminate pair
+$\oplus$ is $-\infty$ and $H$ is $\infty$, and a defined sum with an
+infinite summand is infinite; hence all four endpoints are real, and
+$x_0 + y_0 = 0 = x_1 + y_1$. Then $(x_1 - x_0) + (y_1 - y_0) = 0$, and
+both differences are nonnegative, so $x_0 = x_1 =: r$ and
+$y_0 = y_1 = -r$. Both statements are machine-checked
+(\texttt{lean/\ab IntervalNumbers/\ab Inverses.lean},
+\texttt{mul\_\ab eq\_\ab point\_\ab one\_\ab iff} and
+\texttt{add\_\ab eq\_\ab point\_\ab zero\_\ab iff}).
+\end{proof}
+
+In classical interval arithmetic only the degenerate intervals have
+inverses~\cite{Moore2009}. Here the infinite points have none either,
+and $-I$ is an additive inverse of $I$ only if $I$ is a real point.
+Proposition~\ref{prop:inverses} is exercised on all pairs of interval
+numbers with endpoints in the grid or equal to $\pm\tfrac{1}{2}$ by the
+test \texttt{Formalization\_\ab Only\ab Real\ab Points\ab Are\ab
+Invertible}.
+
 Figure~\ref{fig:hierarchy} locates the structure in the hierarchy of
 structures with one binary operation.
 
@@ -2379,7 +2557,7 @@ operations of Section~\ref{sec:operations} are defined literally as in
 this paper.
 
 \paragraph{Every numbered result is proved.}
-Proposition~\ref{prop:hull} (file \texttt{Embedding.lean});
+Proposition~\ref{prop:hull} (\texttt{Embedding.lean});
 Proposition~\ref{prop:foundation-tight} (\texttt{Limits.lean});
 Theorem~\ref{thm:closure} (\texttt{Mul.lean}, \texttt{Algebra.lean});
 Propositions~\ref{prop:embedding} and~\ref{prop:monotone} and
@@ -2391,11 +2569,13 @@ Propositions~\ref{prop:add-monoid}, \ref{prop:negation}
 and~\ref{prop:lattice} (\texttt{Algebra.lean});
 Theorem~\ref{thm:subdistrib} and Proposition~\ref{prop:non-distrib}
 (\texttt{Distrib.lean}); Propositions~\ref{prop:assoc}
-and~\ref{prop:neg-mul} (\texttt{Assoc.lean}); Definition~\ref{def:power} with the
+and~\ref{prop:neg-mul} (\texttt{Assoc.lean}), \ref{prop:assoc-sign}
+(\texttt{AssocSign.lean}) and~\ref{prop:inverses}
+(\texttt{Inverses.lean}); Definition~\ref{def:power} with the
 characterization of its admissible domain (\texttt{Pow.lean}), the
 reduction formulas for point integer exponents (\texttt{PowReduction.lean})
 and Proposition~\ref{prop:corner} (\texttt{PowAttainment.lean});
-Examples~6.1 and~6.2 (\texttt{Examples.lean});
+the two examples of Section~\ref{sec:combined} (\texttt{Examples.lean});
 Theorem~\ref{thm:limit-sets} (\texttt{ClassicalLimits.lean}); and
 Theorem~\ref{thm:soundness} (\texttt{Soundness.lean}). The build
 (\texttt{lake build}) reports
@@ -2466,7 +2646,14 @@ the soundness of every composite expression
 (Theorem~\ref{thm:soundness}), and associativity of multiplication away
 from zero (Proposition~\ref{prop:assoc}), which answers a question the
 earlier version left open, together with associativity on the bounded
-interval numbers (Section~\ref{sec:limitations}). Proposition~\ref{prop:neg-mul} was added
+interval numbers (Section~\ref{sec:limitations}). Enumerations in a
+model of the definitions then suggested that the associativity of a
+triple depends only on the signs of its endpoints; this is
+Proposition~\ref{prop:assoc-sign}, which decides the question for every
+triple and reduces the search for the maximal associative families to
+an enumeration of sets of signs.
+Proposition~\ref{prop:inverses} replaces two remarks on inverses by the
+exact statement. Proposition~\ref{prop:neg-mul} was added
 when the randomized conformance tests of the reference implementation,
 written under the assumption that negation commutes with
 multiplication, refuted that assumption. The reason given in
@@ -2475,7 +2662,8 @@ numbers is proved as well (\texttt{ComplexForm.lean}). The
 counterexamples of Propositions~\ref{prop:non-assoc},
 \ref{prop:non-distrib} and~\ref{prop:neg-mul}, the identity of
 Section~\ref{sec:algebraic-consistency}, the corner formula and
-Propositions~\ref{prop:assoc} and~\ref{prop:neg-mul} are regression
+Propositions~\ref{prop:assoc}, \ref{prop:neg-mul},
+\ref{prop:assoc-sign} and~\ref{prop:inverses} are regression
 tests in the C++ suite.
 
 %====================================================================
@@ -2517,9 +2705,13 @@ The interval-number framework therefore validates the intuitive
 algebraic identity, a result not attainable with naive limit
 analysis.
 
-\subsection{Combined Operations}
+\subsection{Combined Operations}\label{sec:combined}
 
-\paragraph{Example~6.1.}
+Two examples combine several operations. In both, an indeterminate
+intermediate result is absorbed by a later operation, and the value is
+a point.
+
+\paragraph{First example.}
 $\lvert \tfrac{0}{0} \rvert + \infty = \infty.$
 
 \emph{Derivation.}
@@ -2533,7 +2725,7 @@ $\lvert \tfrac{0}{0} \rvert + \infty = \infty.$
     = \inI{\infty, \infty} = \infty$. $\quad\square$
 \end{itemize}
 
-\paragraph{Example~6.2.}
+\paragraph{Second example.}
 $\tfrac{\infty}{\infty} + \infty = \infty.$
 
 \emph{Derivation.}
@@ -2876,7 +3068,7 @@ limits of the sequences fitting the form
 (Theorem~\ref{thm:soundness}). Every numbered result is
 machine-checked in Lean~4 with Mathlib
 (Section~\ref{sec:formalization}). A C++ reference implementation
-accompanied by a unit test suite of 145 tests exercises the framework
+accompanied by a unit test suite of 150 tests exercises the framework
 computationally on representative cases.
 
 \subsection{Limitations and Open Questions}\label{sec:open-questions}
@@ -2891,7 +3083,8 @@ framework are stated explicitly:
     enjoys commutative unital-magma structure---not semigroup, monoid,
     or group structure---on $\Iset$ as a whole. Associativity holds
     once no factor contains $0$ (Proposition~\ref{prop:assoc}), and
-    when all factors are bounded.
+    when all factors are bounded; for every triple it is decided by the
+    signs of the endpoints (Proposition~\ref{prop:assoc-sign}).
     Negation does not commute with multiplication in general either:
     since $-I = (-1) \cdot I$, the law $(-I) \cdot J = -(I \cdot J)$
     is the associativity of the factors $(-1)$, $I$ and $J$; it holds
@@ -2964,9 +3157,17 @@ investigation:
     (Proposition~\ref{prop:assoc}) and on the bounded ones. Neither
     family is the largest on which multiplication is associative: they
     are not comparable, and no family containing both is associative
-    (Section~\ref{sec:limitations}). Which of the triples that have a
-    factor containing $0$ and a factor with an infinite endpoint are
-    associative is not determined here.
+    (Section~\ref{sec:limitations}). Which triples are associative is
+    decided by the signs of the endpoints, and an enumeration of the
+    sets of signs finds exactly seven maximal families on which
+    multiplication is associative
+    (Proposition~\ref{prop:assoc-sign}). Not determined here are the
+    triples for which distributivity holds. The signs of the endpoints
+    do not decide it: with $J = \inI{-1,-1}$ and $K = \inI{1,1}$, the
+    law $I \cdot (J + K) = I \cdot J + I \cdot K$ holds for
+    $I = \inI{1,1}$ and fails for $I = \inI{1,2}$, which has the same
+    sign; there the left-hand side is $\inI{0,0}$ and the right-hand
+    side is $\inI{-1,1}$.
 
   \item \textbf{Complex numbers.} The framework is confined to the real
     numbers, for a reason that is proved. For every complex number $c$,
@@ -3032,8 +3233,10 @@ can be built.
 
 %====================================================================
 \clearpage
+% The references have a PDF bookmark, set at their heading, and no line in
+% the table of contents, which fills its page without it.
+\renewcommand{\refname}{\pdfbookmark[1]{References}{references}References}
 \begin{thebibliography}{99}
-\addcontentsline{toc}{section}{References}
 
 \bibitem{Apostol1974}
 T.~M. Apostol.
@@ -3078,11 +3281,6 @@ A.~Neumaier.
 \newblock \emph{Interval Methods for Systems of Equations}.
 \newblock Encyclopedia of Mathematics and its Applications, vol.~37,
 Cambridge University Press, 1990.
-
-\bibitem{IEEE1788}
-IEEE Standard for Interval Arithmetic, IEEE Std~1788-2015.
-\newblock IEEE, New York, 2015.
-\newblock \href{https://doi.org/10.1109/IEEESTD.2015.7140721}{doi:10.1109/IEEESTD.2015.7140721}.
 
 \bibitem{Kaucher1980}
 E.~Kaucher.
