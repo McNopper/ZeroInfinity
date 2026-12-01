@@ -23,7 +23,8 @@ The exit status is 0 when every check passes and 1 otherwise. The checks are:
 3. Test count. Every number of tests that the paper states equals the number of
    ``TEST(...)`` definitions.
 4. Bibliography. Every entry of the bibliography is cited, every citation has
-   an entry, and no entry appears twice.
+   an entry, and no entry appears twice. A citation may carry an optional
+   argument, as in ``\\cite[Theorem~5.1]{Moore2009}``.
 5. Quoted names. Every name that the documentation comments of the library, the
    two README files and the sources of the tests quote in backticks exists, if
    it is a qualified name of the library (``IntervalNumber.x``), a Lean file
@@ -41,7 +42,7 @@ The exit status is 0 when every check passes and 1 otherwise. The checks are:
    theorems that the README files state is the number of tests in the suite,
    respectively of theorems in the library.
 
-The comment lexer and the functions of checks 5 to 8 are tested on their own:
+The comment lexer and the functions of checks 4 to 8 are tested on their own:
 
     python3 lean/tools/check_citations.py --selftest
 
@@ -421,6 +422,14 @@ def stated_counts(text: str) -> dict[str, list[int]]:
     }
 
 
+def citation_keys(tex: str) -> list[str]:
+    """The keys that the paper cites (check 4): the arguments of ``\\cite``, with or without an
+    optional argument, as in ``\\cite[Theorem~5.1]{Moore2009}``."""
+    return [key.strip()
+            for group in re.findall(r"\\cite\s*(?:\[[^\]]*\]\s*)*\{([^}]*)\}", tex)
+            for key in group.split(",")]
+
+
 def selftest() -> int:
     """Check the comment lexer on cases with a known outcome."""
     cases = [
@@ -616,8 +625,24 @@ def selftest() -> int:
         if got != expected:
             failures.append(f"stated counts, {name}: {got}, expected {expected}")
 
+    # The keys that the paper cites (check 4).
+    citation_cases = [
+        (r"see~\cite{A1966}.", ["A1966"], "one key"),
+        (r"\cite{A1966,B2009} and \cite{ C2004 , D1998 }", ["A1966", "B2009", "C2004", "D1998"],
+         "lists of keys, with spaces"),
+        (r"range~\cite[Theorem~5.1]{B2009}; sets~\cite[Section~4.8.4]{C2004,D1998}",
+         ["B2009", "C2004", "D1998"], "an optional argument"),
+        (r"\cite[see][p.~7]{A1966}", ["A1966"], "two optional arguments"),
+        (r"\bibitem{A1966} A.~Author. \texttt{cite} is a word; \citation{B2009} is not a citation.",
+         [], "no citation"),
+    ]
+    for text, expected, name in citation_cases:
+        got = citation_keys(text)
+        if got != expected:
+            failures.append(f"citation keys, {name}: {got}, expected {expected}")
+
     total = (len(cases) + len(declaration_cases) + len(quoted_cases) + len(resolve_cases) + 1
-             + len(reference_cases) + len(missing_cases) + len(count_cases))
+             + len(reference_cases) + len(missing_cases) + len(count_cases) + len(citation_cases))
     for f in failures:
         print(f"FAIL  {f}")
     print(f"selftest: {total - len(failures)} of {total} cases pass")
@@ -702,8 +727,7 @@ def main() -> int:
 
     # 4. The bibliography: every entry is cited once at least, every citation has an entry.
     entries = re.findall(r"\\bibitem\{([^}]+)\}", tex)
-    cited_keys = [k.strip() for group in re.findall(r"\\cite\{([^}]*)\}", tex)
-                  for k in group.split(",")]
+    cited_keys = citation_keys(tex)
     duplicated = sorted({e for e in entries if entries.count(e) > 1})
     never_cited = [e for e in entries if e not in cited_keys]
     without_entry = sorted({k for k in cited_keys if k not in entries})
