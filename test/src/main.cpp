@@ -54,6 +54,14 @@ TEST(IntervalNumber, ConstructorStandard02)
 
     EXPECT_EQ(result.getX0(), 0.0);
     EXPECT_EQ(result.getX1(), 10.0);
+
+    // The constructor orders its endpoints, as the pair notation of the formalization
+    // does (Lean: `ofPair`).
+    IntervalNumber reversed{10.0, 0.0};
+
+    EXPECT_EQ(reversed.getX0(), 0.0);
+    EXPECT_EQ(reversed.getX1(), 10.0);
+    EXPECT_EQ(IntervalNumber(INF, -INF), IntervalNumber(-INF, INF));
 }
 
 TEST(IntervalNumber, ConstructorZeroInfinity)
@@ -1328,9 +1336,20 @@ TEST(IntervalNumber, SignedZero_ReciprocalOfNegativeInfinityIsAnUnsignedZero)
     EXPECT_EQ(IntervalNumber(-INF, 0.0) / neg_inf, IntervalNumber(0.0, INF));
     EXPECT_EQ(IntervalNumber(-INF, INF) / neg_inf, IntervalNumber(-INF, INF));
 
-    const IntervalNumber quotient = IntervalNumber(-3.0) / neg_inf;
-    EXPECT_FALSE(std::signbit(quotient.getX0()));
-    EXPECT_FALSE(std::signbit(quotient.getX1()));
+    // For a positive dividend the product (-c) * 0 is the negative zero of the
+    // floating-point arithmetic, which compares equal to zero; the sign bit shows
+    // that it is normalized. The same holds for a negative zero that is passed to
+    // the constructor or produced by a negation.
+    for (const IntervalNumber& zero : {IntervalNumber(1.0) / neg_inf, IntervalNumber(3.0, 5.0) / neg_inf,
+                                       IntervalNumber(-3.0) / neg_inf, IntervalNumber(-0.0),
+                                       IntervalNumber(-0.0, -0.0), -IntervalNumber(0.0)})
+    {
+        EXPECT_EQ(zero, IntervalNumber(0.0));
+        EXPECT_FALSE(std::signbit(zero.getX0()));
+        EXPECT_FALSE(std::signbit(zero.getX1()));
+    }
+    EXPECT_FALSE(std::signbit((-IntervalNumber(0.0, 1.0)).getX1()));
+    EXPECT_FALSE(std::signbit(IntervalNumber(-0.0, 1.0).getX0()));
 }
 
 // ---------------------------------------------------------------------

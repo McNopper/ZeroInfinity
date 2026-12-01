@@ -386,7 +386,7 @@ public:
         }
         else if (y1 == 0.0)
         {
-            // [y0, 0] with y0 < 0; lower bound is -∞, upper is 1/y0 (negative).
+            // [y0, 0] with y0 < 0; lower bound is -∞, upper is 1/y0 (negative, or 0 for y0 = -∞).
             r_lo = -INF;
             r_hi = 1.0 / y0;
         }
@@ -514,9 +514,10 @@ public:
      * On the admissible domain the result is the hull of the image set, the
      * values of the value map V^ at all points of [x0,x1] x [y0,y1]. By the
      * corner formula (paper Proposition 4.8) this hull is determined by the
-     * values at the critical pairs: the four corners, and the points with
-     * base 0 or exponent 0 that lie in the rectangle. Outside the admissible
-     * domain the power is undefined and the result is NaN.
+     * values at the critical pairs: the pairs of a critical base (x0, x1, and
+     * 0 if it lies in [x0,x1]) with a critical exponent (y0, y1, and 0 if it
+     * lies in [y0,y1]). Outside the admissible domain the power is undefined
+     * and the result is NaN.
      *
      * The value map V^ returns {0, +inf} at the indeterminate-form points
      * (0,0), (1, +/- inf) and (+inf, 0): whenever such a point lies in
