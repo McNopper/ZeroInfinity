@@ -19,6 +19,7 @@ enable_testing()
 add_executable(
   interval_test
   src/main.cpp
+  src/SecondTranslationUnit.cpp
   src/IntervalNumber.hpp
 )
 

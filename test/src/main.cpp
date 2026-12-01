@@ -2,6 +2,7 @@
 #include <cstdio>
 #include <limits>
 #include <algorithm>
+#include <bit>
 #include <random>
 
 #include <gtest/gtest.h>
@@ -495,10 +496,10 @@ TEST(IntervalNumber, AbsoluteValueNegativeInfinity)
     EXPECT_EQ(result.getX1(), INF);
 }
 
-// The worked examples of the paper (Examples 6.1 and 6.2), computed through
-// the operations (Lean: `example_6_1`, `example_6_2`).
+// The two worked examples of the paper (§6.2, "Combined Operations"), computed through
+// the operations (Lean: `abs_zero_div_zero_add_top`, `top_div_top_add_top`).
 
-TEST(IntervalNumber, Example6_1_AbsOfZeroOverZeroPlusInfinity)
+TEST(IntervalNumber, CombinedOperations_AbsOfZeroOverZeroPlusInfinity)
 {
     // |0/0| + ∞ = ∞
     auto zero_div_zero = IntervalNumber(0.0) / IntervalNumber(0.0);
@@ -513,7 +514,7 @@ TEST(IntervalNumber, Example6_1_AbsOfZeroOverZeroPlusInfinity)
     EXPECT_EQ(final_result.getX1(), INF);
 }
 
-TEST(IntervalNumber, Example6_2_InfinityOverInfinityPlusInfinity)
+TEST(IntervalNumber, CombinedOperations_InfinityOverInfinityPlusInfinity)
 {
     // (∞/∞) + ∞ = ∞
     auto inf_div_inf = IntervalNumber(INF) / IntervalNumber(INF);
@@ -1274,6 +1275,24 @@ bool isSubset(const IntervalNumber& a, const IntervalNumber& b)
     return b.getX0() <= a.getX0() && a.getX1() <= b.getX1();
 }
 
+// The sign of an extended real, with the infinities kept apart (paper Proposition 5.13; Lean:
+// `sgn`): -inf, -1, 0, 1 or +inf.
+double signOf(double x)
+{
+    if (std::isinf(x) || x == 0.0)
+    {
+        return x;
+    }
+    return x > 0.0 ? 1.0 : -1.0;
+}
+
+// The sign of an interval number: the interval number of the signs of its endpoints (Lean:
+// `sgnI`).
+IntervalNumber signOf(const IntervalNumber& interval)
+{
+    return IntervalNumber(signOf(interval.getX0()), signOf(interval.getX1()));
+}
+
 } // namespace
 
 // ---------------------------------------------------------------------
@@ -1441,6 +1460,18 @@ TEST(IntervalNumber, Formalization_DistributivityFails)
     EXPECT_EQ(neg_inf * (neg_inf + neg_omega), IntervalNumber(INF, INF));
     // ...but (-inf) * (-inf) + (-inf) * [-inf, 0] = (+inf) + [-inf, +inf].
     EXPECT_EQ(neg_inf * neg_inf + neg_inf * neg_omega, IntervalNumber(-INF, INF));
+
+    // The signs of the endpoints do not decide distributivity, as they decide associativity
+    // (paper §7.3): [1, 1] and [1, 2] have the same sign, and with J = [-1, -1] and K = [1, 1]
+    // the law I * (J + K) = I * J + I * K holds for the first and fails for the second.
+    const IntervalNumber j{-1.0, -1.0};
+    const IntervalNumber k{1.0, 1.0};
+    const IntervalNumber point{1.0, 1.0};
+    const IntervalNumber wide{1.0, 2.0};
+    EXPECT_EQ(signOf(point), signOf(wide));
+    EXPECT_EQ(point * (j + k), point * j + point * k);
+    EXPECT_EQ(wide * (j + k), IntervalNumber(0.0, 0.0));
+    EXPECT_EQ(wide * j + wide * k, IntervalNumber(-1.0, 1.0));
 }
 
 TEST(IntervalNumber, Formalization_FloatingPointHoldsSubDistributivityOnlyUpToRounding)
@@ -2526,6 +2557,280 @@ TEST(IntervalNumber, Formalization_MultiplicationIsAssociativeOnBoundedIntervalN
     EXPECT_EQ(notAssociative, 1580u);
 }
 
+// Associativity is decided by signs (paper Proposition 5.13; lean/IntervalNumbers/AssocSign.lean).
+// The sign of an interval number is the interval number of the signs of its endpoints, where the
+// sign of an extended real is -inf, -1, 0, 1 or +inf. It is a homomorphism for the product
+// (`sgnI_mul`), and a triple is associative exactly when the triple of its signs is
+// (`mul_assoc_iff_sgnI`). So the question is one about the 15 interval numbers with endpoints in
+// {-inf, -1, 0, 1, +inf}, which are grid intervals.
+
+TEST(IntervalNumber, Formalization_AssociativityIsDecidedByTheSignsOfTheEndpoints)
+{
+    // sigma(a * b) = sigma(a) * sigma(b) for all 784 pairs of grid interval numbers.
+    std::size_t pairs = 0u;
+    for (const IntervalNumber& a : gridIntervals())
+    {
+        for (const IntervalNumber& b : gridIntervals())
+        {
+            EXPECT_EQ(signOf(a * b), signOf(a) * signOf(b)) << a.toString() << " * " << b.toString();
+            ++pairs;
+        }
+    }
+    EXPECT_EQ(pairs, 784u);
+
+    // A triple is associative exactly when the triple of its signs is: all 21952 grid triples.
+    std::size_t triples = 0u;
+    for (const IntervalNumber& a : gridIntervals())
+    {
+        for (const IntervalNumber& b : gridIntervals())
+        {
+            for (const IntervalNumber& c : gridIntervals())
+            {
+                const IntervalNumber sa = signOf(a);
+                const IntervalNumber sb = signOf(b);
+                const IntervalNumber sc = signOf(c);
+                EXPECT_EQ(sameInterval((a * b) * c, a * (b * c)), sameInterval((sa * sb) * sc, sa * (sb * sc)))
+                    << "(" << a.toString() << " * " << b.toString() << ") * " << c.toString();
+                ++triples;
+            }
+        }
+    }
+    EXPECT_EQ(triples, 21952u);
+
+    // The grid intervals that are their own signs: the 15 interval numbers with endpoints in
+    // {-inf, -1, 0, 1, +inf}. Of their 15^3 = 3375 triples, 326 are not associative, and each of
+    // these has a factor with an endpoint 0 and an unbounded factor. 6 of the 15 do not contain
+    // 0 and 6 are bounded; their triples are associative (Proposition 5.11 and the bounded
+    // case), and so are those of the 10 signs no endpoint of which is 0
+    // (`mul_assoc_of_endpointsNeZero`).
+    const auto isBounded = [](const IntervalNumber& interval) {
+        return std::isfinite(interval.getX0()) && std::isfinite(interval.getX1());
+    };
+    const auto hasZero = [](const IntervalNumber& interval) {
+        return interval.getX0() <= 0.0 && 0.0 <= interval.getX1();
+    };
+    const auto hasZeroEndpoint = [](const IntervalNumber& interval) {
+        return interval.getX0() == 0.0 || interval.getX1() == 0.0;
+    };
+    std::vector<IntervalNumber> signs;
+    std::size_t withoutZero = 0u;
+    std::size_t withoutZeroEndpoint = 0u;
+    std::size_t bounded = 0u;
+    for (const IntervalNumber& a : gridIntervals())
+    {
+        if (signOf(a) == a)
+        {
+            signs.push_back(a);
+            withoutZero += hasZero(a) ? 0u : 1u;
+            withoutZeroEndpoint += hasZeroEndpoint(a) ? 0u : 1u;
+            bounded += isBounded(a) ? 1u : 0u;
+        }
+    }
+    EXPECT_EQ(signs.size(), 15u);
+    EXPECT_EQ(withoutZero, 6u);
+    EXPECT_EQ(withoutZeroEndpoint, 10u);
+    EXPECT_EQ(bounded, 6u);
+    std::size_t signTriples = 0u;
+    std::size_t notAssociative = 0u;
+    for (const IntervalNumber& a : signs)
+    {
+        for (const IntervalNumber& b : signs)
+        {
+            for (const IntervalNumber& c : signs)
+            {
+                if (!sameInterval((a * b) * c, a * (b * c)))
+                {
+                    EXPECT_TRUE(hasZeroEndpoint(a) || hasZeroEndpoint(b) || hasZeroEndpoint(c))
+                        << "(" << a.toString() << " * " << b.toString() << ") * " << c.toString();
+                    EXPECT_FALSE(isBounded(a) && isBounded(b) && isBounded(c))
+                        << "(" << a.toString() << " * " << b.toString() << ") * " << c.toString();
+                    ++notAssociative;
+                }
+                ++signTriples;
+            }
+        }
+    }
+    EXPECT_EQ(signTriples, 3375u);
+    EXPECT_EQ(notAssociative, 326u);
+}
+
+TEST(IntervalNumber, Formalization_SevenMaximalAssociativeFamiliesOfSigns)
+{
+    // By Proposition 5.13 (`mul_assoc_iff_of_sgnI_eq`) a family of interval numbers is
+    // associative exactly when the set of its signs is. So the maximal families on which
+    // multiplication is associative are the families of the interval numbers whose signs lie in
+    // a maximal associative set of signs. This test enumerates the 2^15 sets of signs.
+    std::vector<IntervalNumber> signs;
+    for (const IntervalNumber& a : gridIntervals())
+    {
+        if (signOf(a) == a)
+        {
+            signs.push_back(a);
+        }
+    }
+    ASSERT_EQ(signs.size(), 15u);
+    const std::size_t n = signs.size();
+
+    std::vector<char> associative(n * n * n);
+    for (std::size_t i = 0u; i < n; ++i)
+    {
+        for (std::size_t j = 0u; j < n; ++j)
+        {
+            for (std::size_t k = 0u; k < n; ++k)
+            {
+                associative[(i * n + j) * n + k] =
+                    sameInterval((signs[i] * signs[j]) * signs[k], signs[i] * (signs[j] * signs[k])) ? 1 : 0;
+            }
+        }
+    }
+    const auto isAssociativeSet = [&](std::uint32_t mask) {
+        for (std::size_t i = 0u; i < n; ++i)
+        {
+            for (std::size_t j = 0u; j < n; ++j)
+            {
+                for (std::size_t k = 0u; k < n; ++k)
+                {
+                    if (((mask >> i) & 1u) != 0u && ((mask >> j) & 1u) != 0u && ((mask >> k) & 1u) != 0u &&
+                        associative[(i * n + j) * n + k] == 0)
+                    {
+                        return false;
+                    }
+                }
+            }
+        }
+        return true;
+    };
+    const std::uint32_t all = (std::uint32_t{1} << n) - 1u;
+    std::vector<char> good(std::size_t{1} << n, 0);
+    std::size_t associativeSets = 0u;
+    for (std::uint32_t mask = 1u; mask <= all; ++mask)
+    {
+        good[mask] = isAssociativeSet(mask) ? 1 : 0;
+        associativeSets += good[mask] != 0 ? 1u : 0u;
+    }
+    // Every single sign is associative with itself, and 2719 nonempty sets of signs are.
+    EXPECT_EQ(associativeSets, 2719u);
+
+    std::vector<std::uint32_t> maximal;
+    for (std::uint32_t mask = 1u; mask <= all; ++mask)
+    {
+        if (good[mask] == 0)
+        {
+            continue;
+        }
+        bool isMaximal = true;
+        for (std::size_t i = 0u; i < n && isMaximal; ++i)
+        {
+            if (((mask >> i) & 1u) == 0u && good[mask | (std::uint32_t{1} << i)] != 0)
+            {
+                isMaximal = false;
+            }
+        }
+        if (isMaximal)
+        {
+            maximal.push_back(mask);
+        }
+    }
+    // Seven maximal associative sets of signs, with 10, 10, 10, 9, 7, 7 and 7 elements.
+    ASSERT_EQ(maximal.size(), 7u);
+    std::multiset<int> sizes;
+    for (std::uint32_t mask : maximal)
+    {
+        sizes.insert(std::popcount(mask));
+    }
+    EXPECT_EQ(sizes, (std::multiset<int>{7, 7, 7, 9, 10, 10, 10}));
+
+    const auto maskOf = [&](bool (*belongs)(const IntervalNumber&)) {
+        std::uint32_t mask = 0u;
+        for (std::size_t i = 0u; i < n; ++i)
+        {
+            if (belongs(signs[i]))
+            {
+                mask |= std::uint32_t{1} << i;
+            }
+        }
+        return mask;
+    };
+    const auto maximalSetsContaining = [&](std::uint32_t mask) {
+        std::vector<std::uint32_t> result;
+        for (std::uint32_t m : maximal)
+        {
+            if ((m & mask) == mask)
+            {
+                result.push_back(m);
+            }
+        }
+        return result;
+    };
+    // A set of signs is closed if it contains the product of every two of its elements; the
+    // product of two signs is a sign (`sgnI_mul`).
+    const auto isClosed = [&](std::uint32_t mask) {
+        for (std::size_t i = 0u; i < n; ++i)
+        {
+            for (std::size_t j = 0u; j < n; ++j)
+            {
+                if (((mask >> i) & 1u) == 0u || ((mask >> j) & 1u) == 0u)
+                {
+                    continue;
+                }
+                const IntervalNumber product = signs[i] * signs[j];
+                bool found = false;
+                for (std::size_t k = 0u; k < n; ++k)
+                {
+                    found = found || (((mask >> k) & 1u) != 0u && sameInterval(product, signs[k]));
+                }
+                if (!found)
+                {
+                    return false;
+                }
+            }
+        }
+        return true;
+    };
+    const std::uint32_t noEndpointZero =
+        maskOf([](const IntervalNumber& s) { return s.getX0() != 0.0 && s.getX1() != 0.0; });
+    const std::uint32_t withoutZero =
+        maskOf([](const IntervalNumber& s) { return s.getX1() < 0.0 || 0.0 < s.getX0(); });
+    const std::uint32_t bounded =
+        maskOf([](const IntervalNumber& s) { return std::isfinite(s.getX0()) && std::isfinite(s.getX1()); });
+    const std::uint32_t boundedOrFull = maskOf([](const IntervalNumber& s) {
+        const bool isBounded = std::isfinite(s.getX0()) && std::isfinite(s.getX1());
+        return isBounded || (s.getX0() == -INF && s.getX1() == INF);
+    });
+    const std::uint32_t nonnegative = maskOf([](const IntervalNumber& s) { return 0.0 <= s.getX0(); });
+    const std::uint32_t nonnegativeOrFromMinusInfinity = maskOf([](const IntervalNumber& s) {
+        return 0.0 <= s.getX0() || (s.getX0() == -INF && 0.0 <= s.getX1());
+    });
+
+    // The interval numbers no endpoint of which is 0: 10 signs, a maximal associative set that is
+    // closed under the product (`mul_assoc_of_endpointsNeZero`, `endpointsNeZero_mul`). It
+    // contains the 6 signs that do not contain 0 (Proposition 5.11), and is the only maximal set
+    // that does.
+    EXPECT_EQ(std::popcount(noEndpointZero), 10);
+    EXPECT_EQ(maximalSetsContaining(withoutZero), (std::vector<std::uint32_t>{noEndpointZero}));
+    EXPECT_TRUE(isClosed(noEndpointZero));
+    // The bounded interval numbers and the full range [-inf, inf]: 7 signs, closed under the
+    // product, the only maximal set that contains the 6 bounded signs.
+    EXPECT_EQ(std::popcount(boundedOrFull), 7);
+    EXPECT_EQ(maximalSetsContaining(bounded), (std::vector<std::uint32_t>{boundedOrFull}));
+    EXPECT_TRUE(isClosed(boundedOrFull));
+    // No associative family contains both families of the paper.
+    EXPECT_TRUE(maximalSetsContaining(withoutZero | bounded).empty());
+    // The interval numbers contained in [0, inf], among them Omega = [0, inf]: 6 signs, an
+    // associative set, contained in exactly one maximal set. That set has 9 elements: the 6 and
+    // the signs of the interval numbers [-inf, b] with b >= 0. It is closed under the product.
+    EXPECT_EQ(std::popcount(nonnegative), 6);
+    EXPECT_NE(good[nonnegative], 0);
+    EXPECT_EQ(std::popcount(nonnegativeOrFromMinusInfinity), 9);
+    EXPECT_EQ(maximalSetsContaining(nonnegative), (std::vector<std::uint32_t>{nonnegativeOrFromMinusInfinity}));
+    EXPECT_TRUE(isClosed(nonnegativeOrFromMinusInfinity));
+    // The mirror image of that set is not associative: the product of two negative numbers is
+    // positive, and the counterexample of Proposition 5.5 consists of 0, -inf and -1.
+    const std::uint32_t nonpositive = maskOf([](const IntervalNumber& s) { return s.getX1() <= 0.0; });
+    EXPECT_EQ(std::popcount(nonpositive), 6);
+    EXPECT_EQ(good[nonpositive], 0);
+}
+
 // Negation and multiplication (paper Proposition 5.12; lean/IntervalNumbers/Assoc.lean). Lean
 // proves that (-I) * J = -(I * J) when no endpoint of I is 0, or no endpoint of J is infinite
 // (`neg_mul_eq`), and that the law fails outside that hypothesis (`neg_mul_ne`): the corner
@@ -2603,6 +2908,63 @@ TEST(IntervalNumber, Formalization_NegationCommutesWithMultiplicationUnderItsHyp
     }
     EXPECT_EQ(underHypothesis, 693u);
     EXPECT_EQ(outside, 91u);
+}
+
+// Invertible elements (paper Proposition 5.14; lean/IntervalNumbers/Inverses.lean). A product of
+// interval numbers is the identity [1, 1] only for the point intervals of a nonzero real and of
+// its reciprocal (`mul_eq_point_one_iff`), and a sum is the neutral element [0, 0] only for the
+// point intervals of a real and of its negative (`add_eq_point_zero_iff`).
+
+TEST(IntervalNumber, Formalization_OnlyRealPointsAreInvertible)
+{
+    // The grid values and the points 1/2 and -1/2, so that 2 and -2 have their reciprocals among
+    // the values; every product and every sum is exact.
+    std::vector<double> values(kGrid.begin(), kGrid.end());
+    values.push_back(0.5);
+    values.push_back(-0.5);
+    std::vector<IntervalNumber> intervals;
+    for (double x0 : values)
+    {
+        for (double x1 : values)
+        {
+            if (x0 <= x1)
+            {
+                intervals.emplace_back(x0, x1);
+            }
+        }
+    }
+
+    const IntervalNumber one{1.0};
+    const IntervalNumber zero{0.0};
+    std::size_t pairs = 0u;
+    std::size_t products = 0u;
+    std::size_t sums = 0u;
+    for (const IntervalNumber& a : intervals)
+    {
+        for (const IntervalNumber& b : intervals)
+        {
+            const bool realPoints = a.getX0() == a.getX1() && b.getX0() == b.getX1() &&
+                                    std::isfinite(a.getX0()) && std::isfinite(b.getX0());
+            const bool inverseForTheProduct = realPoints && a.getX0() * b.getX0() == 1.0;
+            const bool inverseForTheSum = realPoints && a.getX0() + b.getX0() == 0.0;
+            EXPECT_EQ(a * b == one, inverseForTheProduct) << a.toString() << " * " << b.toString();
+            EXPECT_EQ(a + b == zero, inverseForTheSum) << a.toString() << " + " << b.toString();
+            products += inverseForTheProduct ? 1u : 0u;
+            sums += inverseForTheSum ? 1u : 0u;
+            ++pairs;
+        }
+    }
+    // 9 values give 45 interval numbers and 2025 pairs. The product is [1, 1] for the 6 pairs
+    // (r, 1/r) with r in {-2, -1, -1/2, 1/2, 1, 2}; the sum is [0, 0] for the 7 pairs (r, -r)
+    // with r real.
+    EXPECT_EQ(pairs, 2025u);
+    EXPECT_EQ(products, 6u);
+    EXPECT_EQ(sums, 7u);
+
+    // No infinite point has an inverse, and -I is an additive inverse of I only for a real point.
+    EXPECT_EQ(IntervalNumber(INF) * zero, IntervalNumber(0.0, INF));
+    EXPECT_EQ(IntervalNumber(INF) + IntervalNumber(-INF), IntervalNumber(-INF, INF));
+    EXPECT_EQ(IntervalNumber(0.0, 1.0) + (-IntervalNumber(0.0, 1.0)), IntervalNumber(-1.0, 1.0));
 }
 
 // ---------------------------------------------------------------------
@@ -3014,6 +3376,81 @@ TEST(IntervalNumber, Conformance_RandomPowersAgreeWithTheCornerFormula)
     // non-negative exponent, or a point integer exponent with a base avoiding 0), so about 8700.
     EXPECT_GT(compared, 8000u);
     EXPECT_GT(undefined, 5000u);
+}
+
+TEST(IntervalNumber, Conformance_RandomSignsDecideAssociativity)
+{
+    // Proposition 5.13 on random triples in which infinite and zero endpoints are frequent: each
+    // endpoint is -inf, 0 or +inf with probability 1/5 each, and a value of `exactValues()`
+    // otherwise. The sign is a homomorphism for the product (`sgnI_mul`), and a triple is
+    // associative exactly when the triple of its signs is (`mul_assoc_iff_sgnI`). The products of
+    // three finite endpoints are exact, so the comparisons are exact.
+    std::mt19937_64 rng(5u);
+    const auto pickEndpoint = [&rng]() -> double {
+        const std::size_t kind = rng() % 5u;
+        if (kind == 0u)
+        {
+            return -INF;
+        }
+        if (kind == 1u)
+        {
+            return 0.0;
+        }
+        if (kind == 2u)
+        {
+            return INF;
+        }
+        return exactValues()[rng() % exactValues().size()];
+    };
+    const auto pick = [&pickEndpoint]() {
+        const double a = pickEndpoint();
+        const double b = pickEndpoint();
+        return IntervalNumber(std::min(a, b), std::max(a, b));
+    };
+    std::size_t runs = 0u;
+    std::size_t notAssociative = 0u;
+    for (std::size_t run = 0u; run < 20000u; ++run)
+    {
+        const IntervalNumber i = pick();
+        const IntervalNumber j = pick();
+        const IntervalNumber k = pick();
+        const IntervalNumber si = signOf(i);
+        const IntervalNumber sj = signOf(j);
+        const IntervalNumber sk = signOf(k);
+        EXPECT_TRUE(sameInterval(signOf(i * j), si * sj))
+            << run << ": " << i.toString() << " * " << j.toString();
+        const bool associative = sameInterval((i * j) * k, i * (j * k));
+        EXPECT_EQ(associative, sameInterval((si * sj) * sk, si * (sj * sk)))
+            << run << ": (" << i.toString() << " * " << j.toString() << ") * " << k.toString();
+        notAssociative += associative ? 0u : 1u;
+        ++runs;
+    }
+    EXPECT_EQ(runs, 20000u);
+    // About 7 % of the triples of this distribution are not associative (1466 with this seed),
+    // so both outcomes of the comparison are exercised.
+    EXPECT_GT(notAssociative, 1000u);
+    EXPECT_LT(notAssociative, 19000u);
+}
+
+// ---------------------------------------------------------------------
+// The header in two translation units. SecondTranslationUnit.cpp includes IntervalNumber.hpp as
+// well, and the program links because the functions that the header defines outside the class
+// are inline. The function declared here is defined in that file and uses all nine of them.
+// ---------------------------------------------------------------------
+
+IntervalNumber evaluatedInSecondTranslationUnit(const IntervalNumber& a, const IntervalNumber& b);
+
+TEST(IntervalNumber, HeaderOnly_IsUsableFromTwoTranslationUnits)
+{
+    const IntervalNumber a{1.0, 2.0};
+    const IntervalNumber b{2.0, 4.0};
+    const IntervalNumber here =
+        join(abs(2.0 * a + 1.0 / b), meet(pow(a, 2.0), pow(a, IntervalNumber(2.0)))) - (1.0 - b) + (1.0 + a);
+
+    EXPECT_EQ(evaluatedInSecondTranslationUnit(a, b), here);
+    // 2a = [2, 4] and 1/b = [1/4, 1/2] add up to [9/4, 9/2]; a^2 = [1, 4]; the join is [1, 9/2];
+    // subtracting 1 - b = [-3, -1] gives [2, 15/2], and adding 1 + a = [2, 3] gives [4, 21/2].
+    EXPECT_EQ(here, IntervalNumber(4.0, 10.5));
 }
 
 int main(int argc, char** argv)

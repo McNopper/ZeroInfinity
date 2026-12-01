@@ -636,6 +636,9 @@ public:
 
 };
 
+// The functions below are defined outside the class. They are inline, so that the header can be
+// included in more than one translation unit (SecondTranslationUnit.cpp does so).
+
 /**
  * Global multiplication operator (scalar * interval).
  * 
@@ -643,7 +646,7 @@ public:
  * @param other Interval
  * @return Resulting interval
  */
-IntervalNumber operator*(double x, const IntervalNumber& other) noexcept
+inline IntervalNumber operator*(double x, const IntervalNumber& other) noexcept
 {
     return IntervalNumber(x) * other;
 }
@@ -655,7 +658,7 @@ IntervalNumber operator*(double x, const IntervalNumber& other) noexcept
  * @param other Interval
  * @return Resulting interval
  */
-IntervalNumber operator+(double x, const IntervalNumber& other) noexcept
+inline IntervalNumber operator+(double x, const IntervalNumber& other) noexcept
 {
     return IntervalNumber(x) + other;
 }
@@ -667,7 +670,7 @@ IntervalNumber operator+(double x, const IntervalNumber& other) noexcept
  * @param other Interval
  * @return Resulting interval
  */
-IntervalNumber operator-(double x, const IntervalNumber& other) noexcept
+inline IntervalNumber operator-(double x, const IntervalNumber& other) noexcept
 {
     return IntervalNumber(x) - other;
 }
@@ -679,7 +682,7 @@ IntervalNumber operator-(double x, const IntervalNumber& other) noexcept
  * @param other Interval
  * @return Resulting interval
  */
-IntervalNumber operator/(double x, const IntervalNumber& other) noexcept
+inline IntervalNumber operator/(double x, const IntervalNumber& other) noexcept
 {
     return IntervalNumber(x) / other;
 }
@@ -690,7 +693,7 @@ IntervalNumber operator/(double x, const IntervalNumber& other) noexcept
  * @param other Interval
  * @return Absolute value as interval
  */
-IntervalNumber abs(const IntervalNumber& other) noexcept
+inline IntervalNumber abs(const IntervalNumber& other) noexcept
 {
     return other.abs();
 }
@@ -702,7 +705,7 @@ IntervalNumber abs(const IntervalNumber& other) noexcept
  * @param b Second interval
  * @return Smallest interval number containing both
  */
-IntervalNumber join(const IntervalNumber& a, const IntervalNumber& b) noexcept
+inline IntervalNumber join(const IntervalNumber& a, const IntervalNumber& b) noexcept
 {
     return a.join(b);
 }
@@ -714,7 +717,7 @@ IntervalNumber join(const IntervalNumber& a, const IntervalNumber& b) noexcept
  * @param b Second interval
  * @return Intersection, or NaN if the intervals are disjoint
  */
-IntervalNumber meet(const IntervalNumber& a, const IntervalNumber& b) noexcept
+inline IntervalNumber meet(const IntervalNumber& a, const IntervalNumber& b) noexcept
 {
     return a.meet(b);
 }
@@ -727,7 +730,7 @@ IntervalNumber meet(const IntervalNumber& a, const IntervalNumber& b) noexcept
  * @param exponent Scalar exponent
  * @return Resulting interval
  */
-IntervalNumber pow(const IntervalNumber& base, double exponent) noexcept
+inline IntervalNumber pow(const IntervalNumber& base, double exponent) noexcept
 {
     return base.pow(IntervalNumber(exponent));
 }
@@ -739,7 +742,7 @@ IntervalNumber pow(const IntervalNumber& base, double exponent) noexcept
  * @param exponent Exponent interval
  * @return Resulting interval
  */
-IntervalNumber pow(const IntervalNumber& base, const IntervalNumber& exponent) noexcept
+inline IntervalNumber pow(const IntervalNumber& base, const IntervalNumber& exponent) noexcept
 {
     return base.pow(exponent);
 }
