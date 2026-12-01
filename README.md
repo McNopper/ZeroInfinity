@@ -116,9 +116,11 @@ lake lint --linters .unusedVariables,.deprecated   # lint pass; no warning
 The correspondence between the paper and the formalization is checked by
 a script: every numbered item of the paper is named in a Lean docstring,
 every Lean file, declaration and test the paper cites exists, the
-number of tests the paper states is the number of tests in the suite, and
+number of tests the paper states is the number of tests in the suite,
 every declaration that the Lean documentation, the README files and the
-test sources quote exists and is declared once.
+test sources quote exists and is declared once, every item and section of
+the paper that they name exists in the paper, and the numbers of tests and
+of theorems that the README files state are the actual ones.
 
 ```sh
 python lean/tools/check_citations.py

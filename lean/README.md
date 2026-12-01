@@ -95,19 +95,24 @@ It checks that every numbered item of the paper (read from `paper.aux`, so
 build the paper first) is named in a Lean docstring with its kind, that every
 Lean file, Lean declaration and test the paper cites exists, that the
 number of tests the paper states is the number of tests in the suite, and
-that every bibliography entry is cited. Two checks concern the texts other
+that every bibliography entry is cited. Four checks concern the texts other
 than the paper: every declaration, Lean file and test that the documentation
 comments of the library, the two README files and the test sources quote in
-backticks exists, and no name is declared twice in the library. A cited or
-quoted declaration must be declared in code; a mention in a comment does not
-count. The script exits with `0` and prints `OK` when everything agrees.
+backticks exists; no name is declared twice in the library; every numbered
+item and every section of the paper that the Lean sources, the README files
+and the test sources name exists in the paper, the item with the kind it is
+given; and the numbers of tests and of theorems that the README files state
+are those of the suite and of the library. A cited or quoted declaration
+must be declared in code; a mention in a comment does not count. The script
+exits with `0` and prints `OK` when everything agrees.
 
 Only the documentation comments of Lean count for the first check, the
 docstrings `/-- ... -/` and the module docstrings `/-! ... -/`; line comments,
 plain block comments, string literals and quoted names do not. The script
 reads the Lean sources with a small lexer for exactly these constructs; it is
 not a complete Lean parser, and its self-test lists the cases it handles,
-together with the cases of the two checks on quoted names and declarations:
+together with the cases of the checks on quoted names, declarations,
+references and counts:
 
 ```sh
 python lean/tools/check_citations.py --selftest
@@ -134,10 +139,10 @@ It exits with `0` and prints `OK` when the lexer agrees with Lean on every
 parsed file and the control is rejected. This is a differential test on
 the files it ran on, not a proof that the lexer is correct on all inputs.
 
-These results were obtained while proving the paper's content: the earlier
-version characterized `(ℐ, ·)` as a unital magma and left distributivity
-open. Asking the proof assistant which laws *do* hold produced
-`Algebra.lean` and `Distrib.lean`, now Section 5.3 of the paper.
+The results of Section 5.3 of the paper were obtained while proving its
+content: the earlier version characterized `(ℐ, ·)` as a unital magma and
+left distributivity open. Asking the proof assistant which laws *do* hold
+produced `Algebra.lean` and `Distrib.lean`.
 
 ## Findings that changed the paper
 
@@ -222,14 +227,17 @@ the sections named:
   states the first two in §4.5. A fourth, `|I · J| = |I| · |J|`, is proved
   as well (`AbsoluteValue.lean`), and the paper states it in §4.6.
 - A later review compared the paper's proof sketches with the Lean proofs
-  step by step. Two sketches contained a step that the Lean proof does not
+  step by step. Three sketches contained a step that the Lean proof does not
   take and that is false as stated: in the proof of Prop. 5.6, that an
   indeterminate pair of upper endpoints forces an indeterminate pair of
   lower endpoints (`I[0, ∞] + I[-∞, -∞]` has the first and not the second);
-  and in the corner lemma of Prop. 5.3, that an indeterminate sum at a point
-  of `I × J` makes `I` or `J` a point interval (`I[0, ∞] + I[-∞, 0]`). The
-  results are unaffected; the paper now gives the steps of the Lean proofs
-  (`add_closed`, `brackets_add`, `brackets_sub`).
+  in the corner lemma of Prop. 5.3, that an indeterminate sum at a point
+  of `I × J` makes `I` or `J` a point interval (`I[0, ∞] + I[-∞, 0]`); and
+  in the proof of Thm. 5.9, that a defined sum has the sign of one of its
+  summands (`1 + (-1)` has the sign of neither). The results are unaffected.
+  The paper now gives the steps of the Lean proofs for the first two
+  (`add_closed`, `brackets_add`, `brackets_sub`), and for the third a case
+  distinction over the factor, as in `Vlo_add_le` and `Vhi_addHi_le`.
 - The same review found that a question the paper called open, whether the
   interval numbers not containing `0` are the largest family on which
   multiplication is associative, is answered by classical interval
@@ -239,4 +247,4 @@ the sections named:
   cases from one statement, `mul_assoc_of_cornersDefined`: associativity
   holds when no corner of a product that occurs is an indeterminate pair.
   So a triple that is not associative has a factor containing `0` and an
-  unbounded factor; which of those triples are associative is open.
+  unbounded factor. Which of those triples are associative is not determined.
