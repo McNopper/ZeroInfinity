@@ -22,6 +22,13 @@ real values lies in it too (`IntervalNumber.sound_of_tendsto`). Inclusion monoto
 induction over the expression gives the statement for every composite expression. Nothing is
 claimed about the tightness of a composite expression.
 
+The first statement is the counterpart, for interval numbers, of the fundamental theorem of
+interval analysis: an inclusion-isotonic interval extension of a real function contains the range
+of the function over its interval arguments. Division is not inclusion-monotone here (Remark 5.4);
+`IntervalNumber.mem_div` needs the inclusion only for a point divisor other than `0`, where it
+holds (`div_mono`). A real number is chosen for every occurrence of a leaf, which includes the
+classical case of one value for all occurrences of a variable.
+
 ## Main declarations
 
 * `IntervalNumber.Expr`, `IntervalNumber.Pos`, `IntervalNumber.Valuation`,
