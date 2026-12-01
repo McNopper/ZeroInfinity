@@ -60,7 +60,8 @@ TOOLS_DIR = ROOT / "lean" / "tools"
 TEST_MAIN = ROOT / "test" / "src" / "main.cpp"
 # The files, other than the library, whose backticked names are checked (check 5).
 QUOTING_FILES = [ROOT / "README.md", ROOT / "lean" / "README.md", TEST_MAIN,
-                 ROOT / "test" / "src" / "IntervalNumber.hpp"]
+                 ROOT / "test" / "src" / "IntervalNumber.hpp",
+                 ROOT / "test" / "src" / "SecondTranslationUnit.cpp"]
 
 # Kind of a numbered item, by the prefix of its label, and the words that name
 # it in the formalization.
@@ -333,7 +334,8 @@ def unresolved(names, declared, files, tests, outside=frozenset()) -> list[str]:
 ## References to the paper in the texts other than the paper, and the counts they state.
 
 # The words that name the kind of a numbered item, with the kind: the prefix of the item's label
-# in the paper, and ``example`` for the examples, which the paper numbers by hand.
+# in the paper, and ``example`` for an example that the paper numbers by hand (it has none at
+# present, so that a reference to a numbered example is reported).
 _KIND_OF_WORD = {
     "Theorem": "thm", "Theorems": "thm", "Thm": "thm",
     "Proposition": "prop", "Propositions": "prop", "Prop": "prop", "Props": "prop",
