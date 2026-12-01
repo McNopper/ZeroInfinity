@@ -27,7 +27,10 @@ the greatest of the eight triple products, and the least and the greatest candid
 triple products: the hull is the hull of the set of the triple products, and that set does not
 depend on the bracketing (`mul_assoc_of_cornersDefined`). No corner is an indeterminate pair when
 no factor contains `0`, since then no endpoint is `0`, and when all factors are bounded, since
-then no endpoint is infinite; in both cases the products are of the same kind again.
+then no endpoint is infinite; in both cases the products are of the same kind again. The same
+holds when no endpoint of a factor is `0` (`mul_assoc_of_endpointsNeZero` in `AssocSign.lean`),
+and for every triple associativity is decided by the signs of the endpoints (Proposition 5.13,
+in that file).
 
 The file also proves the law of negation and multiplication, **Proposition 5.12** of the paper:
 `(-I) · J = -(I · J)` when no endpoint of `I` is `0` or no endpoint of `J` is infinite, and not

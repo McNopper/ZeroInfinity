@@ -15,7 +15,8 @@ statements they illustrate.
 * `IntervalNumber.cand_eq_four`: the classical corner formula of interval arithmetic (§4.1);
 * `IntervalNumber.smul_eq_of_ne_zero`, `IntervalNumber.zero_mul_eq`: scalar multiplication by a
   real, with the four subcases for the scalar `0` (§4.1);
-* `IntervalNumber.example_6_1`, `IntervalNumber.example_6_2`: the worked examples of §6.2.
+* `IntervalNumber.abs_zero_div_zero_add_top`, `IntervalNumber.top_div_top_add_top`: the two
+  worked examples of §6.2.
 -/
 
 open scoped IntervalNumber
@@ -113,13 +114,14 @@ theorem abs_zero_div_zero : abs (point 0 / point 0) = I[0, ∞] := by
   rw [div_point_zero]
   simp [mul_def, cand, V, recip, abs, point, ofPair]
 
-/-- **Example 6.1**: `|0 / 0| + ∞ = ∞`. -/
-theorem example_6_1 : abs (point 0 / point 0) + point ∞ = point ∞ := by
+/-- The first worked example of paper §6.2: `|0 / 0| + ∞ = ∞`. The indeterminate quotient is
+absorbed by the sum. -/
+theorem abs_zero_div_zero_add_top : abs (point 0 / point 0) + point ∞ = point ∞ := by
   rw [abs_zero_div_zero]
   simp [add_def, candAdd, Vadd, ofPair, point]
 
-/-- **Example 6.2**: `∞ / ∞ + ∞ = ∞`. -/
-theorem example_6_2 : point ∞ / point ∞ + point ∞ = point ∞ := by
+/-- The second worked example of paper §6.2: `∞ / ∞ + ∞ = ∞`. -/
+theorem top_div_top_add_top : point ∞ / point ∞ + point ∞ = point ∞ := by
   rw [top_div_top]
   simp [add_def, candAdd, Vadd, ofPair, point]
 

@@ -5,6 +5,7 @@ public import IntervalNumbers.Abs
 public import IntervalNumbers.Add
 public import IntervalNumbers.Algebra
 public import IntervalNumbers.Assoc
+public import IntervalNumbers.AssocSign
 public import IntervalNumbers.Basic
 public import IntervalNumbers.ClassicalForms
 public import IntervalNumbers.ClassicalLimits
@@ -13,6 +14,7 @@ public import IntervalNumbers.Distrib
 public import IntervalNumbers.Div
 public import IntervalNumbers.Embedding
 public import IntervalNumbers.Examples
+public import IntervalNumbers.Inverses
 public import IntervalNumbers.Limits
 public import IntervalNumbers.Mul
 public import IntervalNumbers.Pow
