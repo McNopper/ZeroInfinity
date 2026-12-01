@@ -32,8 +32,16 @@ The exit status is 0 when every check passes and 1 otherwise. The checks are:
 6. No duplicates. No name is declared twice in the library. Lean accepts a
    theorem that two files declare with the same statement; the count of
    theorems would count it twice.
+7. References to the paper. Every numbered item and every section of the paper
+   that the Lean sources (their comments included), the two README files and
+   the sources of the tests name exists in the paper, the item with the kind
+   it is given: ``Prop. 5.11`` is an error if 5.11 is a theorem, or if there
+   is no item 5.11.
+8. Counts in the README files. Every number of tests and every number of
+   theorems that the README files state is the number of tests in the suite,
+   respectively of theorems in the library.
 
-The comment lexer and the functions of checks 5 and 6 are tested on their own:
+The comment lexer and the functions of checks 5 to 8 are tested on their own:
 
     python3 lean/tools/check_citations.py --selftest
 
@@ -322,6 +330,95 @@ def unresolved(names, declared, files, tests, outside=frozenset()) -> list[str]:
     return missing
 
 
+## References to the paper in the texts other than the paper, and the counts they state.
+
+# The words that name the kind of a numbered item, with the kind: the prefix of the item's label
+# in the paper, and ``example`` for the examples, which the paper numbers by hand.
+_KIND_OF_WORD = {
+    "Theorem": "thm", "Theorems": "thm", "Thm": "thm",
+    "Proposition": "prop", "Propositions": "prop", "Prop": "prop", "Props": "prop",
+    "Definition": "def", "Definitions": "def", "Def": "def", "Defs": "def",
+    "Remark": "rem", "Remarks": "rem", "Rem": "rem",
+    "Example": "example", "Examples": "example",
+}
+KIND_NAMES = {"thm": "Theorem", "prop": "Proposition", "def": "Definition", "rem": "Remark",
+              "example": "Example", "section": "Section"}
+# One number, or several: `5.11 and 5.12`, `3.2, 3.3`, or the range `4.1–4.6`. A hyphen is a
+# range sign only without blanks around it, so that a minus sign in a formula is not one.
+_SEPARATOR = r"(?:\s*,\s*|\s+and\s+|\s*–\s*|-)"
+_ITEM_REFERENCE = re.compile(
+    r"\b(" + "|".join(sorted(_KIND_OF_WORD, key=len, reverse=True)) + r")\b\.?\s+("
+    r"\d+\.\d+(?:" + _SEPARATOR + r"\d+\.\d+)*)(?![0-9])")
+# After the first section, a further one is written with its sign or has a subsection number,
+# so that `§4.7, 274 pairs` names one section.
+_SECTION_REFERENCE = re.compile(
+    r"(?:§\s*|\bSections?\s+)("
+    r"\d+(?:\.\d+)?(?:" + _SEPARATOR + r"(?:§\s*\d+(?:\.\d+)?|\d+\.\d+))*)(?![0-9])")
+
+
+def _expand(numbers: str) -> list[str]:
+    """The numbers of a list such as ``5.11 and 5.12`` and of a range such as ``4.1–4.6``."""
+    result: list[str] = []
+    dash = False
+    for token in re.findall(r"\d+(?:\.\d+)?|–|-", numbers):
+        if token in ("–", "-"):
+            dash = True
+            continue
+        if dash and result:
+            first, last = result[-1].split("."), token.split(".")
+            if len(first) == len(last) and first[:-1] == last[:-1]:
+                result += [".".join(first[:-1] + [str(k)])
+                           for k in range(int(first[-1]) + 1, int(last[-1]))]
+        result.append(token)
+        dash = False
+    return result
+
+
+def paper_references(text: str) -> list[tuple[str, str]]:
+    """The references to the paper in a text, as pairs `(kind, number)` in the order of the
+    kinds: first the numbered items (kind ``thm``, ``prop``, ``def``, ``rem`` or ``example``),
+    then the sections (kind ``section``, written ``§5.4`` or ``Section 5.4``). A reference may
+    continue on the next line, also on the next line of a comment of C++."""
+    text = re.sub(r"\n[ \t]*//+[ \t]*", " ", text)
+    found = []
+    for m in _ITEM_REFERENCE.finditer(text):
+        found += [(_KIND_OF_WORD[m.group(1)], number) for number in _expand(m.group(2))]
+    for m in _SECTION_REFERENCE.finditer(text):
+        found += [("section", number) for number in _expand(m.group(1))]
+    return found
+
+
+def missing_references(references, items, sections, examples) -> list[tuple[str, str]]:
+    """Those of the `references` that the paper does not have: `items` maps the number of a
+    numbered item to its kind, `sections` and `examples` are the numbers of the sections and of
+    the examples."""
+    missing = []
+    for kind, number in references:
+        if kind == "section":
+            ok = number in sections
+        elif kind == "example":
+            ok = number in examples
+        else:
+            ok = items.get(number) == kind
+        if not ok:
+            missing.append((kind, number))
+    return missing
+
+
+def stated_counts(text: str) -> dict[str, list[int]]:
+    """The numbers of tests and of theorems that a README file states: ``145 tests``,
+    ``643 in total`` or ``643 different theorems``, and the numbers that begin the lines of the
+    list of axioms (``642 [propext, ...]``), which add up to the number of theorems."""
+    return {
+        "tests": [int(n) for n in
+                  re.findall(r"(\d+)\s+(?:Google\s+Test\s+unit\s+tests|tests)\b", text)],
+        "theorems": [int(n) for n in
+                     re.findall(r"(\d+)\s+(?:in\s+total|different\s+theorems)\b", text)],
+        "axiom lines": [int(n) for n in
+                        re.findall(r"^[ \t]*(\d+) \[[^\]\n]*\][ \t]*$", text, flags=re.M)],
+    }
+
+
 def selftest() -> int:
     """Check the comment lexer on cases with a known outcome."""
     cases = [
@@ -455,7 +552,70 @@ def selftest() -> int:
     if unresolved(["missing_name"], declared, files, tests, frozenset({"missing_name"})):
         failures.append("unresolved: a name listed as outside is reported")
 
-    total = len(cases) + len(declaration_cases) + len(quoted_cases) + len(resolve_cases) + 1
+    # The references to the paper that a text contains (check 7).
+    reference_cases = [
+        ("Prop. 5.11 and Thm. 6.1.", [("prop", "5.11"), ("thm", "6.1")], "abbreviated kinds"),
+        ("Propositions 5.11 and 5.12", [("prop", "5.11"), ("prop", "5.12")], "a list with `and`"),
+        ("Def. 3.2, 3.3 (interval numbers)", [("def", "3.2"), ("def", "3.3")], "a list with a comma"),
+        ("Def. 4.1–4.6 and Def. 4.6-4.7", [("def", f"4.{k}") for k in (1, 2, 3, 4, 5, 6, 6, 7)],
+         "ranges, with a dash and with a hyphen"),
+        ("Theorem 5.9 and Proposition 5.10", [("thm", "5.9"), ("prop", "5.10")],
+         "two kinds joined by `and`"),
+        ("**Proposition 5.12**, the counterexample of Proposition\n  5.5;",
+         [("prop", "5.12"), ("prop", "5.5")], "emphasis, and a number on the next line"),
+        ("    // the counterexample of Proposition\n    // 5.5 (paper §5.2)\n",
+         [("prop", "5.5"), ("section", "5.2")], "a number on the next line of a C++ comment"),
+        ("paper §4.7, Section 5.3, Sections 5.3 and 5.4, §4.5, §4.6", [("section", n) for n in
+         ("4.7", "5.3", "5.3", "5.4", "4.5", "4.6")], "sections"),
+        ("Section 7 of the paper (§4.7, 274 pairs)", [("section", "7"), ("section", "4.7")],
+         "a section without a subsection, and a number that is not a section"),
+        ("Examples 6.1, 6.2 and Remark 5.4", [("example", "6.1"), ("example", "6.2"), ("rem", "5.4")],
+         "examples and a remark"),
+        ("Lean 4 (v4.36.0), 20000 runs, the value 5.11, Def. 4.4 - 1.0 / y",
+         [("def", "4.4")], "numbers that are not references, and a minus sign"),
+        ("Proposition numbering, Theorems below, a Definition.", [], "kind words without a number"),
+    ]
+    for text, expected, name in reference_cases:
+        got = paper_references(text)
+        if got != expected:
+            failures.append(f"references, {name}: {got}, expected {expected}")
+
+    # Resolving references: the negative controls of check 7.
+    items = {"5.11": "prop", "6.1": "thm"}
+    sections = {"5", "5.4"}
+    examples = {"6.1"}
+    missing_cases = [
+        ([("prop", "5.11"), ("thm", "6.1"), ("section", "5.4"), ("section", "5"), ("example", "6.1")],
+         [], "items, sections and an example of the paper"),
+        ([("thm", "5.11")], [("thm", "5.11")], "an item of another kind"),
+        ([("prop", "5.13")], [("prop", "5.13")], "an item the paper does not have"),
+        ([("section", "5.9")], [("section", "5.9")], "a section the paper does not have"),
+        ([("example", "6.3")], [("example", "6.3")], "an example the paper does not have"),
+        ([("prop", "6.1")], [("prop", "6.1")], "the number of an example is not that of an item"),
+    ]
+    for references, expected, name in missing_cases:
+        got = missing_references(references, items, sections, examples)
+        if got != expected:
+            failures.append(f"missing references, {name}: {got}, expected {expected}")
+
+    # The counts that a README file states (check 8).
+    count_cases = [
+        ("a Google Test suite (145 tests); 145 Google Test unit tests",
+         {"tests": [145, 145], "theorems": [], "axiom lines": []}, "numbers of tests"),
+        ("one line per theorem, 643 in total:\n\n```text\n    642 [propext, Classical.choice, "
+         "Quot.sound]\n      1 [propext, Quot.sound]\n```\n\nthe lines are 643 different theorems.",
+         {"tests": [], "theorems": [643, 643], "axiom lines": [642, 1]},
+         "numbers of theorems and the list of axioms"),
+        ("20000 random interval numbers, 28 interval numbers, the number of tests, [0, 1]",
+         {"tests": [], "theorems": [], "axiom lines": []}, "numbers that are not counts"),
+    ]
+    for text, expected, name in count_cases:
+        got = stated_counts(text)
+        if got != expected:
+            failures.append(f"stated counts, {name}: {got}, expected {expected}")
+
+    total = (len(cases) + len(declaration_cases) + len(quoted_cases) + len(resolve_cases) + 1
+             + len(reference_cases) + len(missing_cases) + len(count_cases))
     for f in failures:
         print(f"FAIL  {f}")
     print(f"selftest: {total - len(failures)} of {total} cases pass")
@@ -579,6 +739,53 @@ def main() -> int:
     for name, where in sorted(twice.items()):
         failures.append(f"declared more than once: {name} "
                         f"({', '.join(f for f, k in where if k != 'field')})")
+
+    # 7. References to the paper outside the paper: the numbered items, with their kind, and the
+    #    sections that the Lean sources (comments included), the README files and the test
+    #    sources name.
+    paper_items = {number: kind for kind, number in items}
+    paper_sections = set(re.findall(
+        r"\\contentsline \{(?:sub)*section\}\{\\numberline \{([0-9.]+)\}", aux))
+    paper_examples = set(re.findall(r"\\paragraph\{Example~([0-9.]+)\.\}", tex))
+    referred = 0
+    referred_failures = 0
+    referring = [(f"lean/IntervalNumbers/{p.name}", s) for p, s in zip(lean_files, sources)]
+    referring += quoted_in[len(lean_files):]  # the README files and the sources of the tests
+    for where, text in referring:
+        references = sorted(set(paper_references(text)))
+        referred += len(references)
+        for kind, number in missing_references(references, paper_items, paper_sections,
+                                               paper_examples):
+            actual = paper_items.get(number)
+            failures.append(
+                f"{where} refers to {KIND_NAMES[kind]} {number}, which the paper does not have"
+                + (f" (its item {number} is a {KIND_NAMES[actual].lower()})"
+                   if actual and kind not in ("section", "example") else ""))
+            referred_failures += 1
+    print(f"7. items and sections of the paper named in the Lean sources, the README "
+          f"files and the tests: {referred}; all exist: {referred - referred_failures}")
+
+    # 8. The counts that the README files state.
+    stated_tests = stated_theorems = 0
+    for path in (ROOT / "README.md", ROOT / "lean" / "README.md"):
+        where = str(path.relative_to(ROOT)).replace("\\", "/")
+        counts = stated_counts(path.read_text(encoding="utf-8"))
+        stated_tests += len(counts["tests"])
+        stated_theorems += len(counts["theorems"])
+        for n in counts["tests"]:
+            if n != len(tests):
+                failures.append(f"{where} states {n} tests, the suite has {len(tests)}")
+        for n in counts["theorems"]:
+            if n != theorems:
+                failures.append(f"{where} states {n} theorems, the library has {theorems}")
+        if counts["axiom lines"] and sum(counts["axiom lines"]) != theorems:
+            failures.append(f"{where} lists the axioms of {sum(counts['axiom lines'])} theorems, "
+                            f"the library has {theorems}")
+    print(f"8. counts stated in the README files: {stated_tests} of tests, "
+          f"{stated_theorems} of theorems")
+    if not stated_tests or not stated_theorems:
+        failures.append("the README files state no number of tests, or no number of theorems: "
+                        "check 8 has nothing to compare")
 
     for f in failures:
         print(f"FAIL  {f}")
