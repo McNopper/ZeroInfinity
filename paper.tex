@@ -101,9 +101,15 @@ exponentiation) by an image-set hull on a stated admissible domain.
 The main algebraic results are that $(\Iset, \cdot)$ is a
 \emph{commutative} unital magma with identity $\inI{1,1}$---closed
 under multiplication, but neither associative on all of $\Iset$ (an
-explicit counterexample is given) nor monoidal, although it is
-associative whenever no factor contains $0$; that addition makes $\Iset$ a
-commutative monoid with identity $\inI{0,0}$; and that multiplication
+explicit counterexample is given) nor monoidal; that the associativity
+of a triple is decided by the signs of its endpoints
+(Proposition~\ref{prop:assoc-sign}), and the interval numbers not
+containing $0$ form a commutative monoid
+(Proposition~\ref{prop:assoc}); that addition makes $\Iset$ a
+commutative monoid with identity $\inI{0,0}$; that only the point
+intervals of real numbers have inverses, additive ones for all reals
+and multiplicative ones for the nonzero reals
+(Proposition~\ref{prop:inverses}); and that multiplication
 is \emph{sub-distributive} over addition,
 $I \cdot (J + K) \subseteq I \cdot J + I \cdot K$, while distributivity
 itself fails. Addition, subtraction, multiplication, reciprocal,
@@ -114,14 +120,13 @@ $\infty/\infty$, $0^0$, $1^\infty$, $\infty^0$, and the sign-reflected
 quotients of infinite points, which requires a signed zero in the
 division), the assigned interval is proved to be exactly the set of
 limits of the sequences fitting the form---sound and tight for the
-single form. Composite expressions are sound: the interval value of an
+single form. Composite expressions are sound, in the sense of the
+fundamental theorem of interval analysis: the interval value of an
 expression contains its real value for every choice of real numbers in
 its leaves (Theorem~\ref{thm:soundness}); no global tightness theorem
 for composite expressions is claimed. The hull of a power is attained
 at finitely many points, its corners and, where present, the points with
-base or exponent $0$ (Proposition~\ref{prop:corner}). The interval
-numbers not containing $0$ form a commutative monoid under
-multiplication (Proposition~\ref{prop:assoc}). Every numbered result is
+base or exponent $0$ (Proposition~\ref{prop:corner}). Every numbered result is
 machine-checked in Lean~4 with Mathlib. A C++ reference implementation
 with an accompanying unit-test suite is provided as a conformance
 artefact.
@@ -240,7 +245,8 @@ The main contributions of this work are:
     sequences fitting it (Theorem~\ref{thm:limit-sets}). This includes
     the quotients of infinite point intervals, which is what forces a
     signed zero into the division (Definition~\ref{def:division}).
-  \item A soundness theorem for composite expressions
+  \item A soundness theorem for composite expressions, the counterpart
+    of the fundamental theorem of interval analysis
     (Theorem~\ref{thm:soundness}), a corner formula for the power,
     which shows that the hull endpoints are attained and reduces a
     power to at most nine values of its value map
@@ -336,7 +342,7 @@ This section situates the contribution within three relevant research
 strands: interval arithmetic, extended real numbers, and the classical
 theory of indeterminate forms.
 
-\subsection{Interval Arithmetic}
+\subsection{Interval Arithmetic}\label{sec:interval-arithmetic}
 
 Classical interval arithmetic was established by Moore's dissertation
 and monograph~\cite{Moore1966}; earlier, independent formulations are
@@ -439,7 +445,10 @@ substantive respects.
     Proposition~\ref{prop:monotone} proves inclusion monotonicity for
     all basic operations, together with its exact obstruction, the
     single divisor $\inI{0,0}$
-    (Remark~\ref{rem:recip-nonmono}).
+    (Remark~\ref{rem:recip-nonmono}). Inclusion isotonicity is the
+    hypothesis of the fundamental theorem of interval
+    analysis~\cite[Theorem~5.1]{Moore2009};
+    Theorem~\ref{thm:soundness} is its counterpart here.
 \end{enumerate}
 
 \subsection{Extended Real Numbers}
@@ -461,8 +470,8 @@ context-dependent and do not constitute a unified algebraic theory.
 The classification of indeterminate forms~\cite{Apostol1974} has been
 studied extensively in calculus and real analysis. The present work
 does not dispute the classical categorization; rather, it provides a
-unified algebraic framework for manipulating these forms once they are
-expressed as interval numbers.
+unified algebraic framework for manipulating these forms as interval
+numbers.
 
 \subsection{Positioning of This Work}
 
@@ -492,9 +501,9 @@ with Mathlib (Section~\ref{sec:formalization}).
 %====================================================================
 \section{Interval Numbers: Formal Definition}\label{sec:interval-numbers}
 
-This section first fixes the arithmetic of the extended real line,
-then introduces interval numbers as formal mathematical objects, and
-finally states the foundation rules that govern indeterminate forms.
+This section fixes the arithmetic of the extended real line,
+introduces interval numbers as formal mathematical objects, and
+states the foundation rules that govern indeterminate forms.
 
 \subsection{Preliminaries: Arithmetic in \texorpdfstring{$\Rext$}{R-bar}}
 
@@ -2988,12 +2997,29 @@ set $\mathcal{S}(I, E)$ or in its hull.
 contains $t(r_n)$ for every $n$; so it contains their limit.
 \end{proof}
 
-Theorem~\ref{thm:soundness} is the soundness property of interval
-arithmetic, here for the extended real line and the conventions of this
-paper. It is not a statement about limits of the operation's inputs, so
-the intermediate sequences need not converge. It says nothing about
-tightness: $t(\mathcal{I})$ contains the real values, but it need not be
-the set of their limits (Limitation~4). The theorem is exercised by the
+Part~(i) is the counterpart, for interval numbers, of the
+\emph{fundamental theorem of interval analysis}: an inclusion-isotonic
+interval extension of a real function contains the range of the
+function over its interval arguments~\cite[Theorem~5.1]{Moore2009}.
+That theorem requires the arguments to lie in the domain of the
+function, so it does not reach a singular point or an indeterminate
+form; containment-set theory extends it to enclosures of containment
+sets~\cite[Section~4.8.4]{HansenWalster2004}. Here the interval value
+encloses the real value wherever both are defined, with two differences
+from the classical argument. Division is not inclusion-monotone
+(Remark~\ref{rem:recip-nonmono}); the proof uses the inclusion only
+for a point divisor $\inI{b,b}$ with $b \ne 0$, where it holds. And a
+real number is chosen for every occurrence of a leaf, which includes
+the classical case of one value for all occurrences of a variable. The
+interval value does not enclose containment sets: by Rule~I the product
+of the points $0$ and $+\infty$ is $\inI{0,\infty}$, and its
+containment set is $[-\infty,+\infty]$
+(Section~\ref{sec:interval-arithmetic}).
+
+Part~(ii) is not a statement about limits of the operation's inputs, so
+the intermediate sequences need not converge. The theorem says nothing
+about tightness: $t(\mathcal{I})$ contains the real values, but it need
+not be the set of their limits (Limitation~4). It is exercised by the
 C++ tests whose names begin with \texttt{Soundness\_\ab}.
 
 \subsection{Worked Limits Justifying Selected Intervals}\label{sec:worked-limits}
