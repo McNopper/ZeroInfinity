@@ -38,10 +38,12 @@ of the sequences fitting the form. The reduction formulas for integer
 exponents and the admissible domain of exponentiation are proved in Lean
 as well, and so are the soundness of every composite expression, the
 corner formula of the power, associativity of multiplication on the
-interval numbers that do not contain $0$, and the extent to which
+interval numbers that do not contain $0$, a criterion that decides the
+associativity of every triple by the signs of its endpoints, the
+elements that have an inverse, and the extent to which
 negation commutes with multiplication: every numbered result of the
 paper is machine-checked. A C++ reference implementation (C++23) with a
-Google Test suite (145 tests) is provided as a conformance artefact.
+Google Test suite (150 tests) is provided as a conformance artefact.
 
 ## The paper
 
@@ -99,6 +101,19 @@ addition,
   general, as the conformance tests had assumed before they refuted it;
   at point intervals the failure is the counterexample of Proposition
   5.5;
+- `AssocSign.lean` proves the paper's Proposition 5.13: the sign of an
+  interval number, the interval number of the signs $-\infty, -1, 0, 1,
+  +\infty$ of its endpoints, is a homomorphism for the product, and a
+  triple is associative exactly when the triple of its signs is. So
+  associativity is a question about $15^3 = 3375$ triples of signs, of
+  which 326 are not associative, and there are exactly seven maximal
+  families on which multiplication is associative; the two counts are
+  enumerations in the tests. One of the seven, the interval numbers no
+  endpoint of which is $0$, is proved to be a commutative monoid, so a
+  triple that is not associative has a factor with an endpoint $0$;
+- `Inverses.lean` proves the paper's Proposition 5.14: only the point
+  intervals of the nonzero reals have a multiplicative inverse, and only
+  those of the reals an additive one;
 - `ComplexForm.lean` proves the reason the paper gives for not extending
   the framework to the complex numbers: every complex number is a limit
   of $z_n w_n$ with $z_n \to 0$ and $w_n \to +\infty$.
@@ -137,12 +152,16 @@ findings that changed the paper.
 ## Reference implementation
 
 The C++ reference implementation lives in [`test/`](test/) and provides an
-`IntervalNumber` class plus 145 Google Test unit tests verifying the
+`IntervalNumber` class plus 150 Google Test unit tests verifying the
 operations and identities stated in the paper: exhaustively on the 28
 interval numbers with endpoints in $\{-\infty, -2, -1, 0, 1, 2, +\infty\}$,
 and on 20000 random interval numbers per family of laws, drawn with a
 fixed seed from endpoints on which the arithmetic of `double` is exact.
-Every law the tests assert is proved in Lean.
+Every law the tests assert is proved in Lean. Two results of the paper are
+enumerations that the tests carry out and Lean does not: the number of
+triples of signs that are not associative, and the maximal associative sets
+of signs (both after Proposition 5.13). The class is a single header; the
+suite is built from two translation units that include it.
 
 ```bash
 cd test

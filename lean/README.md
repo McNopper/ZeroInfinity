@@ -32,17 +32,17 @@ lake env lean /tmp/Axioms.lean \
   | sed -E 's/.*depends on axioms: //' | sort | uniq -c
 ```
 
-At the time of writing, the output is one line per theorem, 643 in total:
+At the time of writing, the output is one line per theorem, 683 in total:
 
 ```text
-    642 [propext, Classical.choice, Quot.sound]
+    682 [propext, Classical.choice, Quot.sound]
       1 [propext, Quot.sound]
 ```
 
 Every theorem depends only on `propext`, `Classical.choice` and
 `Quot.sound`, the standard axioms of Lean (one theorem, `not_even_of_odd`,
 does not use `Classical.choice` and lists the other two). No name is
-declared twice, so the lines are 643 different theorems.
+declared twice, so the lines are 683 different theorems.
 
 ## What is proved
 
@@ -69,13 +69,16 @@ declared twice, so the lines are 643 different theorems.
 | Prop. 5.10 (distributivity fails) | proved | `Distrib.lean` |
 | Prop. 5.11 (**associativity away from zero**: `(P · Q) · K = P · (Q · K)` when no factor contains `0`; the interval numbers not containing `0` form a `CommMonoid`) | proved (`mul_assoc_of_notMem_zero`, `WithoutZero`) | `Assoc.lean` |
 | Prop. 5.12 (**negation and multiplication**: `(-I) · J = -(I · J)` when no endpoint of `I` is `0` or no endpoint of `J` is infinite; not in general: `I[0, 2] · I[-∞, -1]` is a counterexample, and at point intervals the failure is the counterexample of Prop. 5.5) | proved (`neg_mul_eq`, `neg_mul_ne`, `neg_mul_ne_point`) | `Monotone.lean`, `Assoc.lean` |
+| Prop. 5.13 (**associativity is decided by signs**: the sign `σ` of an interval number is the interval number of the signs `-∞, -1, 0, 1, ∞` of its endpoints; `σ(I · J) = σ(I) · σ(J)`, and `(P · Q) · K = P · (Q · K)` exactly when the triple of the signs is associative, so whether a triple is associative depends only on its signs) | proved (`sgnI_mul`, `mul_assoc_iff_sgnI`, `mul_assoc_iff_of_sgnI_eq`) | `AssocSign.lean` |
+| Prop. 5.14 (**invertible elements**: `I · J = I[1, 1]` only for the point intervals of a real `r ≠ 0` and of `r⁻¹`, and `I + J = I[0, 0]` only for the point intervals of a real `r` and of `-r`) | proved (`mul_eq_point_one_iff`, `add_eq_point_zero_iff`) | `Inverses.lean` |
 | Not a numbered item. §4.5, "The reciprocal as an inverse": `1 / (1 / J) = J` and `I ≤ (I ÷ J) · J` for a divisor that avoids `0` and is not an infinite point; §4.6: `\|I · J\| = \|I\| · \|J\|`; and `\|-I\| = \|I\|` | proved (`recip_recip`, `le_div_mul`; `abs_mul`; `abs_neg`) | `Reciprocal.lean`, `AbsoluteValue.lean`, `Algebra.lean` |
 | Not a numbered item. §5.4, "Bounded interval numbers": `(P · Q) · K = P · (Q · K)` when `P`, `Q` and `K` have finite endpoints, so that associativity can fail only for a triple with a factor containing `0` and an unbounded factor | proved (`mul_assoc_of_bounded`, with `bounded_mul`; both cases from `mul_assoc_of_cornersDefined`) | `Assoc.lean` |
+| Not a numbered item. §5.4, after Prop. 5.13: `(P · Q) · K = P · (Q · K)` when no endpoint of `P`, `Q` and `K` is `0`; these interval numbers are closed under multiplication and form a `CommMonoid` that contains the one of Prop. 5.11, so a triple that is not associative has a factor with an endpoint `0` | proved (`mul_assoc_of_endpointsNeZero`, `endpointsNeZero_mul`, `WithoutZeroEndpoint`; from `mul_assoc_of_cornersDefined`) | `AssocSign.lean` |
 | Thm. 6.1 (limit sets of the classical forms: `L(0/0) = L(∞ - ∞) = [-∞, ∞]`, `L(∞/∞) = L((-∞)/(-∞)) = [0, ∞]`, `L(∞/(-∞)) = L((-∞)/∞) = [-∞, 0]`, `L(0⁰) = L(1^±∞) = L(∞⁰) = [0, ∞]`, `L((-∞)⁰) = {1}`; the two products are Prop. 3.5) | proved | `ClassicalLimits.lean` |
 | Thm. 6.2 (**soundness of composite expressions**: the interval value of an expression over `+, -, ·, ÷, \|·\|` and an admissible power contains its real value, and the limits of the real values; the real value is chosen per occurrence of a leaf, so two occurrences of one interval number may carry different values) | proved (`Valuation`, `Expr`, `ival`, `rval`, `sound`, `sound_of_tendsto`) | `Soundness.lean` |
 | §6.1 sign-reflection identity, §6.3 table of classical forms | proved | `ClassicalForms.lean` |
 | §4.1 reduction to the classical formula, scalar multiplication | proved | `Examples.lean` |
-| Examples 6.1, 6.2 | proved | `Examples.lean` |
+| §6.2, the two worked examples `\|0 / 0\| + ∞ = ∞` and `∞ / ∞ + ∞ = ∞` | proved (`abs_zero_div_zero_add_top`, `top_div_top_add_top`) | `Examples.lean` |
 | §7.3, complex numbers: every complex number is a limit of `zₙ wₙ` with `zₙ → 0` and the real `wₙ → +∞` | proved (`tendsto_zero_mul_infty`) | `ComplexForm.lean` |
 
 No item of the paper is left unproved. The paper's inline numerical examples
@@ -247,4 +250,30 @@ the sections named:
   cases from one statement, `mul_assoc_of_cornersDefined`: associativity
   holds when no corner of a product that occurs is an indeterminate pair.
   So a triple that is not associative has a factor containing `0` and an
-  unbounded factor. Which of those triples are associative is not determined.
+  unbounded factor.
+- Enumerations in the review's model of the definitions then suggested that
+  whether a triple is associative depends only on the signs of its
+  endpoints, the infinities being signs of their own. `AssocSign.lean`
+  proves it (Prop. 5.13): the sign is a homomorphism for the product
+  (`sgnI_mul`), and a triple is associative exactly when the triple of its
+  signs is (`mul_assoc_iff_sgnI`). So associativity is a question about the
+  `15³ = 3375` triples of signs, of which 326 are not associative, and a
+  family of interval numbers is associative exactly when the set of its
+  signs is: there are exactly seven maximal families on which
+  multiplication is associative. The two counts are enumerations in C++
+  tests, not Lean theorems. For one of the seven, associativity is proved
+  in Lean directly: the interval numbers no endpoint of which is `0` are
+  closed under multiplication (`endpointsNeZero_mul`) and associative
+  (`mul_assoc_of_endpointsNeZero`), a commutative monoid that contains the
+  one of Prop. 5.11. So those of Prop. 5.11 are not maximal, and a triple
+  that is not associative has a factor with an endpoint `0`.
+- The paper's table of limitations said of multiplicative inverses only
+  that intervals containing `0` strictly have none, and of additive ones
+  that `-I` need not be one. `Inverses.lean` proves the exact statements
+  (Prop. 5.14): only the point intervals of the nonzero reals have a
+  multiplicative inverse, and only those of the reals an additive one
+  (`mul_eq_point_one_iff`, `add_eq_point_zero_iff`).
+- The two worked examples of the paper's §6.2 carried the numbers 6.1 and
+  6.2, which Theorems 6.1 and 6.2 carry as well. They are not numbered any
+  more, and their theorems are named after their statements
+  (`abs_zero_div_zero_add_top`, `top_div_top_add_top`).
