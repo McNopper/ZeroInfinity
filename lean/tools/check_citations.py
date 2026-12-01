@@ -15,16 +15,25 @@ The exit status is 0 when every check passes and 1 otherwise. The checks are:
    documentation comments of Lean count: docstrings ``/-- ... -/`` and module
    docstrings ``/-! ... -/``. Line comments, plain block comments and the
    contents of string literals do not.
-2. Citations. Every Lean file and every Lean declaration that the paper cites in
-   ``\\texttt{...}`` exists in ``lean/IntervalNumbers``; every test that the
-   paper cites by name exists in ``test/src/main.cpp`` (a cited name ending in
-   an underscore names the family of tests with that prefix).
+2. Citations. Every Lean file that the paper cites in ``\\texttt{...}`` exists,
+   every Lean declaration that it cites is declared in ``lean/IntervalNumbers``
+   (declared in code: a mention in a comment does not count), and every test
+   that it cites by name exists in ``test/src/main.cpp`` (a cited name ending
+   in an underscore names the family of tests with that prefix).
 3. Test count. Every number of tests that the paper states equals the number of
    ``TEST(...)`` definitions.
 4. Bibliography. Every entry of the bibliography is cited, every citation has
    an entry, and no entry appears twice.
+5. Quoted names. Every name that the documentation comments of the library, the
+   two README files and the sources of the tests quote in backticks exists, if
+   it is a qualified name of the library (``IntervalNumber.x``), a Lean file
+   (``X.lean``) or a name in snake case (``a_b``): as a declaration of the
+   library, a file, or a test.
+6. No duplicates. No name is declared twice in the library. Lean accepts a
+   theorem that two files declare with the same statement; the count of
+   theorems would count it twice.
 
-The comment lexer is tested on its own:
+The comment lexer and the functions of checks 5 and 6 are tested on their own:
 
     python3 lean/tools/check_citations.py --selftest
 
@@ -39,7 +48,11 @@ ROOT = Path(__file__).resolve().parents[2]
 PAPER_TEX = ROOT / "paper.tex"
 PAPER_AUX = ROOT / "paper.aux"
 LEAN_DIR = ROOT / "lean" / "IntervalNumbers"
+TOOLS_DIR = ROOT / "lean" / "tools"
 TEST_MAIN = ROOT / "test" / "src" / "main.cpp"
+# The files, other than the library, whose backticked names are checked (check 5).
+QUOTING_FILES = [ROOT / "README.md", ROOT / "lean" / "README.md", TEST_MAIN,
+                 ROOT / "test" / "src" / "IntervalNumber.hpp"]
 
 # Kind of a numbered item, by the prefix of its label, and the words that name
 # it in the formalization.
@@ -49,8 +62,13 @@ KINDS = {
     "thm": r"Theorem|Thm\.",
     "rem": r"Remark|Rem\.",
 }
-# Names the paper cites that are neither a declaration of the library nor a file.
-OUTSIDE = {"propext", "Classical.choice", "Quot.sound", "lake", "sorry", "none", "mathlib4"}
+# Names the paper cites that are neither a declaration of the library nor a file: the axioms
+# and keywords of Lean, the build tool, and two classes of Mathlib.
+OUTSIDE = {"propext", "Classical.choice", "Quot.sound", "lake", "sorry", "none", "mathlib4",
+           "CommMonoid", "AddCommMonoid"}
+# Names in snake case that the documentation quotes and that are not declarations of the
+# library: none at present. A name of Mathlib quoted without its namespace would go here.
+QUOTED_OUTSIDE: frozenset[str] = frozenset()
 
 
 ## The comment lexer of Lean, as far as the checks need it.
@@ -149,6 +167,60 @@ def _block_comment_end(text: str, i: int) -> int:
     return j
 
 
+def _scan(text: str) -> list[tuple[str, int, int]]:
+    """The regions `(kind, start, end)` of a Lean source that are not code, in order.
+
+    The kinds are ``doc`` (docstrings ``/-- ... -/`` and module docstrings ``/-! ... -/``),
+    ``comment`` (line comments and plain block comments), ``string`` (string literals and raw
+    string literals), ``char`` (character literals) and ``name`` (quoted names ``«...»``).
+    Block comments nest as in Lean. The lexer knows the constructs listed in ``selftest``;
+    it is not a complete Lean parser.
+    """
+    regions = []
+    i = 0
+    while i < len(text):
+        c = text[i]
+        if text.startswith("/--", i) or text.startswith("/-!", i):
+            end = _block_comment_end(text, i)
+            regions.append(("doc", i, end))
+            i = end
+        elif text.startswith("/-", i):
+            end = _block_comment_end(text, i)
+            regions.append(("comment", i, end))
+            i = end
+        elif text.startswith("--", i):
+            newline = text.find("\n", i)
+            end = len(text) if newline < 0 else newline + 1
+            regions.append(("comment", i, end))
+            i = end
+        elif c == '"':
+            end = _skip_string(text, i)
+            regions.append(("string", i, end))
+            i = end
+        elif c == "«":  # a quoted name; anything may stand between the guillemets
+            close = text.find("»", i + 1)
+            end = len(text) if close < 0 else close + 1
+            regions.append(("name", i, end))
+            i = end
+        elif c == "r" and (text.startswith('r"', i) or text.startswith("r#", i)):
+            if i > 0 and _identifier_char(text[i - 1]):
+                i += 1  # the `r` belongs to an identifier
+            else:
+                end = _skip_raw_string(text, i)
+                if end > i + 1:
+                    regions.append(("string", i, end))
+                i = end
+        elif c == "'" and not (i > 0 and _identifier_char(text[i - 1])):
+            end = _skip_char(text, i)
+            # a character literal; `x'`, `x?'` are identifiers, and `∑'` is a token
+            if end is not None:
+                regions.append(("char", i, end))
+            i = end if end is not None else i + 1
+        else:
+            i += 1
+    return regions
+
+
 def docstring_spans(text: str) -> list[tuple[int, int]]:
     """The spans `(start, end)` in characters of the documentation comments of a Lean source.
 
@@ -158,41 +230,96 @@ def docstring_spans(text: str) -> list[tuple[int, int]]:
     contents do not count; block comments nest as in Lean. The lexer knows the
     constructs listed in ``selftest``; it is not a complete Lean parser.
     """
-    spans = []
-    i = 0
-    while i < len(text):
-        c = text[i]
-        if text.startswith("/--", i) or text.startswith("/-!", i):
-            end = _block_comment_end(text, i)
-            spans.append((i, end))
-            i = end
-        elif text.startswith("/-", i):
-            i = _block_comment_end(text, i)
-        elif text.startswith("--", i):
-            newline = text.find("\n", i)
-            i = len(text) if newline < 0 else newline + 1
-        elif c == '"':
-            i = _skip_string(text, i)
-        elif c == "«":  # a quoted name; anything may stand between the guillemets
-            end = text.find("»", i + 1)
-            i = len(text) if end < 0 else end + 1
-        elif c == "r" and (text.startswith('r"', i) or text.startswith("r#", i)):
-            if i > 0 and _identifier_char(text[i - 1]):
-                i += 1  # the `r` belongs to an identifier
-            else:
-                i = _skip_raw_string(text, i)
-        elif c == "'" and not (i > 0 and _identifier_char(text[i - 1])):
-            end = _skip_char(text, i)
-            # a character literal; `x'`, `x?'` are identifiers, and `∑'` is a token
-            i = end if end is not None else i + 1
-        else:
-            i += 1
-    return spans
+    return [(a, b) for kind, a, b in _scan(text) if kind == "doc"]
 
 
 def docstrings(text: str) -> str:
     """The documentation comments of a Lean source, without code and other comments."""
     return "\n".join(text[a:b] for a, b in docstring_spans(text))
+
+
+def code(text: str) -> str:
+    """The code of a Lean source: comments, documentation comments, literals and quoted names
+    are replaced by blanks, so that a word in one of them is not taken for code. Line breaks
+    are kept."""
+    out = []
+    last = 0
+    for _, a, b in _scan(text):
+        out.append(text[last:a])
+        out.append("".join("\n" if ch == "\n" else " " for ch in text[a:b]))
+        last = b
+    out.append(text[last:])
+    return "".join(out)
+
+
+## Declarations of the library, and the names that the documentation quotes.
+
+# A declaration with a name: the keyword at the start of a line, after attributes and modifiers.
+_DECLARATION = re.compile(
+    r"^[ \t]*(?:@\[[^\]\n]*\][ \t]*)*"
+    r"(?:(?:private|protected|noncomputable|unsafe|partial|scoped|local)[ \t]+)*"
+    r"(theorem|lemma|def|abbrev|instance|structure|inductive|class|opaque|axiom)[ \t]+"
+    r"([A-Za-z_][A-Za-z0-9_'.!?]*)", re.M)
+# A field of a structure or a constructor of an inductive type, on its own line.
+_FIELD = re.compile(r"^[ \t]+(?:\|[ \t]*)?([A-Za-z_][A-Za-z0-9_']*)[ \t]*:", re.M)
+_QUOTED = re.compile(r"`([A-Za-z_][A-Za-z0-9_'.]*)`")
+NAMESPACE = "IntervalNumber."
+
+
+def declarations(text: str) -> list[tuple[str, str]]:
+    """The named declarations `(kind, name)` of a Lean source, in order. Only code counts: a
+    declaration that is mentioned in a comment or quoted in a string is not one. The fields of
+    a structure and the constructors of an inductive type are listed with the kind ``field``."""
+    source = code(text)
+    found = [(m.start(), m.group(1), m.group(2)) for m in _DECLARATION.finditer(source)]
+    result = []
+    for index, (start, kind, name) in enumerate(found):
+        result.append((kind, name))
+        if kind in ("structure", "inductive", "class"):
+            end = found[index + 1][0] if index + 1 < len(found) else len(source)
+            # the fields or constructors: the indented lines that follow the header
+            for line in source[start:end].split("\n")[1:]:
+                if line.strip() and not line[0].isspace():
+                    break
+                field = _FIELD.match(line)
+                if field:
+                    result.append(("field", field.group(1)))
+                    result.append(("field", f"{name}.{field.group(1)}"))
+    return result
+
+
+def quoted_names(text: str) -> list[str]:
+    """The identifiers quoted in backticks in a text that name something checkable: a qualified
+    name of the library (``IntervalNumber.x``), a Lean file (``X.lean``), or a name in snake case
+    (``a_b``). Names qualified by another namespace (``EReal.coe_mul``) belong to Mathlib or to
+    Lean and are left out, and so are plain words (variables such as ``x`` or ``I``)."""
+    names = []
+    for name in _QUOTED.findall(text):
+        if name.startswith(NAMESPACE) or name.endswith(".lean"):
+            names.append(name)
+        elif "." in name:
+            continue  # a name of another namespace, or a file that is not a Lean file
+        elif "_" in name:
+            names.append(name)
+    return names
+
+
+def unresolved(names, declared, files, tests, outside=frozenset()) -> list[str]:
+    """Those of the quoted `names` that are neither a declaration of the library (`declared`),
+    nor a Lean file (`files`), nor a test (`tests`), nor listed in `outside`."""
+    missing = []
+    for name in names:
+        if name in outside:
+            continue
+        if name.endswith(".lean"):
+            ok = name in files
+        elif name.startswith(NAMESPACE):
+            ok = name[len(NAMESPACE):] in declared
+        else:
+            ok = name in declared or name in tests
+        if not ok:
+            missing.append(name)
+    return missing
 
 
 def selftest() -> int:
@@ -262,9 +389,76 @@ def selftest() -> int:
         if found != expected:
             failures.append(f"{name}: {'found' if found else 'not found'}, "
                             f"expected {'found' if expected else 'not found'}")
+
+    # The declarations of a source (checks 2, 5 and 6): `(source, expected names, case)`.
+    declaration_cases = [
+        ("theorem foo : True := trivial\n", ["foo"], "a theorem"),
+        ("@[simp] theorem foo_bar (x : Nat) : x = x := rfl\n", ["foo_bar"],
+         "an attribute on the same line"),
+        ("@[simp]\ntheorem foo : True := trivial\n", ["foo"], "an attribute on the line before"),
+        ("open Classical in\ndef f (x : Nat) : Nat := x\n", ["f"], "a definition after `open ... in`"),
+        ("noncomputable def g : Nat := 0\nprivate theorem h' : True := trivial\n", ["g", "h'"],
+         "modifiers, and a prime in the name"),
+        ("instance instFoo : Inhabited Nat := ⟨0⟩\ninstance : Inhabited Nat := ⟨0⟩\n",
+         ["instFoo"], "a named instance counts, an anonymous one has no name"),
+        ("-- theorem ghost : True := trivial\n", [], "a declaration in a line comment"),
+        ("/- theorem ghost : True := trivial -/\n", [], "a declaration in a block comment"),
+        ("/-- Use `ghost`:\ntheorem ghost : True := trivial\n-/\ntheorem real : True := trivial\n",
+         ["real"], "a declaration inside a docstring"),
+        ('def s := "\ntheorem ghost : True := trivial\n"\n', ["s"], "a declaration in a string"),
+        ("structure P where\n  /-- The first. -/\n  lo : Nat\n  hi : Nat\n\ndef q : Nat := 0\n",
+         ["P", "lo", "P.lo", "hi", "P.hi", "q"], "the fields of a structure"),
+        ("inductive E where\n  | leaf : Nat → E\n  | add : E → E → E\n\ntheorem t : True := trivial\n",
+         ["E", "leaf", "E.leaf", "add", "E.add", "t"], "the constructors of an inductive type"),
+        ("theorem a : True := by\n  have b : True := trivial\n  exact b\n", ["a"],
+         "a `have` inside a proof is not a field"),
+    ]
+    for text, expected, name in declaration_cases:
+        got = [n for _, n in declarations(text)]
+        if got != expected:
+            failures.append(f"declarations, {name}: {got}, expected {expected}")
+
+    # The names quoted in backticks that are checked (check 5).
+    quoted_cases = [
+        ("See `IntervalNumber.foo` and `IntervalNumber.bar_baz`.",
+         ["IntervalNumber.foo", "IntervalNumber.bar_baz"], "qualified names of the library"),
+        ("In `Pow.lean`, by `pow_eq_none_iff`.", ["Pow.lean", "pow_eq_none_iff"],
+         "a Lean file and a name in snake case"),
+        ("Variables `x`, `I`, the type `EReal`, the word `none`.", [], "plain words"),
+        ("Mathlib's `EReal.coe_mul` and `Classical.choice`; the file `paper.aux`.", [],
+         "names of other namespaces and other files"),
+        ("An expression `I[0, ∞]`, a formula `x₀ ≤ x₁`, a command `lake build`.", [],
+         "backticked text that is not an identifier"),
+    ]
+    for text, expected, name in quoted_cases:
+        got = quoted_names(text)
+        if got != expected:
+            failures.append(f"quoted names, {name}: {got}, expected {expected}")
+
+    # Resolving quoted names: the negative controls of check 5.
+    declared = {"foo": [], "bar_baz": [], "P.lo": []}
+    files = {"Pow.lean"}
+    tests = {"Suite_Case"}
+    resolve_cases = [
+        (["IntervalNumber.foo", "bar_baz", "Pow.lean", "Suite_Case", "IntervalNumber.P.lo"], [],
+         "declarations, a file and a test resolve"),
+        (["IntervalNumber.missing"], ["IntervalNumber.missing"], "a missing qualified name"),
+        (["missing_name"], ["missing_name"], "a missing name in snake case"),
+        (["Missing.lean"], ["Missing.lean"], "a missing Lean file"),
+        (["IntervalNumber.Suite_Case"], ["IntervalNumber.Suite_Case"],
+         "a test is not a declaration of the library"),
+    ]
+    for names, expected, name in resolve_cases:
+        got = unresolved(names, declared, files, tests)
+        if got != expected:
+            failures.append(f"unresolved, {name}: {got}, expected {expected}")
+    if unresolved(["missing_name"], declared, files, tests, frozenset({"missing_name"})):
+        failures.append("unresolved: a name listed as outside is reported")
+
+    total = len(cases) + len(declaration_cases) + len(quoted_cases) + len(resolve_cases) + 1
     for f in failures:
         print(f"FAIL  {f}")
-    print(f"selftest: {len(cases) - len(failures)} of {len(cases)} cases pass")
+    print(f"selftest: {total - len(failures)} of {total} cases pass")
     return 0 if not failures else 1
 
 
@@ -285,9 +479,15 @@ def main() -> int:
     aux = PAPER_AUX.read_text(encoding="utf-8")
     lean_files = sorted(LEAN_DIR.glob("*.lean"))
     sources = [p.read_text(encoding="utf-8") for p in lean_files]
-    lean = "\n".join(sources)
     documentation = "\n".join(docstrings(s) for s in sources)
     cpp = TEST_MAIN.read_text(encoding="utf-8")
+    file_names = {p.name for p in lean_files} | {p.name for p in TOOLS_DIR.glob("*.lean")}
+
+    # The declarations of the library, with the files that declare them.
+    declared: dict[str, list[tuple[str, str]]] = {}
+    for path, source in zip(lean_files, sources):
+        for kind, name in declarations(source):
+            declared.setdefault(name, []).append((path.name, kind))
 
     # 1. Numbered results are named in the formalization.
     items = re.findall(r"\\newlabel\{(def|prop|thm|rem):[^}]+\}\{\{([0-9.]+)\}", aux)
@@ -300,7 +500,7 @@ def main() -> int:
           f"named in a Lean docstring: {len(items) - len(missing)}")
     failures += [f"numbered item not named in any Lean docstring: {m}" for m in missing]
 
-    # 2. and 3. Citations.
+    # 2. Citations of the paper: a file, a declaration of the library, or a test.
     tests = re.findall(r"^TEST\(\s*\w+\s*,\s*(\w+)\s*\)", cpp, flags=re.M)
     cited = sorted({un_tex(c) for c in re.findall(r"\\texttt\{([^{}]*)\}", tex)})
     checked = 0
@@ -318,29 +518,27 @@ def main() -> int:
             if name == "README.md":
                 ok = (ROOT / "lean" / "README.md").exists()
             else:
-                ok = name in {p.name for p in lean_files}
+                ok = name in file_names
             if not ok:
                 failures.append(f"cited file does not exist: {name}")
-        else:
-            word = rf"(?<![A-Za-z0-9_]){re.escape(name)}(?![A-Za-z0-9_])"
-            if not re.search(word, lean):  # not a declaration: a test, or wrong
-                ok = (any(t.startswith(name) for t in tests) if name.endswith("_")
-                      else name in tests)
-                if not ok:
-                    failures.append(
-                        f"cited name is neither a Lean declaration nor a test: {name}")
+        elif name not in declared:  # not a declaration: a test, or wrong
+            ok = (any(t.startswith(name) for t in tests) if name.endswith("_")
+                  else name in tests)
+            if not ok:
+                failures.append(
+                    f"cited name is neither a Lean declaration nor a test: {name}")
         cited_failures += len(failures) - before
     print(f"2. cited Lean files, Lean declarations and tests: {checked}; "
           f"all exist: {checked - cited_failures}")
 
-    # 4. The number of tests stated in the paper.
+    # 3. The number of tests stated in the paper.
     stated = sorted({int(n) for n in re.findall(r"(\d+) tests", tex)})
     print(f"3. tests in the suite: {len(tests)}; numbers of tests stated in the paper: {stated}")
     for n in stated:
         if n != len(tests):
             failures.append(f"the paper states {n} tests, the suite has {len(tests)}")
 
-    # 5. The bibliography: every entry is cited once at least, every citation has an entry.
+    # 4. The bibliography: every entry is cited once at least, every citation has an entry.
     entries = re.findall(r"\\bibitem\{([^}]+)\}", tex)
     cited_keys = [k.strip() for group in re.findall(r"\\cite\{([^}]*)\}", tex)
                   for k in group.split(",")]
@@ -352,6 +550,35 @@ def main() -> int:
     failures += [f"bibliography entry appears twice: {e}" for e in duplicated]
     failures += [f"bibliography entry never cited: {e}" for e in never_cited]
     failures += [f"cited, but there is no bibliography entry: {k}" for k in without_entry]
+
+    # 5. Names quoted outside the paper: the documentation comments of the library, the two
+    #    README files and the sources of the tests quote declarations, files and tests.
+    quoted_in = [(f"lean/IntervalNumbers/{p.name}", docstrings(s))
+                 for p, s in zip(lean_files, sources)]
+    quoted_in += [(str(p.relative_to(ROOT)).replace("\\", "/"), p.read_text(encoding="utf-8"))
+                  for p in QUOTING_FILES]
+    quoted_total = 0
+    quoted_failures = 0
+    for where, text in quoted_in:
+        names = sorted(set(quoted_names(text)))
+        quoted_total += len(names)
+        for name in unresolved(names, declared, file_names, set(tests), QUOTED_OUTSIDE):
+            failures.append(f"{where} quotes `{name}`, which is neither a declaration of the "
+                            f"library, nor a Lean file, nor a test")
+            quoted_failures += 1
+    print(f"5. names quoted in the Lean documentation, the README files and the tests: "
+          f"{quoted_total}; all exist: {quoted_total - quoted_failures}")
+
+    # 6. No name is declared twice: Lean accepts a theorem that two files declare with the same
+    #    statement, and the count of theorems would count it twice.
+    named = {n: w for n, w in declared.items() if any(kind != "field" for _, kind in w)}
+    twice = {n: w for n, w in named.items() if len([k for _, k in w if k != "field"]) > 1}
+    theorems = sum(1 for w in named.values() if any(k in ("theorem", "lemma") for _, k in w))
+    print(f"6. declarations of the library: {len(named)}, of which theorems: {theorems}; "
+          f"declared more than once: {len(twice)}")
+    for name, where in sorted(twice.items()):
+        failures.append(f"declared more than once: {name} "
+                        f"({', '.join(f for f, k in where if k != 'field')})")
 
     for f in failures:
         print(f"FAIL  {f}")
