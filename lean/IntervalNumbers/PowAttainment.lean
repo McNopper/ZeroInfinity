@@ -6,10 +6,11 @@ public import IntervalNumbers.Embedding
 @[expose] public section
 
 /-!
-# Attainment of the hull endpoints of a power (paper Def. 4.7)
+# The corner formula of a power and the attainment of its endpoints (paper Proposition 4.8)
 
-Definition 4.7 defines `I ^ E` as the hull of the image set `𝒮(I, E)` and states that the hull
-endpoints are *attained* in `𝒮(I, E)`. This file proves that, and more: the image set is bracketed
+Definition 4.7 defines `I ^ E` as the hull of the image set `𝒮(I, E)`, which has infinitely many
+points. Proposition 4.8 states that the hull is determined by finitely many of them and that its
+endpoints are *attained* in `𝒮(I, E)`. This file proves it: the image set is bracketed
 by the values of `𝒱̂` at a finite set of **critical pairs**, the pairs of a critical base of `I`
 (an endpoint, or `0` if `0 ∈ I`) with a critical exponent of `E` (an endpoint, or `0` if `0 ∈ E`).
 So `I ^ E` is the hull of the values at at most nine points (`IntervalNumber.pow_eq_hullSet_candPow`),
@@ -24,9 +25,10 @@ base, using that `𝒱̂(·, y)` is increasing for `y > 0` and decreasing for `y
 
 * `IntervalNumber.xcand`, `IntervalNumber.ycand`, `IntervalNumber.candPow`: the critical bases,
   critical exponents and the values at the critical pairs;
-* `IntervalNumber.le_candPow_of_mem`, `IntervalNumber.candPow_le_of_mem`: the bracketing;
-* `IntervalNumber.pow_eq_hullSet_candPow`, `IntervalNumber.pow_lo_mem_candPow`,
-  `IntervalNumber.pow_hi_mem_candPow`: attainment and the corner formula.
+* `IntervalNumber.base_brackets`, `IntervalNumber.exp_brackets`, `IntervalNumber.bracketed`: the
+  bracketing, in the base, in the exponent, and by the values at the critical pairs;
+* `IntervalNumber.pow_eq_hullSet_candPow`, `IntervalNumber.pow_endpoints_mem`: the corner formula
+  and the attainment of the endpoints.
 -/
 
 open scoped IntervalNumber

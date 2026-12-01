@@ -41,8 +41,6 @@ noncomputable section
 
 namespace IntervalNumber
 
-/-! ### The table of defined powers -/
-
 /-! ### The table of defined powers at integer exponents
 
 The defining equations of `epow` are stated in `Pow.lean` (`epow_of_real`, `epow_top_coe`,

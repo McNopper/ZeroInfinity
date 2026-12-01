@@ -9,14 +9,19 @@ public import Mathlib.Algebra.Order.GroupWithZero.Defs
 /-!
 # Inclusion monotonicity (paper §5.1, Proposition 5.3)
 
-The proof of Proposition 5.3 in the paper states, without proof, that the endpoint candidate set
-of an operation "has the same hull" as the full image set of its value map. This file proves that
-fact for multiplication, addition and subtraction, and derives the proposition from it.
+The proof of Proposition 5.3 in the paper rests on its corner lemma: every value of a value map on
+`I × J` lies between two values at corners that belong to the candidate set. Hence the endpoint
+candidate set of an operation has the same infimum and supremum as the full image set of its value
+map, and the operation is the hull of either. This file proves the lemma for multiplication,
+addition and subtraction, and derives the proposition from it. (An earlier version of the paper
+used this fact without stating it.)
 
 ## Main declarations
 
 * `IntervalNumber.exists_corner_of_mem_V`: every value of `𝒱` on `I × J` lies between two values
-  of `𝒱` at the endpoints;
+  of `𝒱` at the endpoints (the corner lemma, for multiplication);
+* `IntervalNumber.brackets_add`, `IntervalNumber.brackets_sub`: the corner lemma for addition and
+  subtraction;
 * `IntervalNumber.sInf_sSup_imageMul`: the candidate set and the full image have the same
   infimum and supremum;
 * `IntervalNumber.mul_mono`, `IntervalNumber.add_mono`, `IntervalNumber.sub_mono`,
@@ -288,7 +293,10 @@ theorem mem_candAdd_lo {I J : IntervalNumber} {c : EReal} (hc : c ∈ Vadd I.lo 
 theorem mem_candAdd_hi {I J : IntervalNumber} {c : EReal} (hc : c ∈ Vadd I.hi J.hi) :
     c ∈ candAdd I J := by simp [candAdd, hc]
 
-/-- Every value of the full image of `𝒱₊` lies between two values of the candidate set. -/
+/-- **The corner lemma for addition** (proof of paper Proposition 5.3): every value of the full
+image of `𝒱₊` lies between two values of the candidate set. For the value `∞` that the value map
+adds at an indeterminate pair, the corner is `(x₁, y₁)`: it is an indeterminate pair itself, or its
+sum is `∞`. -/
 theorem brackets_add (I J : IntervalNumber) {x y v : EReal} (hx : x ∈ I.toSet)
     (hy : y ∈ J.toSet) (hv : v ∈ Vadd x y) :
     (∃ c ∈ candAdd I J, c ≤ v) ∧ ∃ c ∈ candAdd I J, v ≤ c := by
@@ -377,7 +385,10 @@ theorem mem_candSub_lo_hi {I J : IntervalNumber} {c : EReal} (hc : c ∈ Vsub I.
 theorem mem_candSub_hi_lo {I J : IntervalNumber} {c : EReal} (hc : c ∈ Vsub I.hi J.lo) :
     c ∈ candSub I J := by simp [candSub, hc]
 
-/-- Every value of the full image of `𝒱₋` lies between two values of the candidate set. -/
+/-- **The corner lemma for subtraction** (proof of paper Proposition 5.3): every value of the full
+image of `𝒱₋` lies between two values of the candidate set. For the value `∞` that the value map
+adds at an indeterminate pair, the corner is `(x₁, y₀)`: it is an indeterminate pair itself, or its
+difference is `∞`. -/
 theorem brackets_sub (I J : IntervalNumber) {x y v : EReal} (hx : x ∈ I.toSet)
     (hy : y ∈ J.toSet) (hv : v ∈ Vsub x y) :
     (∃ c ∈ candSub I J, c ≤ v) ∧ ∃ c ∈ candSub I J, v ≤ c := by

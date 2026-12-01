@@ -50,11 +50,6 @@ theorem mem_toSet_of_mem_of_hullSet {S : Set EReal} {R : IntervalNumber}
   rw [toSet, hullSet_lo hR hne, hullSet_hi hR hne]
   exact Set.mem_Icc.mpr ⟨sInf_le hc, le_sSup hc⟩
 
-/-- A point of an interval number is contained in it. -/
-theorem point_le_of_mem {I : IntervalNumber} {c : EReal} (hc : c ∈ I.toSet) : point c ≤ I := by
-  rw [le_iff]
-  exact ⟨(Set.mem_Icc.mp hc).1, (Set.mem_Icc.mp hc).2⟩
-
 /-- Inclusion transfers membership. -/
 theorem mem_toSet_of_le {I J : IntervalNumber} (h : I ≤ J) {c : EReal} (hc : c ∈ I.toSet) :
     c ∈ J.toSet :=

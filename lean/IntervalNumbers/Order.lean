@@ -49,6 +49,10 @@ theorem lo_mem_toSet (I : IntervalNumber) : I.lo ∈ I.toSet :=
 theorem hi_mem_toSet (I : IntervalNumber) : I.hi ∈ I.toSet :=
   Set.mem_Icc.mpr ⟨I.lo_le_hi, le_rfl⟩
 
+/-- A point of an interval number gives a point interval contained in it. -/
+theorem point_le_of_mem {I : IntervalNumber} {c : EReal} (hc : c ∈ I.toSet) : point c ≤ I :=
+  le_iff.mpr (Set.mem_Icc.mp hc)
+
 /-- The full image set grows with the factors. -/
 theorem imageWith_mono {W : EReal → EReal → Finset EReal} {I I' J J' : IntervalNumber}
     (hI : I ≤ I') (hJ : J ≤ J') : imageWith W I J ⊆ imageWith W I' J' := by

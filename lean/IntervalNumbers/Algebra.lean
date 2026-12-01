@@ -303,7 +303,8 @@ theorem top_add_bot : (⊤ : EReal) + ⊥ = ⊥ := EReal.add_eq_bot_iff.mpr (Or.
 theorem bot_add_top : (⊥ : EReal) + ⊤ = ⊥ := EReal.add_eq_bot_iff.mpr (Or.inl rfl)
 
 
-/-- Negation of the lower endpoint of a sum. -/
+/-- The negated upper endpoint of a sum, `-H(a, b) = (-b) + (-a)`: the lower endpoint of the
+negated sum. -/
 theorem neg_addHi (a b : EReal) : -(addHi a b) = -b + -a := by
   by_cases h : AddIndet a b
   · rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
@@ -320,7 +321,8 @@ theorem neg_addHi (a b : EReal) : -(addHi a b) = -b + -a := by
     rw [addHi_of_not_indet h, EReal.neg_add h1 h2]
     exact (sub_eq_add_neg _ _).trans (_root_.add_comm _ _)
 
-/-- Negation of the upper endpoint of a sum. -/
+/-- The negated lower endpoint of a sum, `-(a + b) = H(-b, -a)`: the upper endpoint of the
+negated sum. -/
 theorem neg_add_addHi (a b : EReal) : -(a + b) = addHi (-b) (-a) := by
   by_cases h : AddIndet a b
   · rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩

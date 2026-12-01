@@ -11,18 +11,23 @@ public import IntervalNumbers.Order
 # Associativity away from zero (paper §5.4, Propositions 5.11 and 5.12)
 
 Multiplication of interval numbers is not associative (paper Proposition 5.5); the counterexample
-has the point `0` as its middle factor. This file shows that this is the only obstruction, in the
-sense that the interval numbers not containing `0` form a commutative monoid.
+has the point `0` as its middle factor and the point `-∞` as its last. This file shows that both
+ingredients are needed: multiplication is associative on the interval numbers not containing `0`,
+which form a commutative monoid (Proposition 5.11), and on the bounded interval numbers (paper
+§5.4, the paragraph on bounded interval numbers).
 
-On two interval numbers that avoid `0`, the candidate set consists of the four corner products
-(the paper's reduction to the classical formula), and the product avoids `0` as well. The
-candidate set of `(P · Q) · K` is therefore the set of the four products of an endpoint of
-`P · Q` with an endpoint of `K`, and each endpoint of `P · Q` is one of the four corner products
-of `P` and `Q`. Multiplication by an endpoint of `K` maps the interval between the endpoints of
-`P · Q` into the interval between their products with that endpoint, whichever sign it has. So the
-candidates of `(P · Q) · K` lie between the least and the greatest of the eight triple products,
-and the least and the greatest candidate are themselves triple products: the hull is the set of
-the triple products' hull, and that set does not depend on the bracketing.
+Both statements follow from one. If no corner of `P × Q` is an indeterminate pair, the candidate
+set of `P · Q` consists of the four corner products (the paper's reduction to the classical
+formula). If no corner of `(P · Q) × K` is one either, the candidate set of `(P · Q) · K` is the
+set of the four products of an endpoint of `P · Q` with an endpoint of `K`, and each endpoint of
+`P · Q` is one of the four corner products of `P` and `Q`. Multiplication by an endpoint of `K`
+maps the interval between the endpoints of `P · Q` into the interval between their products with
+that endpoint, whichever sign it has. So the candidates of `(P · Q) · K` lie between the least and
+the greatest of the eight triple products, and the least and the greatest candidate are themselves
+triple products: the hull is the hull of the set of the triple products, and that set does not
+depend on the bracketing (`mul_assoc_of_cornersDefined`). No corner is an indeterminate pair when
+no factor contains `0`, since then no endpoint is `0`, and when all factors are bounded, since
+then no endpoint is infinite; in both cases the products are of the same kind again.
 
 The file also proves the law of negation and multiplication, **Proposition 5.12** of the paper:
 `(-I) · J = -(I · J)` when no endpoint of `I` is `0` or no endpoint of `J` is infinite, and not
@@ -36,9 +41,16 @@ counterexample of Proposition 5.5.
 
 * `IntervalNumber.notMem_zero_iff`: an interval number avoids `0` iff it lies strictly on one
   side of it;
+* `IntervalNumber.CornersDefined`: no corner of `I × J` is an indeterminate pair;
 * `IntervalNumber.notMem_zero_mul`: the product of two interval numbers avoiding `0` avoids `0`;
+* `IntervalNumber.Bounded`, `IntervalNumber.bounded_mul`: the bounded interval numbers, and their
+  products are bounded;
+* `IntervalNumber.mul_assoc_of_cornersDefined`: `(P · Q) · K = P · (Q · K)` when no corner of a
+  product that occurs is an indeterminate pair;
 * `IntervalNumber.mul_assoc_of_notMem_zero`: `(P · Q) · K = P · (Q · K)` for interval numbers
-  avoiding `0`;
+  avoiding `0` (**Proposition 5.11**);
+* `IntervalNumber.mul_assoc_of_bounded`: `(P · Q) · K = P · (Q · K)` for bounded interval
+  numbers;
 * the `CommMonoid` instance on `IntervalNumber.WithoutZero`, the interval numbers avoiding `0`;
 * `IntervalNumber.neg_mul_eq`: `(-I) · J = -(I · J)` when no endpoint of `I` is `0` or no endpoint
   of `J` is infinite (**Proposition 5.12**);
@@ -74,12 +86,15 @@ theorem hi_ne_zero_of_notMem_zero {I : IntervalNumber} (h : (0 : EReal) ∉ I.to
 theorem MulDefined_of_ne_zero {a b : EReal} (ha : a ≠ 0) (hb : b ≠ 0) : MulDefined a b :=
   ⟨fun h => ha h.1, fun h => hb h.1⟩
 
-/-- **The classical corner formula away from zero**: if both interval numbers avoid `0`, the
-candidate set consists of the four corner products. -/
-theorem cand_eq_corners {I J : IntervalNumber} (hI : (0 : EReal) ∉ I.toSet)
-    (hJ : (0 : EReal) ∉ J.toSet) :
-    cand I J = {I.lo * J.lo, I.lo * J.hi, I.hi * J.lo, I.hi * J.hi} := by
-  refine cand_eq_four I J fun i hi j hj => ?_
+/-- No corner of `I × J` is an indeterminate pair, so that `I · J` is given by the classical
+formula of interval arithmetic (paper §4.1; `cand_eq_four`). -/
+def CornersDefined (I J : IntervalNumber) : Prop :=
+  ∀ i ∈ ({I.lo, I.hi} : Finset EReal), ∀ j ∈ ({J.lo, J.hi} : Finset EReal), MulDefined i j
+
+/-- If both interval numbers avoid `0`, no corner is an indeterminate pair: no endpoint is `0`. -/
+theorem cornersDefined_of_notMem_zero {I J : IntervalNumber} (hI : (0 : EReal) ∉ I.toSet)
+    (hJ : (0 : EReal) ∉ J.toSet) : CornersDefined I J := by
+  intro i hi j hj
   have hi' : i = I.lo ∨ i = I.hi := by simpa using hi
   have hj' : j = J.lo ∨ j = J.hi := by simpa using hj
   rcases hi' with rfl | rfl <;> rcases hj' with rfl | rfl
@@ -87,6 +102,13 @@ theorem cand_eq_corners {I J : IntervalNumber} (hI : (0 : EReal) ∉ I.toSet)
   · exact MulDefined_of_ne_zero (lo_ne_zero_of_notMem_zero hI) (hi_ne_zero_of_notMem_zero hJ)
   · exact MulDefined_of_ne_zero (hi_ne_zero_of_notMem_zero hI) (lo_ne_zero_of_notMem_zero hJ)
   · exact MulDefined_of_ne_zero (hi_ne_zero_of_notMem_zero hI) (hi_ne_zero_of_notMem_zero hJ)
+
+/-- **The classical corner formula away from zero**: if both interval numbers avoid `0`, the
+candidate set consists of the four corner products. -/
+theorem cand_eq_corners {I J : IntervalNumber} (hI : (0 : EReal) ∉ I.toSet)
+    (hJ : (0 : EReal) ∉ J.toSet) :
+    cand I J = {I.lo * J.lo, I.lo * J.hi, I.hi * J.lo, I.hi * J.hi} :=
+  cand_eq_four I J (cornersDefined_of_notMem_zero hI hJ)
 
 /-! ### The sign of a product -/
 
@@ -286,12 +308,71 @@ theorem prodSet_corners (a₀ a₁ b₀ b₁ : EReal) :
     · exact ⟨a₁, Or.inr rfl, b₀, Or.inl rfl, rfl⟩
     · exact ⟨a₁, Or.inr rfl, b₁, Or.inr rfl, rfl⟩
 
-/-- The candidate set of two interval numbers avoiding `0` is the product set of their endpoint
-sets. -/
-theorem cand_eq_prodSet {I J : IntervalNumber} (hI : (0 : EReal) ∉ I.toSet)
-    (hJ : (0 : EReal) ∉ J.toSet) :
+/-- If no corner of `I × J` is an indeterminate pair, the candidate set is the product set of the
+endpoint sets. -/
+theorem cand_eq_prodSet {I J : IntervalNumber} (h : CornersDefined I J) :
     cand I J = prodSet {I.lo, I.hi} {J.lo, J.hi} :=
-  (cand_eq_corners hI hJ).trans (prodSet_corners I.lo I.hi J.lo J.hi).symm
+  (cand_eq_four I J h).trans (prodSet_corners I.lo I.hi J.lo J.hi).symm
+
+/-! ### Bounded interval numbers -/
+
+/-- An interval number is **bounded** if both its endpoints are real numbers. -/
+def Bounded (I : IntervalNumber) : Prop := I.lo ≠ ⊥ ∧ I.hi ≠ ⊤
+
+/-- The lower endpoint of a bounded interval number is not `+∞`. -/
+theorem lo_ne_top_of_bounded {I : IntervalNumber} (h : Bounded I) : I.lo ≠ ⊤ := fun hlo =>
+  h.2 (top_unique (by rw [← hlo]; exact I.lo_le_hi))
+
+/-- The upper endpoint of a bounded interval number is not `-∞`. -/
+theorem hi_ne_bot_of_bounded {I : IntervalNumber} (h : Bounded I) : I.hi ≠ ⊥ := fun hhi =>
+  h.1 (bot_unique (by rw [← hhi]; exact I.lo_le_hi))
+
+/-- The product of two real numbers of the extended line is defined. -/
+theorem MulDefined_of_real {a b : EReal} (ha : a ≠ ⊥) (ha' : a ≠ ⊤) (hb : b ≠ ⊥) (hb' : b ≠ ⊤) :
+    MulDefined a b :=
+  ⟨fun h => h.2.elim hb' hb, fun h => h.2.elim ha' ha⟩
+
+/-- The product of two real numbers of the extended line is a real number. -/
+theorem mul_ne_bot_and_ne_top {a b : EReal} (ha : a ≠ ⊥) (ha' : a ≠ ⊤) (hb : b ≠ ⊥)
+    (hb' : b ≠ ⊤) : a * b ≠ ⊥ ∧ a * b ≠ ⊤ := by
+  lift a to ℝ using ⟨ha', ha⟩
+  lift b to ℝ using ⟨hb', hb⟩
+  rw [← EReal.coe_mul]
+  exact ⟨EReal.coe_ne_bot _, EReal.coe_ne_top _⟩
+
+/-- If both interval numbers are bounded, no corner is an indeterminate pair: no endpoint is
+infinite. -/
+theorem cornersDefined_of_bounded {I J : IntervalNumber} (hI : Bounded I) (hJ : Bounded J) :
+    CornersDefined I J := by
+  intro i hi j hj
+  have hi' : i = I.lo ∨ i = I.hi := by simpa using hi
+  have hj' : j = J.lo ∨ j = J.hi := by simpa using hj
+  rcases hi' with rfl | rfl <;> rcases hj' with rfl | rfl
+  · exact MulDefined_of_real hI.1 (lo_ne_top_of_bounded hI) hJ.1 (lo_ne_top_of_bounded hJ)
+  · exact MulDefined_of_real hI.1 (lo_ne_top_of_bounded hI) (hi_ne_bot_of_bounded hJ) hJ.2
+  · exact MulDefined_of_real (hi_ne_bot_of_bounded hI) hI.2 hJ.1 (lo_ne_top_of_bounded hJ)
+  · exact MulDefined_of_real (hi_ne_bot_of_bounded hI) hI.2 (hi_ne_bot_of_bounded hJ) hJ.2
+
+/-- The product of two bounded interval numbers is bounded: its endpoints are corner products. -/
+theorem bounded_mul {I J : IntervalNumber} (hI : Bounded I) (hJ : Bounded J) :
+    Bounded (I * J) := by
+  have hc := cand_eq_four I J (cornersDefined_of_bounded hI hJ)
+  have hfin : ∀ c ∈ cand I J, c ≠ ⊥ ∧ c ≠ ⊤ := by
+    intro c hcc
+    rw [hc] at hcc
+    simp only [Finset.mem_insert, Finset.mem_singleton] at hcc
+    rcases hcc with rfl | rfl | rfl | rfl
+    · exact mul_ne_bot_and_ne_top hI.1 (lo_ne_top_of_bounded hI) hJ.1 (lo_ne_top_of_bounded hJ)
+    · exact mul_ne_bot_and_ne_top hI.1 (lo_ne_top_of_bounded hI) (hi_ne_bot_of_bounded hJ) hJ.2
+    · exact mul_ne_bot_and_ne_top (hi_ne_bot_of_bounded hI) hI.2 hJ.1 (lo_ne_top_of_bounded hJ)
+    · exact mul_ne_bot_and_ne_top (hi_ne_bot_of_bounded hI) hI.2 (hi_ne_bot_of_bounded hJ) hJ.2
+  obtain ⟨a, ha, ha'⟩ := Finset.inf_mem_of_nonempty (f := id) (cand_nonempty I J)
+  obtain ⟨b, hb, hb'⟩ := Finset.sup_mem_of_nonempty (f := id) (cand_nonempty I J)
+  refine ⟨?_, ?_⟩
+  · rw [mul_lo, ← ha']
+    exact (hfin a ha).1
+  · rw [mul_hi, ← hb']
+    exact (hfin b hb).2
 
 /-! ### The candidate set of a doubly bracketed product -/
 
@@ -308,16 +389,14 @@ theorem mul_min_le_mul_le_max_of_le_of_le {a₀ a₁ s k : EReal} (h0 : a₀ ≤
 theorem endpoints_nonempty (K : IntervalNumber) : ({K.lo, K.hi} : Finset EReal).Nonempty :=
   ⟨K.lo, by simp⟩
 
-/-- **The candidate set of `(P · Q) · K`**: for three interval numbers avoiding `0`, it has the
-same least and greatest element as the eight triple products of a corner product of `P` and `Q`
-with an endpoint of `K`, so the two sets have the same hull. -/
-theorem hull_cand_mul_eq_hull_prodSet {P Q K : IntervalNumber} (hP : (0 : EReal) ∉ P.toSet)
-    (hQ : (0 : EReal) ∉ Q.toSet) (hK : (0 : EReal) ∉ K.toSet) :
+/-- **The candidate set of `(P · Q) · K`**: if no corner of `(P · Q) × K` is an indeterminate
+pair, it has the same least and greatest element as the eight triple products of a candidate of
+`P · Q` with an endpoint of `K`, so the two sets have the same hull. -/
+theorem hull_cand_mul_eq_hull_prodSet {P Q K : IntervalNumber} (h : CornersDefined (P * Q) K) :
     hull (cand_nonempty (P * Q) K) =
       hull (prodSet_nonempty (cand_nonempty P Q) (endpoints_nonempty K)) := by
-  have hPQ : (0 : EReal) ∉ (P * Q).toSet := notMem_zero_mul hP hQ
   have hc : cand (P * Q) K = {(P * Q).lo * K.lo, (P * Q).lo * K.hi, (P * Q).hi * K.lo,
-      (P * Q).hi * K.hi} := cand_eq_corners hPQ hK
+      (P * Q).hi * K.hi} := cand_eq_four (P * Q) K h
   have hlo : (P * Q).lo ∈ cand P Q := by
     obtain ⟨a, ha, h⟩ := Finset.inf_mem_of_nonempty (f := id) (cand_nonempty P Q)
     rw [mul_lo, ← h]
@@ -376,26 +455,48 @@ theorem hull_cand_mul_eq_hull_prodSet {P Q K : IntervalNumber} (hP : (0 : EReal)
       (fun c hc => hinf.trans (Finset.inf_le (f := id) hc))
       (fun c hc => (Finset.le_sup (f := id) hc).trans hsup)]
 
-/-! ### Associativity away from zero -/
+/-! ### Associativity -/
+
+/-- **Associativity without indeterminate corners**: `(P · Q) · K = P · (Q · K)` when no corner of
+the four products that occur is an indeterminate pair. Both sides are then the hull of the eight
+triple products of the endpoints, which do not depend on the bracketing. -/
+theorem mul_assoc_of_cornersDefined {P Q K : IntervalNumber} (hPQ : CornersDefined P Q)
+    (hQK : CornersDefined Q K) (hPQK : CornersDefined (P * Q) K)
+    (hQKP : CornersDefined (Q * K) P) : (P * Q) * K = P * (Q * K) := by
+  calc
+    (P * Q) * K = hull (cand_nonempty (P * Q) K) := rfl
+    _ = hull (prodSet_nonempty (cand_nonempty P Q) (endpoints_nonempty K)) :=
+        hull_cand_mul_eq_hull_prodSet hPQK
+    _ = hull (prodSet_nonempty (cand_nonempty Q K) (endpoints_nonempty P)) := by
+        congr 1
+        show prodSet (cand P Q) {K.lo, K.hi} = prodSet (cand Q K) {P.lo, P.hi}
+        rw [cand_eq_prodSet hPQ, cand_eq_prodSet hQK, prodSet_assoc,
+          prodSet_comm (prodSet {Q.lo, Q.hi} {K.lo, K.hi}) {P.lo, P.hi}]
+    _ = hull (cand_nonempty (Q * K) P) :=
+        (hull_cand_mul_eq_hull_prodSet hQKP).symm
+    _ = Q * K * P := rfl
+    _ = P * (Q * K) := mul_comm _ _
 
 /-- **Associativity away from zero** (paper Proposition 5.11): multiplication of interval numbers
 is associative on triples in which no factor contains `0`. -/
 theorem mul_assoc_of_notMem_zero {P Q K : IntervalNumber} (hP : (0 : EReal) ∉ P.toSet)
     (hQ : (0 : EReal) ∉ Q.toSet) (hK : (0 : EReal) ∉ K.toSet) :
-    (P * Q) * K = P * (Q * K) := by
-  calc
-    (P * Q) * K = hull (cand_nonempty (P * Q) K) := rfl
-    _ = hull (prodSet_nonempty (cand_nonempty P Q) (endpoints_nonempty K)) :=
-        hull_cand_mul_eq_hull_prodSet hP hQ hK
-    _ = hull (prodSet_nonempty (cand_nonempty Q K) (endpoints_nonempty P)) := by
-        congr 1
-        show prodSet (cand P Q) {K.lo, K.hi} = prodSet (cand Q K) {P.lo, P.hi}
-        rw [cand_eq_prodSet hP hQ, cand_eq_prodSet hQ hK, prodSet_assoc,
-          prodSet_comm (prodSet {Q.lo, Q.hi} {K.lo, K.hi}) {P.lo, P.hi}]
-    _ = hull (cand_nonempty (Q * K) P) :=
-        (hull_cand_mul_eq_hull_prodSet hQ hK hP).symm
-    _ = Q * K * P := rfl
-    _ = P * (Q * K) := mul_comm _ _
+    (P * Q) * K = P * (Q * K) :=
+  mul_assoc_of_cornersDefined (cornersDefined_of_notMem_zero hP hQ)
+    (cornersDefined_of_notMem_zero hQ hK)
+    (cornersDefined_of_notMem_zero (notMem_zero_mul hP hQ) hK)
+    (cornersDefined_of_notMem_zero (notMem_zero_mul hQ hK) hP)
+
+/-- **Associativity on bounded interval numbers** (paper §5.4, the paragraph on bounded interval
+numbers): multiplication of interval numbers is associative on triples in which every factor is
+bounded, whether or not a factor contains `0`. Together with `mul_assoc_of_notMem_zero`:
+associativity can fail only for a triple with a factor that contains `0` and a factor that is
+unbounded, as in the counterexample of Proposition 5.5. -/
+theorem mul_assoc_of_bounded {P Q K : IntervalNumber} (hP : Bounded P) (hQ : Bounded Q)
+    (hK : Bounded K) : (P * Q) * K = P * (Q * K) :=
+  mul_assoc_of_cornersDefined (cornersDefined_of_bounded hP hQ) (cornersDefined_of_bounded hQ hK)
+    (cornersDefined_of_bounded (bounded_mul hP hQ) hK)
+    (cornersDefined_of_bounded (bounded_mul hQ hK) hP)
 
 /-- The interval numbers that do not contain `0`. -/
 def WithoutZero : Type := {I : IntervalNumber // (0 : EReal) ∉ I.toSet}

@@ -8,8 +8,8 @@ public import IntervalNumbers.Monotone
 # The reciprocal (paper §4.4, Remark 5.4)
 
 The reciprocal is not inclusion-monotone: the degenerate divisor `I[0, 0]` is assigned the widest
-interval. This file shows that this is the only obstruction, with a proof rather than the finite
-grid check of the paper.
+interval. This file shows that this is the only obstruction, with a proof; an earlier version of
+the paper supported it by a finite grid check, and the paper now gives the argument too.
 
 ## Main declarations
 

@@ -108,10 +108,6 @@ theorem abs_pointE (x : EReal) : abs (point x) = point (absE x) := by
 theorem point_le_iff {K : IntervalNumber} {c : EReal} : point c ≤ K ↔ K.lo ≤ c ∧ c ≤ K.hi :=
   ⟨fun h => le_iff.mp h, fun h => le_iff.mpr h⟩
 
-/-- A point of an interval number gives a point interval contained in it. -/
-theorem point_le_of_mem {I : IntervalNumber} {c : EReal} (hc : c ∈ I.toSet) : point c ≤ I :=
-  point_le_iff.mpr (Set.mem_Icc.mp hc)
-
 /-- An endpoint of an interval number belongs to it. -/
 theorem endpoint_mem_toSet {I : IntervalNumber} {p : EReal} (hp : p = I.lo ∨ p = I.hi) :
     p ∈ I.toSet := by
