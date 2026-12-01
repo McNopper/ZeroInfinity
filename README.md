@@ -86,7 +86,8 @@ addition,
 - `PowAttainment.lean` proves the corner formula of the paper's Prop. 4.8:
   $I^{E}$ is the hull of the values of its value map at the critical
   pairs, so the endpoints are attained;
-- `Soundness.lean` proves the paper's Theorem 6.2: for every expression
+- `Soundness.lean` proves the paper's Theorem 6.2, the counterpart of the
+  fundamental theorem of interval analysis: for every expression
   built from interval numbers with $+$, $-$, $\cdot$, $\div$, $|\cdot|$ and
   an admissible power, the interval value contains the real value of the
   expression, for every choice of a real number in each occurrence of a

@@ -75,7 +75,7 @@ declared twice, so the lines are 683 different theorems.
 | Not a numbered item. §5.4, "Bounded interval numbers": `(P · Q) · K = P · (Q · K)` when `P`, `Q` and `K` have finite endpoints, so that associativity can fail only for a triple with a factor containing `0` and an unbounded factor | proved (`mul_assoc_of_bounded`, with `bounded_mul`; both cases from `mul_assoc_of_cornersDefined`) | `Assoc.lean` |
 | Not a numbered item. §5.4, after Prop. 5.13: `(P · Q) · K = P · (Q · K)` when no endpoint of `P`, `Q` and `K` is `0`; these interval numbers are closed under multiplication and form a `CommMonoid` that contains the one of Prop. 5.11, so a triple that is not associative has a factor with an endpoint `0` | proved (`mul_assoc_of_endpointsNeZero`, `endpointsNeZero_mul`, `WithoutZeroEndpoint`; from `mul_assoc_of_cornersDefined`) | `AssocSign.lean` |
 | Thm. 6.1 (limit sets of the classical forms: `L(0/0) = L(∞ - ∞) = [-∞, ∞]`, `L(∞/∞) = L((-∞)/(-∞)) = [0, ∞]`, `L(∞/(-∞)) = L((-∞)/∞) = [-∞, 0]`, `L(0⁰) = L(1^±∞) = L(∞⁰) = [0, ∞]`, `L((-∞)⁰) = {1}`; the two products are Prop. 3.5) | proved | `ClassicalLimits.lean` |
-| Thm. 6.2 (**soundness of composite expressions**: the interval value of an expression over `+, -, ·, ÷, \|·\|` and an admissible power contains its real value, and the limits of the real values; the real value is chosen per occurrence of a leaf, so two occurrences of one interval number may carry different values) | proved (`Valuation`, `Expr`, `ival`, `rval`, `sound`, `sound_of_tendsto`) | `Soundness.lean` |
+| Thm. 6.2 (**soundness of composite expressions**, the counterpart of the fundamental theorem of interval analysis: the interval value of an expression over `+, -, ·, ÷, \|·\|` and an admissible power contains its real value, and the limits of the real values; the real value is chosen per occurrence of a leaf, so two occurrences of one interval number may carry different values; division is not inclusion-monotone, and the proof needs the inclusion only for a point divisor other than `0`) | proved (`Valuation`, `Expr`, `ival`, `rval`, `sound`, `sound_of_tendsto`; `mem_div`) | `Soundness.lean` |
 | §6.1 sign-reflection identity, §6.3 table of classical forms | proved | `ClassicalForms.lean` |
 | §4.1 reduction to the classical formula, scalar multiplication | proved | `Examples.lean` |
 | §6.2, the two worked examples `\|0 / 0\| + ∞ = ∞` and `∞ / ∞ + ∞ = ∞` | proved (`abs_zero_div_zero_add_top`, `top_div_top_add_top`) | `Examples.lean` |
@@ -206,7 +206,13 @@ the sections named:
   commutative monoid (Prop. 5.11).
 - Stating the soundness of composite expressions as a theorem about a syntax
   of expressions (`Soundness.lean`, Thm. 6.2) replaced the paper's informal
-  statement that the operations are sound one by one.
+  statement that the operations are sound one by one. The theorem is the
+  counterpart of the fundamental theorem of interval analysis, and the
+  paper names it so. The classical proof rests on the inclusion isotonicity
+  of every operation; division is not inclusion-monotone here (Rem. 5.4),
+  and the proof (`mem_div`) needs the inclusion only for a point divisor
+  other than `0`. The interval value is not an enclosure of containment
+  sets, as the extended theorem of cset theory is.
 - In floating point, `a * (b + c)` and `a * b + a * c` round along different
   paths and can differ by a few ulps; the inclusion laws hold exactly only
   in `ℝ ∪ {±∞}`. The paper documents this, and a C++ test pins the
